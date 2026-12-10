@@ -116,6 +116,51 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ ~s(rel="canonical" href="http://news.acme.com:4031/")
   end
 
+  describe "the Powered by footer link" do
+    alias RNewsWeb.Site.PoweredBy
+
+    test "links to RNews with the page's own keyword", %{site: site, article: article} do
+      for path <- ["/", "/category/electric-vehicles", "/article/#{article.slug}", "/es"] do
+        link = powered_by_link(site_conn(site) |> get(path) |> html_response(200))
+
+        assert LazyHTML.attribute(link, "href") == [RNewsWeb.Endpoint.url() <> "/"], path
+        assert LazyHTML.text(link) |> String.trim() == PoweredBy.anchor_text(site, path), path
+      end
+    end
+
+    test "keeps its keyword across reloads, pages of a list and domain verification", %{
+      site: site
+    } do
+      anchor = fn path -> site_conn(site) |> get(path) |> html_response(200) |> anchor() end
+      first = anchor.("/category/electric-vehicles")
+
+      assert anchor.("/category/electric-vehicles") == first
+      assert anchor.("/category/electric-vehicles?page=2") == first
+
+      site
+      |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
+      |> RNews.Repo.update!()
+
+      assert anchor.("/category/electric-vehicles") == first
+    end
+
+    test "is labelled in the page's language", %{site: site} do
+      assert site_conn(site) |> get("/es") |> html_response(200) |> powered_by_text() =~
+               "Con tecnología de:"
+
+      assert site_conn(site) |> get("/") |> html_response(200) |> powered_by_text() =~
+               "Powered by:"
+    end
+
+    defp powered_by_link(html),
+      do: html |> LazyHTML.from_document() |> LazyHTML.query("#powered-by a")
+
+    defp anchor(html), do: html |> powered_by_link() |> LazyHTML.text() |> String.trim()
+
+    defp powered_by_text(html),
+      do: html |> LazyHTML.from_document() |> LazyHTML.query("#powered-by") |> LazyHTML.text()
+  end
+
   test "the dashboard host is not a news site" do
     assert build_conn() |> get("/") |> html_response(200) =~ "A news site that writes itself"
   end

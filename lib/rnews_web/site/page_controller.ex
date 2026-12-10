@@ -155,6 +155,7 @@ defmodule RNewsWeb.Site.PageController do
     |> assign(:page_title, opts[:title])
     |> assign(:page_description, opts[:description])
     |> assign(:og_type, opts[:type] || "website")
+    |> assign(:page_path, path_fun.(conn.assigns.locale))
     |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale))
     |> assign(:locale_paths, Map.new(locales, &{&1, path_fun.(&1)}))
     |> assign(:alternates, Enum.map(locales, &{Locales.html_lang(&1), base <> path_fun.(&1)}))

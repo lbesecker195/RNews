@@ -7,7 +7,7 @@ defmodule RNewsWeb.SiteLayouts do
 
   alias RNews.Locales
   alias RNews.Sites.Category
-  alias RNewsWeb.Site.Paths
+  alias RNewsWeb.Site.{Paths, PoweredBy}
 
   embed_templates "site_layouts/*"
 
@@ -17,6 +17,10 @@ defmodule RNewsWeb.SiteLayouts do
   attr :current_category, :any, default: nil
   attr :is_home, :boolean, default: false
   attr :locale_paths, :map, required: true
+
+  attr :page_path, :string,
+    required: true,
+    doc: "the page's canonical path; picks the footer's anchor text"
 
   slot :inner_block, required: true
 
@@ -104,6 +108,19 @@ defmodule RNewsWeb.SiteLayouts do
             )}
           </p>
         </div>
+        <p
+          id="powered-by"
+          class="mx-auto max-w-6xl border-t border-zinc-200 px-4 py-4 text-center text-xs text-zinc-500"
+        >
+          {dgettext("site", "Powered by:")}
+          <a
+            href={url(~p"/")}
+            title="Rnews1.com"
+            class="font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-2 transition-colors hover:text-zinc-900 hover:decoration-(--site-accent)"
+          >
+            {PoweredBy.anchor_text(@site, @page_path)}
+          </a>
+        </p>
       </footer>
     </div>
     """

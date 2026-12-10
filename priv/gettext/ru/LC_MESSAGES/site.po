@@ -11,22 +11,22 @@ msgstr ""
 "Language: ru\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
 
-#: lib/rnews_web/site/page_html/home.html.heex:73
+#: lib/rnews_web/site/page_html/home.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "All stories"
 msgstr "Все материалы"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:17
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "Вернуться на главную"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:48
 #, elixir-autogen, elixir-format
 msgid "Based on reporting by"
 msgstr "По материалам"
 
-#: lib/rnews_web/site/page_html/home.html.heex:39
+#: lib/rnews_web/site/page_html/home.html.heex:40
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Читать далее"
@@ -46,44 +46,44 @@ msgstr "Главная"
 msgid "Language"
 msgstr "Язык"
 
-#: lib/rnews_web/site/page_html/home.html.heex:45
+#: lib/rnews_web/site/page_html/home.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Последнее"
 
-#: lib/rnews_web/site/page_html/article.html.heex:65
+#: lib/rnews_web/site/page_html/article.html.heex:66
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Ещё в разделе «%{category}»"
 
-#: lib/rnews_web/site/page_html/home.html.heex:55
+#: lib/rnews_web/site/page_html/home.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "More news"
 msgstr "Другие новости"
 
-#: lib/rnews_web/site/page_html/category.html.heex:13
-#: lib/rnews_web/site/page_html/home.html.heex:13
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Новые материалы появятся здесь сразу после публикации."
 
-#: lib/rnews_web/site/page_html/category.html.heex:38
+#: lib/rnews_web/site/page_html/category.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Более новые"
 
-#: lib/rnews_web/site/page_html/home.html.heex:11
+#: lib/rnews_web/site/page_html/home.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "No articles yet"
 msgstr "Статей пока нет"
 
-#: lib/rnews_web/site/page_html/category.html.heex:46
+#: lib/rnews_web/site/page_html/category.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Более ранние"
 
 #: lib/rnews_web/site/page_controller.ex:110
-#: lib/rnews_web/site/page_html/not_found.html.heex:9
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Страница не найдена"
@@ -98,12 +98,17 @@ msgstr "Разделы"
 msgid "The latest %{category} news from %{site}."
 msgstr "Последние новости раздела «%{category}» на %{site}."
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Материал, который вы ищете, перемещён или больше не существует."
 
-#: lib/rnews_web/site/page_html/article.html.heex:21
+#: lib/rnews_web/site/page_html/article.html.heex:22
 #, elixir-autogen, elixir-format
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Перевод ещё не готов, поэтому показана оригинальная статья на английском языке."
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "Работает на:"

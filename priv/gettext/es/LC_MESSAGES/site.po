@@ -11,22 +11,22 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/rnews_web/site/page_html/home.html.heex:73
+#: lib/rnews_web/site/page_html/home.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "All stories"
 msgstr "Todas las noticias"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:17
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "Volver a la portada"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:48
 #, elixir-autogen, elixir-format
 msgid "Based on reporting by"
 msgstr "Basado en información de"
 
-#: lib/rnews_web/site/page_html/home.html.heex:39
+#: lib/rnews_web/site/page_html/home.html.heex:40
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Seguir leyendo"
@@ -46,44 +46,44 @@ msgstr "Inicio"
 msgid "Language"
 msgstr "Idioma"
 
-#: lib/rnews_web/site/page_html/home.html.heex:45
+#: lib/rnews_web/site/page_html/home.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Lo último"
 
-#: lib/rnews_web/site/page_html/article.html.heex:65
+#: lib/rnews_web/site/page_html/article.html.heex:66
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Más en %{category}"
 
-#: lib/rnews_web/site/page_html/home.html.heex:55
+#: lib/rnews_web/site/page_html/home.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "More news"
 msgstr "Más noticias"
 
-#: lib/rnews_web/site/page_html/category.html.heex:13
-#: lib/rnews_web/site/page_html/home.html.heex:13
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Las nuevas noticias aparecerán aquí en cuanto se publiquen."
 
-#: lib/rnews_web/site/page_html/category.html.heex:38
+#: lib/rnews_web/site/page_html/category.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Más recientes"
 
-#: lib/rnews_web/site/page_html/home.html.heex:11
+#: lib/rnews_web/site/page_html/home.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "No articles yet"
 msgstr "Todavía no hay artículos"
 
-#: lib/rnews_web/site/page_html/category.html.heex:46
+#: lib/rnews_web/site/page_html/category.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Anteriores"
 
 #: lib/rnews_web/site/page_controller.ex:110
-#: lib/rnews_web/site/page_html/not_found.html.heex:9
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Página no encontrada"
@@ -98,12 +98,17 @@ msgstr "Secciones"
 msgid "The latest %{category} news from %{site}."
 msgstr "Las últimas noticias de %{category} en %{site}."
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "La noticia que buscas se ha movido o ya no existe."
 
-#: lib/rnews_web/site/page_html/article.html.heex:21
+#: lib/rnews_web/site/page_html/article.html.heex:22
 #, elixir-autogen, elixir-format
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Esta traducción aún no está lista, por lo que se muestra el artículo original en inglés."
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "Con tecnología de:"

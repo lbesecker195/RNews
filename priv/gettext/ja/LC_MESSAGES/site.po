@@ -11,22 +11,22 @@ msgstr ""
 "Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: lib/rnews_web/site/page_html/home.html.heex:73
+#: lib/rnews_web/site/page_html/home.html.heex:74
 #, elixir-autogen, elixir-format
 msgid "All stories"
 msgstr "すべての記事"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:17
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "トップページに戻る"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:48
 #, elixir-autogen, elixir-format
 msgid "Based on reporting by"
 msgstr "出典："
 
-#: lib/rnews_web/site/page_html/home.html.heex:39
+#: lib/rnews_web/site/page_html/home.html.heex:40
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "続きを読む"
@@ -46,44 +46,44 @@ msgstr "ホーム"
 msgid "Language"
 msgstr "言語"
 
-#: lib/rnews_web/site/page_html/home.html.heex:45
+#: lib/rnews_web/site/page_html/home.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "最新ニュース"
 
-#: lib/rnews_web/site/page_html/article.html.heex:65
+#: lib/rnews_web/site/page_html/article.html.heex:66
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category}の記事をもっと見る"
 
-#: lib/rnews_web/site/page_html/home.html.heex:55
+#: lib/rnews_web/site/page_html/home.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "More news"
 msgstr "その他のニュース"
 
-#: lib/rnews_web/site/page_html/category.html.heex:13
-#: lib/rnews_web/site/page_html/home.html.heex:13
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "新しい記事は執筆され次第ここに表示されます。"
 
-#: lib/rnews_web/site/page_html/category.html.heex:38
+#: lib/rnews_web/site/page_html/category.html.heex:39
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "新しい記事"
 
-#: lib/rnews_web/site/page_html/home.html.heex:11
+#: lib/rnews_web/site/page_html/home.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "No articles yet"
 msgstr "まだ記事がありません"
 
-#: lib/rnews_web/site/page_html/category.html.heex:46
+#: lib/rnews_web/site/page_html/category.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "過去の記事"
 
 #: lib/rnews_web/site/page_controller.ex:110
-#: lib/rnews_web/site/page_html/not_found.html.heex:9
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "ページが見つかりません"
@@ -98,12 +98,17 @@ msgstr "セクション"
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}が伝える%{category}の最新ニュース。"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "お探しの記事は移動したか、存在しません。"
 
-#: lib/rnews_web/site/page_html/article.html.heex:21
+#: lib/rnews_web/site/page_html/article.html.heex:22
 #, elixir-autogen, elixir-format
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "この翻訳はまだ準備できていないため、英語の原文記事を表示しています。"
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "提供："

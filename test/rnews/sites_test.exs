@@ -69,6 +69,35 @@ defmodule RNews.SitesTest do
 
       assert errors_on(cs).header_links_text != []
     end
+
+    test "takes an AdSense publisher ID, a bare pub- ID or the whole snippet", %{scope: scope} do
+      snippet = """
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3179395830180221"
+           crossorigin="anonymous"></script>
+      """
+
+      for {input, n} <-
+            Enum.with_index([snippet, "ca-pub-3179395830180221", " pub-3179395830180221 "]) do
+        {:ok, site} = Sites.create_site(scope, %{name: "Ads #{n}", adsense_client: input})
+        assert site.adsense_client == "ca-pub-3179395830180221", input
+      end
+
+      {:ok, site} = Sites.create_site(scope, %{name: "No ads", adsense_client: ""})
+      assert site.adsense_client == nil
+
+      {:ok, site} =
+        Sites.update_site(scope, %{site | adsense_client: nil}, %{
+          adsense_client: "ca-pub-1234567890123456"
+        })
+
+      {:ok, site} = Sites.update_site(scope, site, %{adsense_client: ""})
+      assert site.adsense_client == nil
+
+      for bad <- ["ca-pub-12", "<script>alert(1)</script>", "pub-123abc"] do
+        assert {:error, cs} = Sites.create_site(scope, %{name: "Bad", adsense_client: bad})
+        assert errors_on(cs).adsense_client != [], bad
+      end
+    end
   end
 
   test "sites are only visible to their owner", %{scope: scope} do

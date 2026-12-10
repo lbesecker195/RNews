@@ -113,6 +113,25 @@ defmodule RNewsWeb.SiteLiveTest do
       refute_enqueued(worker: GenerateArticle)
     end
 
+    test "saves an AdSense publisher ID from the pasted snippet", %{conn: conn, scope: scope} do
+      site = site_fixture(scope)
+      {:ok, lv, _html} = live(conn, ~p"/sites/#{site}/settings")
+
+      assert lv |> form("#site-form", site: %{adsense_client: "nope"}) |> render_change() =~
+               "must be an AdSense publisher ID"
+
+      lv
+      |> form("#site-form",
+        site: %{
+          adsense_client:
+            ~s(<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3179395830180221" crossorigin="anonymous"></script>)
+        }
+      )
+      |> render_submit()
+
+      assert RNews.Repo.reload!(site).adsense_client == "ca-pub-3179395830180221"
+    end
+
     test "checks DNS for the custom domain", %{conn: conn, scope: scope} do
       site = site_fixture(scope, %{slug: "wire", custom_domain: "news.wire.com"})
       {:ok, lv, html} = live(conn, ~p"/sites/#{site}")

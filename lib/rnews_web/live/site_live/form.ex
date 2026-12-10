@@ -82,6 +82,16 @@ defmodule RNewsWeb.SiteLive.Form do
           It goes live within a few minutes of DNS updating.
         </p>
 
+        <.input
+          field={@form[:adsense_client]}
+          type="text"
+          label="Google AdSense publisher ID (optional)"
+          placeholder="ca-pub-1234567890123456"
+        />
+        <p class="-mt-1 mb-4 text-sm text-base-content/70">
+          Paste your ID or the whole AdSense code snippet. Every page of your site then loads AdSense; choose ad formats in your AdSense account.
+        </p>
+
         <footer class="flex gap-2">
           <.button phx-disable-with="Saving..." variant="primary">Save site</.button>
           <.button navigate={@return_to}>Cancel</.button>

@@ -23,6 +23,7 @@ defmodule RNews.Sites.Site do
     field :accent_color, :string, default: "#b91c1c"
     field :logo_url, :string
     field :translation_locales, {:array, :string}, default: Locales.translations()
+    field :adsense_client, :string
     field :header_links_text, :string, virtual: true
 
     embeds_many :header_links, Link, on_replace: :delete, primary_key: false do
@@ -47,7 +48,8 @@ defmodule RNews.Sites.Site do
       :accent_color,
       :logo_url,
       :translation_locales,
-      :header_links_text
+      :header_links_text,
+      :adsense_client
     ])
     |> validate_required([:name])
     |> validate_length(:name, max: 80)
@@ -68,6 +70,7 @@ defmodule RNews.Sites.Site do
     |> validate_http_url(:logo_url)
     |> validate_subset(:translation_locales, Locales.translations())
     |> cast_header_links()
+    |> normalize_adsense_client()
     |> put_change(:user_id, user_scope.user.id)
   end
 
@@ -128,6 +131,28 @@ defmodule RNews.Sites.Site do
           []
       end
     end)
+  end
+
+  # Takes a bare `pub-…` or `ca-pub-…` ID or the whole snippet AdSense
+  # gives you, and stores the `ca-pub-…` client ID its script expects.
+  defp normalize_adsense_client(changeset) do
+    case fetch_change(changeset, :adsense_client) do
+      {:ok, value} when is_binary(value) ->
+        case Regex.run(~r/\b(?:ca-)?pub-(\d{10,20})\b/, value) do
+          [_, digits] ->
+            put_change(changeset, :adsense_client, "ca-pub-" <> digits)
+
+          nil ->
+            add_error(
+              changeset,
+              :adsense_client,
+              "must be an AdSense publisher ID like ca-pub-1234567890123456"
+            )
+        end
+
+      _ ->
+        changeset
+    end
   end
 
   defp validate_http_url(changeset, field) do

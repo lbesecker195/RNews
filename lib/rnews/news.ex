@@ -1,0 +1,245 @@
+defmodule RNews.News do
+  @moduledoc """
+  Generated articles and their translations.
+  """
+
+  import Ecto.Query, warn: false
+
+  alias RNews.Repo
+  alias RNews.Locales
+  alias RNews.News.{Article, ArticleTranslation, StoryRejection}
+  alias RNews.Sites
+  alias RNews.Sites.{Category, Site}
+
+  @max_limit 50
+
+  def max_limit, do: @max_limit
+
+  ## Writing
+
+  @doc "Saves a freshly written English article and queues its translations."
+  def create_article(%Category{} = category, attrs) do
+    result =
+      %Article{site_id: category.site_id, category_id: category.id}
+      |> Article.changeset(attrs)
+      |> Repo.insert()
+
+    with {:ok, article} <- result do
+      site = Repo.get!(Site, category.site_id)
+      RNews.Workers.TranslateArticle.enqueue(article, site.translation_locales)
+      Sites.broadcast_site(category.site_id, {:article_created, article})
+      {:ok, article}
+    end
+  end
+
+  @doc "Inserts or replaces the translation of `article` into `locale`."
+  def put_translation(%Article{} = article, locale, attrs) do
+    result =
+      %ArticleTranslation{article_id: article.id}
+      |> ArticleTranslation.changeset(Map.put(attrs, :locale, locale))
+      |> Repo.insert(
+        on_conflict: {:replace, [:title, :summary, :body, :updated_at]},
+        conflict_target: [:article_id, :locale],
+        returning: true
+      )
+
+    with {:ok, translation} <- result do
+      Sites.broadcast_site(article.site_id, {:article_translated, article.id, locale})
+      {:ok, translation}
+    end
+  end
+
+  def get_article!(id), do: Repo.get!(Article, id)
+
+  def delete_article(%Site{id: site_id}, id) do
+    article = Repo.get_by!(Article, id: id, site_id: site_id)
+
+    with {:ok, article} <- Repo.delete(article) do
+      Sites.broadcast_site(site_id, {:article_deleted, article})
+      {:ok, article}
+    end
+  end
+
+  @doc """
+  The Google News ids and source headlines this category has already written
+  about recently, so the generator does not cover the same story twice.
+  """
+  def recent_sources(%Category{id: category_id}, days \\ 7) do
+    since = DateTime.add(DateTime.utc_now(:second), -days, :day)
+
+    from(a in Article,
+      where: a.category_id == ^category_id and a.published_at >= ^since,
+      select: %{google_news_id: a.google_news_id, source_title: a.source_title, title: a.title}
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Remembers that `category` turned down a story, by every Google News item in
+  it, so `rejected_ids/2` can skip it on later runs.
+  """
+  def record_rejection(%Category{id: category_id}, items, reason) do
+    now = DateTime.utc_now(:second)
+
+    rows =
+      for item <- items,
+          do: %{
+            category_id: category_id,
+            google_news_id: item.id,
+            title: item.title,
+            reason: String.slice(reason, 0, 1000),
+            inserted_at: now
+          }
+
+    Repo.insert_all(StoryRejection, rows,
+      on_conflict: {:replace, [:reason, :inserted_at]},
+      conflict_target: [:category_id, :google_news_id]
+    )
+
+    :ok
+  end
+
+  @doc "Google News item ids the category turned down in the last `days` days."
+  def rejected_ids(%Category{id: category_id}, days \\ 7) do
+    since = DateTime.add(DateTime.utc_now(:second), -days, :day)
+
+    from(r in StoryRejection,
+      where: r.category_id == ^category_id and r.inserted_at >= ^since,
+      select: r.google_news_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
+  @doc "Deletes rejections older than `days` days. Run by the scheduler."
+  def prune_rejections(days \\ 7) do
+    since = DateTime.add(DateTime.utc_now(:second), -days, :day)
+    {count, _} = Repo.delete_all(from r in StoryRejection, where: r.inserted_at < ^since)
+    count
+  end
+
+  ## Dashboard
+
+  @doc "The latest articles of a site with the locales each is translated into."
+  def list_site_articles(%Site{id: site_id}, opts \\ []) do
+    limit = Keyword.get(opts, :limit, 30)
+
+    from(a in Article,
+      where: a.site_id == ^site_id,
+      order_by: [desc: a.published_at, desc: a.id],
+      limit: ^limit,
+      preload: [
+        :category,
+        translations:
+          ^from(t in ArticleTranslation, select: struct(t, [:id, :locale, :article_id]))
+      ]
+    )
+    |> Repo.all()
+  end
+
+  ## Public site and API
+
+  @doc """
+  The most recent articles of a site, newest first, rendered in `locale`.
+
+  Options: `:category` (a `Category` or nil for every category), `:limit`
+  (clamped to 1..#{@max_limit}), `:offset`, `:locale`.
+  """
+  def list_recent(%Site{id: site_id}, opts \\ []) do
+    locale = Keyword.get(opts, :locale, Locales.source())
+    limit = opts |> Keyword.get(:limit, 10) |> clamp_limit()
+    offset = max(Keyword.get(opts, :offset, 0), 0)
+
+    query =
+      from(a in Article,
+        where: a.site_id == ^site_id,
+        order_by: [desc: a.published_at, desc: a.id],
+        limit: ^limit,
+        offset: ^offset,
+        preload: [:category]
+      )
+
+    query =
+      case Keyword.get(opts, :category) do
+        %Category{id: category_id} -> where(query, [a], a.category_id == ^category_id)
+        nil -> query
+      end
+
+    query
+    |> preload_translation(locale)
+    |> Repo.all()
+    |> Enum.map(&localize(&1, locale))
+  end
+
+  def count_articles(%Site{id: site_id}, category \\ nil) do
+    query = from(a in Article, where: a.site_id == ^site_id)
+
+    query =
+      case category do
+        %Category{id: id} -> where(query, [a], a.category_id == ^id)
+        nil -> query
+      end
+
+    Repo.aggregate(query, :count)
+  end
+
+  @doc "One published article by slug, rendered in `locale`, or nil."
+  def get_public_article(%Site{id: site_id}, slug, locale) do
+    from(a in Article, where: a.site_id == ^site_id and a.slug == ^slug, preload: [:category])
+    |> preload_translation(locale)
+    |> Repo.one()
+    |> case do
+      nil -> nil
+      article -> localize(article, locale)
+    end
+  end
+
+  @doc "Every article of a site for the sitemap, newest first."
+  def list_for_sitemap(%Site{id: site_id}, limit \\ 1000) do
+    from(a in Article,
+      where: a.site_id == ^site_id,
+      order_by: [desc: a.published_at],
+      limit: ^limit,
+      select: %{slug: a.slug, published_at: a.published_at, updated_at: a.updated_at}
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Swaps in the translated title, summary and body when one exists. Without a
+  translation the English text is kept and `translated?` stays false.
+  """
+  def localize(%Article{} = article, locale) do
+    translation =
+      case article.translations do
+        translations when is_list(translations) -> Enum.find(translations, &(&1.locale == locale))
+        _ -> nil
+      end
+
+    case translation do
+      %ArticleTranslation{} = t ->
+        %{
+          article
+          | title: t.title,
+            summary: t.summary,
+            body: t.body,
+            locale: locale,
+            translated?: true
+        }
+
+      nil ->
+        %{article | locale: Locales.source(), translated?: false}
+    end
+  end
+
+  defp preload_translation(query, locale) do
+    if locale == Locales.source() do
+      query
+    else
+      preload(query, translations: ^from(t in ArticleTranslation, where: t.locale == ^locale))
+    end
+  end
+
+  defp clamp_limit(limit) when is_integer(limit), do: limit |> max(1) |> min(@max_limit)
+  defp clamp_limit(_), do: 10
+end

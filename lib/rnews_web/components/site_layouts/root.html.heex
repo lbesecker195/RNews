@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang={RNews.Locales.html_lang(@locale)} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{@page_title}</title>
+    <meta :if={@page_description not in [nil, ""]} name="description" content={@page_description} />
+    <meta :if={assigns[:noindex]} name="robots" content="noindex" />
+    <link :if={!assigns[:noindex]} rel="canonical" href={@canonical_url} />
+    <%= if !assigns[:noindex] do %>
+      <link :for={{lang, href} <- @alternates} rel="alternate" hreflang={lang} href={href} />
+      <link rel="alternate" hreflang="x-default" href={@x_default_url} />
+    <% end %>
+    <meta property="og:site_name" content={@current_site.name} />
+    <meta property="og:title" content={@page_title} />
+    <meta property="og:type" content={@og_type} />
+    <meta property="og:url" content={@canonical_url} />
+    <meta
+      :if={@page_description not in [nil, ""]}
+      property="og:description"
+      content={@page_description}
+    />
+    <meta :if={@current_site.logo_url} property="og:image" content={@current_site.logo_url} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href={~p"/assets/css/app.css"} />
+  </head>
+  <body
+    class="bg-white text-zinc-900 antialiased"
+    style={"--site-accent: #{@current_site.accent_color}"}
+  >
+    {@inner_content}
+    <script>
+      document.querySelectorAll("time[data-local]").forEach((el) => {
+        const lang = el.dataset.lang || document.documentElement.lang;
+        const kind = el.dataset.local;
+        const date = kind === "today" ? new Date() : new Date(el.dateTime);
+        if (isNaN(date)) return;
+        const opts = kind === "datetime"
+          ? { dateStyle: "long", timeStyle: "short" }
+          : kind === "today"
+            ? { weekday: "long", year: "numeric", month: "long", day: "numeric" }
+            : { year: "numeric", month: "long", day: "numeric" };
+        try { el.textContent = date.toLocaleString(lang, opts); } catch (_) {}
+      });
+    </script>
+  </body>
+</html>

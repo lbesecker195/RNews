@@ -1,0 +1,285 @@
+defmodule RNews.SitesTest do
+  use RNews.DataCase, async: true
+
+  import RNews.AccountsFixtures
+
+  alias RNews.Sites
+  alias RNews.Sites.{Category, Site}
+  alias RNews.Workers.TranslateCategory
+
+  setup do
+    %{scope: user_scope_fixture()}
+  end
+
+  describe "create_site/2" do
+    test "derives the subdomain from the name and translates into every language", %{scope: scope} do
+      {:ok, site} = Sites.create_site(scope, %{name: "Tech Wire Daily"})
+      assert site.slug == "tech-wire-daily"
+      assert site.translation_locales == ~w(es fr de ru ja zh)
+      assert Sites.locales(site) == ~w(en es fr de ru ja zh)
+    end
+
+    test "rejects reserved and malformed subdomains", %{scope: scope} do
+      assert {:error, cs} = Sites.create_site(scope, %{name: "x", slug: "www"})
+      assert "is reserved" in errors_on(cs).slug
+
+      assert {:error, cs} = Sites.create_site(scope, %{name: "x", slug: "bad_slug!"})
+      assert errors_on(cs).slug != []
+    end
+
+    test "normalizes the custom domain and lets anyone claim it until verified",
+         %{scope: scope} do
+      {:ok, site} =
+        Sites.create_site(scope, %{name: "A", custom_domain: " https://News.Example.com/path "})
+
+      assert site.custom_domain == "news.example.com"
+      assert is_nil(site.domain_verified_at)
+
+      # An unverified claim must not block the real owner.
+      assert {:ok, _} =
+               Sites.create_site(user_scope_fixture(), %{
+                 name: "B",
+                 custom_domain: "news.example.com"
+               })
+
+      assert {:error, cs} = Sites.create_site(scope, %{name: "C", custom_domain: "not a domain"})
+      assert errors_on(cs).custom_domain != []
+
+      assert {:error, cs} =
+               Sites.create_site(scope, %{name: "D", custom_domain: "evil.localhost"})
+
+      assert "must be a domain you own" in errors_on(cs).custom_domain
+    end
+
+    test "parses header links", %{scope: scope} do
+      {:ok, site} =
+        Sites.create_site(scope, %{
+          name: "A",
+          header_links_text: "About | /about\nShop | https://shop.example.com"
+        })
+
+      assert [%{label: "About", url: "/about"}, %{label: "Shop", url: "https://shop.example.com"}] =
+               site.header_links
+
+      assert {:error, cs} =
+               Sites.create_site(scope, %{
+                 name: "B",
+                 header_links_text: "Bad | javascript:alert(1)"
+               })
+
+      assert errors_on(cs).header_links_text != []
+    end
+  end
+
+  test "sites are only visible to their owner", %{scope: scope} do
+    site = site_fixture(scope)
+    other = user_scope_fixture()
+
+    assert Sites.get_site!(scope, site.id).id == site.id
+    assert_raise Ecto.NoResultsError, fn -> Sites.get_site!(other, site.id) end
+    assert Sites.list_sites(other) == []
+  end
+
+  describe "site_for_host/1" do
+    test "finds sites by subdomain and verified custom domain only", %{scope: scope} do
+      site = site_fixture(scope, %{slug: "acme", custom_domain: "news.acme.com"})
+
+      assert %Site{id: id} = Sites.site_for_host("acme.localhost")
+      assert id == site.id
+      assert Sites.site_for_host("news.acme.com") == nil
+
+      site
+      |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
+      |> Repo.update!()
+
+      assert %Site{id: ^id} = Sites.site_for_host("NEWS.ACME.COM.")
+      assert Sites.site_for_host("localhost") == nil
+      assert Sites.site_for_host("127.0.0.1") == nil
+      assert Sites.site_for_host("other.localhost") == nil
+      assert Sites.site_for_host("a.acme.localhost") == nil
+    end
+  end
+
+  describe "categories" do
+    test "parse keywords, schedule the first run and queue name translation", %{scope: scope} do
+      site = site_fixture(scope)
+
+      {:ok, category} =
+        Sites.create_category(site, %{
+          name: "EVs",
+          keywords_text: "electric vehicles,  EV charging , ev charging,"
+        })
+
+      assert category.keywords == ["electric vehicles", "EV charging"]
+      assert category.slug == "evs"
+      assert category.next_run_at
+      assert_enqueued(worker: TranslateCategory, args: %{category_id: category.id})
+    end
+
+    test "require keywords and known windows", %{scope: scope} do
+      site = site_fixture(scope)
+
+      assert {:error, cs} = Sites.create_category(site, %{name: "Empty", keywords_text: " , "})
+      assert errors_on(cs).keywords_text != []
+
+      assert {:error, cs} =
+               Sites.create_category(site, %{name: "X", keywords_text: "x", lookback_hours: 5})
+
+      assert errors_on(cs).lookback_hours != []
+    end
+
+    test "keep an optional description of what the section covers", %{scope: scope} do
+      site = site_fixture(scope)
+
+      {:ok, category} =
+        Sites.create_category(site, %{
+          name: "CEOs",
+          keywords_text: "CEO",
+          description: "  Vision, M&A, market shifts, and board-level strategy. "
+        })
+
+      assert category.description == "Vision, M&A, market shifts, and board-level strategy."
+
+      {:ok, category} = Sites.update_category(category, %{description: "  "})
+      assert category.description == nil
+
+      assert {:error, cs} =
+               Sites.update_category(category, %{description: String.duplicate("x", 301)})
+
+      assert errors_on(cs).description != []
+    end
+
+    test "slugs are unique per site", %{scope: scope} do
+      site = site_fixture(scope)
+      category_fixture(site, %{name: "Politics"})
+      assert {:error, cs} = Sites.create_category(site, %{name: "Politics", keywords_text: "x"})
+      assert errors_on(cs).slug != []
+
+      assert {:ok, _} =
+               Sites.create_category(site_fixture(scope), %{name: "Politics", keywords_text: "x"})
+    end
+
+    test "localized names fall back to English" do
+      category = %Category{name: "Politics", name_translations: %{"es" => "Política"}}
+      assert Category.localized_name(category, "es") == "Política"
+      assert Category.localized_name(category, "ja") == "Politics"
+    end
+  end
+
+  test "claim_due_categories/1 claims due, enabled categories once", %{scope: scope} do
+    subscribe_user(scope)
+    site = site_fixture(scope)
+    due = category_fixture(site, %{name: "Due", interval_hours: 6})
+    paused = category_fixture(site, %{name: "Paused", enabled: false})
+    now = DateTime.add(DateTime.utc_now(:second), 60)
+
+    assert {:ok, [claimed]} = Sites.claim_due_categories(now)
+    assert claimed.id == due.id
+    assert reload(due).next_run_at == DateTime.add(now, 6, :hour)
+    assert {:ok, []} = Sites.claim_due_categories(now)
+    assert reload(paused).next_run_at
+  end
+
+  test "claim_due_categories/1 only claims sections of accounts that may publish" do
+    now = DateTime.add(DateTime.utc_now(:second), 60)
+    section = fn scope -> scope |> site_fixture() |> category_fixture() end
+
+    unpaid = section.(user_scope_fixture())
+    canceled = section.(subscribe_user(user_scope_fixture(), "canceled"))
+    past_due = section.(subscribe_user(user_scope_fixture(), "past_due"))
+
+    exempt_scope = user_scope_fixture()
+    Repo.update!(Ecto.Changeset.change(exempt_scope.user, billing_exempt: true))
+    exempt = section.(exempt_scope)
+
+    assert {:ok, claimed} = Sites.claim_due_categories(now)
+    assert claimed |> Enum.map(& &1.id) |> Enum.sort() == Enum.sort([past_due.id, exempt.id])
+
+    # The others stay due, so they run on the first tick after subscribing.
+    assert DateTime.compare(reload(unpaid).next_run_at, now) != :gt
+    assert DateTime.compare(reload(canceled).next_run_at, now) != :gt
+  end
+
+  describe "verify_domain/2" do
+    test "accepts a CNAME to the site's own subdomain", %{scope: scope} do
+      site = site_fixture(scope, %{slug: "acme", custom_domain: "news.acme.com"})
+      assert Sites.cname_target(site) == "acme.localhost"
+
+      RNews.FakeDNS.put(%{{"news.acme.com", :cname} => ["Acme.Localhost."]})
+      assert {:ok, verified} = Sites.verify_domain(scope, site)
+      assert verified.domain_verified_at
+      assert Sites.site_for_host("news.acme.com").id == site.id
+    after
+      RNews.FakeDNS.reset()
+    end
+
+    test "rejects A records, which cannot say which site is meant", %{scope: scope} do
+      site = site_fixture(scope, %{slug: "acme", custom_domain: "news.acme.com"})
+
+      RNews.FakeDNS.put(%{
+        {"news.acme.com", :a} => ["203.0.113.7"],
+        {"acme.localhost", :a} => ["203.0.113.7"]
+      })
+
+      assert {:error, message} = Sites.verify_domain(scope, site)
+      assert message =~ "Replace it with a CNAME"
+
+      RNews.FakeDNS.put(%{{"news.acme.com", :cname} => ["elsewhere.net"]})
+      assert {:error, message} = Sites.verify_domain(scope, site)
+      assert message =~ "elsewhere.net"
+    after
+      RNews.FakeDNS.reset()
+    end
+
+    test "a CNAME to another site's subdomain does not verify", %{scope: scope} do
+      _victim = site_fixture(user_scope_fixture(), %{slug: "victim"})
+      squatter = site_fixture(scope, %{slug: "squatter", custom_domain: "news.victim.com"})
+
+      RNews.FakeDNS.put(%{{"news.victim.com", :cname} => ["victim.localhost"]})
+      assert {:error, message} = Sites.verify_domain(scope, squatter)
+      assert message =~ "victim.localhost"
+      assert Sites.site_for_host("news.victim.com") == nil
+    after
+      RNews.FakeDNS.reset()
+    end
+
+    test "only one site can hold a verified domain", %{scope: scope} do
+      first = site_fixture(scope, %{slug: "first", custom_domain: "news.acme.com"})
+      other_scope = user_scope_fixture()
+      second = site_fixture(other_scope, %{slug: "second", custom_domain: "news.acme.com"})
+
+      RNews.FakeDNS.put(%{{"news.acme.com", :cname} => ["first.localhost"]})
+      assert {:ok, _} = Sites.verify_domain(scope, first)
+
+      RNews.FakeDNS.put(%{{"news.acme.com", :cname} => ["second.localhost"]})
+      assert {:error, message} = Sites.verify_domain(other_scope, second)
+      assert message =~ "already connected"
+    after
+      RNews.FakeDNS.reset()
+    end
+
+    test "rejects sites owned by someone else", %{scope: scope} do
+      site = site_fixture(scope, %{custom_domain: "news.acme.com"})
+
+      assert_raise Ecto.NoResultsError, fn ->
+        Sites.verify_domain(user_scope_fixture(), site)
+      end
+    end
+  end
+
+  describe "verify_pending_domains/0" do
+    test "verifies recently added domains whose DNS is now in place", %{scope: scope} do
+      ready = site_fixture(scope, %{slug: "ready", custom_domain: "news.ready.com"})
+      waiting = site_fixture(scope, %{slug: "waiting", custom_domain: "news.waiting.com"})
+
+      RNews.FakeDNS.put(%{{"news.ready.com", :cname} => ["ready.localhost"]})
+      assert Sites.verify_pending_domains() == 1
+
+      assert reload(ready).domain_verified_at
+      refute reload(waiting).domain_verified_at
+      assert Sites.site_for_host("news.ready.com").id == ready.id
+    after
+      RNews.FakeDNS.reset()
+    end
+  end
+end

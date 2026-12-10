@@ -1,0 +1,170 @@
+defmodule RNewsWeb.Site.PageController do
+  use RNewsWeb, :controller
+
+  alias RNews.{Locales, News, Sites}
+  alias RNews.Sites.Category
+  alias RNewsWeb.Site.Paths
+
+  @per_page 20
+
+  plug :put_locale
+  plug :load_menu
+
+  def home(conn, _params) do
+    site = conn.assigns.current_site
+    locale = conn.assigns.locale
+    articles = News.list_recent(site, locale: locale, limit: 13)
+
+    sections =
+      if length(conn.assigns.categories) > 1 do
+        for category <- conn.assigns.categories,
+            items = News.list_recent(site, category: category, locale: locale, limit: 4),
+            items != [],
+            do: {category, items}
+      else
+        []
+      end
+
+    conn
+    |> put_seo(
+      title: site.name,
+      description: site.tagline || site.name,
+      path_fun: &Paths.home_path/1
+    )
+    |> render(:home, articles: articles, sections: sections)
+  end
+
+  def category(conn, %{"category" => slug} = params) do
+    site = conn.assigns.current_site
+    locale = conn.assigns.locale
+
+    case Sites.get_public_category(site, slug) do
+      nil ->
+        not_found(conn, params)
+
+      category ->
+        page = params |> Map.get("page", "1") |> parse_page()
+        total = News.count_articles(site, category)
+
+        articles =
+          News.list_recent(site,
+            category: category,
+            locale: locale,
+            limit: @per_page,
+            offset: (page - 1) * @per_page
+          )
+
+        name = Category.localized_name(category, locale)
+
+        conn
+        |> put_seo(
+          title: "#{name} · #{site.name}",
+          description:
+            dgettext("site", "The latest %{category} news from %{site}.",
+              category: name,
+              site: site.name
+            ),
+          path_fun: &Paths.category_path(&1, category.slug)
+        )
+        |> assign(:current_category, category)
+        |> render(:category,
+          category: category,
+          articles: articles,
+          page: page,
+          has_next?: page * @per_page < total
+        )
+    end
+  end
+
+  def article(conn, %{"slug" => slug} = params) do
+    site = conn.assigns.current_site
+    locale = conn.assigns.locale
+
+    case News.get_public_article(site, slug, locale) do
+      nil ->
+        not_found(conn, params)
+
+      article ->
+        related =
+          site
+          |> News.list_recent(category: article.category, locale: locale, limit: 5)
+          |> Enum.reject(&(&1.id == article.id))
+          |> Enum.take(4)
+
+        conn
+        |> put_seo(
+          title: "#{article.title} · #{site.name}",
+          description: article.summary,
+          path_fun: &Paths.article_path(&1, article.slug),
+          type: "article"
+        )
+        |> assign(:current_category, article.category)
+        |> render(:article, article: article, related: related)
+    end
+  end
+
+  def not_found(conn, _params) do
+    conn
+    |> put_status(:not_found)
+    |> put_seo(
+      title: dgettext("site", "Page not found"),
+      description: "",
+      path_fun: &Paths.home_path/1
+    )
+    |> assign(:noindex, true)
+    |> render(:not_found)
+  end
+
+  ## Plugs
+
+  defp put_locale(conn, _opts) do
+    site = conn.assigns.current_site
+    locale = conn.params["locale"] || Locales.source()
+
+    if locale in Sites.locales(site) do
+      Gettext.put_locale(RNewsWeb.Gettext, locale)
+      assign(conn, :locale, locale)
+    else
+      Gettext.put_locale(RNewsWeb.Gettext, Locales.source())
+
+      conn
+      |> assign(:locale, Locales.source())
+      |> load_menu([])
+      |> not_found(%{})
+      |> halt()
+    end
+  end
+
+  defp load_menu(%{assigns: %{categories: _}} = conn, _opts), do: conn
+
+  defp load_menu(conn, _opts) do
+    conn
+    |> assign(:categories, Sites.list_public_categories(conn.assigns.current_site))
+    |> assign(:current_category, nil)
+  end
+
+  # Title, description, canonical URL and the hreflang alternates of the
+  # same page in every language the site publishes.
+  defp put_seo(conn, opts) do
+    site = conn.assigns.current_site
+    base = Sites.public_url(site)
+    path_fun = Keyword.fetch!(opts, :path_fun)
+    locales = Sites.locales(site)
+
+    conn
+    |> assign(:page_title, opts[:title])
+    |> assign(:page_description, opts[:description])
+    |> assign(:og_type, opts[:type] || "website")
+    |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale))
+    |> assign(:locale_paths, Map.new(locales, &{&1, path_fun.(&1)}))
+    |> assign(:alternates, Enum.map(locales, &{Locales.html_lang(&1), base <> path_fun.(&1)}))
+    |> assign(:x_default_url, base <> path_fun.(Locales.source()))
+  end
+
+  defp parse_page(value) do
+    case Integer.parse(to_string(value)) do
+      {page, ""} when page > 0 and page < 10_000 -> page
+      _ -> 1
+    end
+  end
+end

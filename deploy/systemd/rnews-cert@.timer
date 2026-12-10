@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every 5 minutes whether %i points here yet (RNews)
+
+[Timer]
+OnActiveSec=10s
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

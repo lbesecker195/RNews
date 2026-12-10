@@ -1,0 +1,7 @@
+[Unit]
+Description=Serve %i over HTTPS once its DNS points here (RNews)
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/rnews/src/deploy/cert.sh %i

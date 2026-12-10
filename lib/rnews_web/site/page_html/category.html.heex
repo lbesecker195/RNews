@@ -1,0 +1,49 @@
+<RNewsWeb.SiteLayouts.site
+  site={@current_site}
+  locale={@locale}
+  categories={@categories}
+  current_category={@category}
+  locale_paths={@locale_paths}
+>
+  <header class="border-b border-zinc-200 pb-6">
+    <h1 class="font-serif text-4xl font-black">{Category.localized_name(@category, @locale)}</h1>
+  </header>
+
+  <p :if={@articles == []} class="py-16 text-center text-zinc-600">
+    {dgettext("site", "New stories appear here as soon as they are written.")}
+  </p>
+
+  <ol class="divide-y divide-zinc-200">
+    <li :for={article <- @articles} class="py-6" lang={RNews.Locales.html_lang(article.locale)}>
+      <h2 class="font-serif text-2xl font-bold leading-snug">
+        <a href={Paths.article_path(@locale, article.slug)} class="hover:underline decoration-2">
+          {article.title}
+        </a>
+      </h2>
+      <p class="mt-2 max-w-3xl leading-relaxed text-zinc-700">{article.summary}</p>
+      <.published_at
+        at={article.published_at}
+        locale={@locale}
+        class="mt-2 block text-xs text-zinc-500"
+      />
+    </li>
+  </ol>
+
+  <nav :if={@page > 1 or @has_next?} class="mt-8 flex justify-between text-sm font-semibold">
+    <a
+      :if={@page > 1}
+      href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page - 1}"}
+      class="text-(--site-accent) hover:underline"
+    >
+      ← {dgettext("site", "Newer")}
+    </a>
+    <span :if={@page == 1}></span>
+    <a
+      :if={@has_next?}
+      href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page + 1}"}
+      class="text-(--site-accent) hover:underline"
+    >
+      {dgettext("site", "Older")} →
+    </a>
+  </nav>
+</RNewsWeb.SiteLayouts.site>

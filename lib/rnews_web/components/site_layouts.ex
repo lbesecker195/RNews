@@ -1,0 +1,121 @@
+defmodule RNewsWeb.SiteLayouts do
+  @moduledoc """
+  The chrome of a customer's news site: masthead, the category menu (the
+  site's own header links appended), language switcher and footer.
+  """
+  use RNewsWeb, :html
+
+  alias RNews.Locales
+  alias RNews.Sites.Category
+  alias RNewsWeb.Site.Paths
+
+  embed_templates "site_layouts/*"
+
+  attr :site, :map, required: true
+  attr :locale, :string, required: true
+  attr :categories, :list, required: true
+  attr :current_category, :any, default: nil
+  attr :is_home, :boolean, default: false
+  attr :locale_paths, :map, required: true
+
+  slot :inner_block, required: true
+
+  def site(assigns) do
+    ~H"""
+    <div class="min-h-screen flex flex-col">
+      <div class="border-b border-zinc-200 bg-zinc-50">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 text-xs text-zinc-600">
+          <time data-local="today" data-lang={Locales.html_lang(@locale)}></time>
+          <nav
+            aria-label={dgettext("site", "Language")}
+            class="flex flex-wrap justify-end gap-x-3 gap-y-1"
+          >
+            <a
+              :for={
+                {code, path} <-
+                  Enum.sort_by(@locale_paths, fn {code, _} ->
+                    Enum.find_index(Locales.all(), &(&1 == code))
+                  end)
+              }
+              href={path}
+              hreflang={Locales.html_lang(code)}
+              lang={Locales.html_lang(code)}
+              class={[
+                "hover:text-zinc-900",
+                code == @locale &&
+                  "font-semibold text-zinc-900 underline decoration-(--site-accent) decoration-2 underline-offset-4"
+              ]}
+              aria-current={code == @locale && "true"}
+            >
+              {Locales.native_name(code)}
+            </a>
+          </nav>
+        </div>
+      </div>
+
+      <header class="border-b-4 border-double border-zinc-900">
+        <div class="mx-auto max-w-6xl px-4 pt-8 pb-5 text-center">
+          <a href={Paths.home_path(@locale)} class="inline-flex flex-col items-center gap-3">
+            <img :if={@site.logo_url} src={@site.logo_url} alt="" class="h-14 w-auto" />
+            <span class="font-serif text-4xl font-black tracking-tight text-zinc-900 sm:text-6xl">
+              {@site.name}
+            </span>
+          </a>
+          <p :if={@site.tagline} class="mt-2 font-serif text-base italic text-zinc-600">
+            {@site.tagline}
+          </p>
+        </div>
+        <nav aria-label={dgettext("site", "Sections")} class="border-t border-zinc-200">
+          <ul class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 text-sm font-semibold whitespace-nowrap sm:justify-center">
+            <li>
+              <a
+                href={Paths.home_path(@locale)}
+                class={nav_class(is_nil(@current_category) and @is_home)}
+              >
+                {dgettext("site", "Home")}
+              </a>
+            </li>
+            <li :for={category <- @categories}>
+              <a
+                href={Paths.category_path(@locale, category.slug)}
+                class={nav_class(@current_category && @current_category.id == category.id)}
+              >
+                {Category.localized_name(category, @locale)}
+              </a>
+            </li>
+            <li :for={link <- @site.header_links}>
+              <a href={link.url} class={nav_class(false)}>{link.label}</a>
+            </li>
+          </ul>
+        </nav>
+      </header>
+
+      <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        {render_slot(@inner_block)}
+      </main>
+
+      <footer class="border-t border-zinc-200 bg-zinc-50">
+        <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:justify-between">
+          <p>© {Date.utc_today().year} {@site.name}</p>
+          <p>
+            {dgettext(
+              "site",
+              "Every article is written from published reporting and links to its source."
+            )}
+          </p>
+        </div>
+      </footer>
+    </div>
+    """
+  end
+
+  defp nav_class(active?) do
+    [
+      "inline-block border-b-2 px-3 py-3 transition-colors",
+      if(active?,
+        do: "border-(--site-accent) text-zinc-900",
+        else: "border-transparent text-zinc-600 hover:text-zinc-900 hover:border-zinc-300"
+      )
+    ]
+  end
+end

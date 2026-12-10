@@ -1,0 +1,58 @@
+defmodule RNews.News.GoogleNewsTest do
+  use ExUnit.Case, async: true
+
+  import RNews.SitesFixtures
+
+  alias RNews.News.GoogleNews
+  alias RNews.Sites.Category
+
+  doctest GoogleNews
+
+  test "search_url/2 builds an OR query with the right window" do
+    assert GoogleNews.search_url(["AI"], 6) =~ "q=AI+when%3A6h"
+
+    assert GoogleNews.search_url(["AI", "machine learning"], 168) =~
+             "q=%28AI+OR+%22machine+learning%22%29+when%3A7d"
+  end
+
+  test "fetch/2 parses items and drops ones outside the window" do
+    now = ~U[2026-12-09 12:00:00Z]
+
+    stub_google_news([
+      %{
+        id: "a",
+        title: "Fresh & new",
+        publisher: "Electrek",
+        publisher_url: "https://electrek.co",
+        published_at: ~U[2026-12-09 10:00:00Z]
+      },
+      %{
+        id: "b",
+        title: "Old story",
+        publisher: "Reuters",
+        publisher_url: "https://www.reuters.com",
+        published_at: ~U[2026-12-07 10:00:00Z]
+      }
+    ])
+
+    category = %Category{keywords: ["EV"], lookback_hours: 24}
+    assert {:ok, [item]} = GoogleNews.fetch(category, now)
+    assert item.title == "Fresh & new"
+    assert item.publisher == "Electrek"
+    assert item.id == "a"
+    assert item.published_at == ~U[2026-12-09 10:00:00Z]
+    assert GoogleNews.Item.domain(item) == "electrek.co"
+  end
+
+  test "fetch/2 reports HTTP errors" do
+    Req.Test.stub(GoogleNews, &Plug.Conn.send_resp(&1, 503, "busy"))
+
+    assert {:error, "Google News answered HTTP 503"} =
+             GoogleNews.fetch(%Category{keywords: ["x"], lookback_hours: 1})
+  end
+
+  test "parse/1 rejects non-RSS" do
+    assert {:error, _} = GoogleNews.parse("<html><body>nope</body></html>")
+    assert {:error, _} = GoogleNews.parse("not xml at all <")
+  end
+end

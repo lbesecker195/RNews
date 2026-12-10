@@ -1,0 +1,64 @@
+<Layouts.app flash={@flash} current_scope={@current_scope} wide>
+  <section class="py-10 text-center sm:py-16">
+    <p class="text-sm font-semibold uppercase tracking-widest text-primary">Your own newsroom</p>
+    <h1 class="mx-auto mt-4 max-w-3xl font-serif text-4xl font-black leading-tight sm:text-6xl">
+      A news site that writes itself, in seven languages.
+    </h1>
+    <p class="mx-auto mt-6 max-w-2xl text-lg text-base-content/70">
+      Pick your topics. RNews scans the top Google News stories for each one, picks the
+      on-topic story the fewest outlets are covering, reads the original reporting, and writes
+      a brand-new 500-word article from its facts. Then it translates it into Spanish, French,
+      German, Russian, Japanese and Chinese, and publishes it on your domain.
+    </p>
+    <div class="mt-8 flex justify-center gap-3">
+      <.link :if={!@current_scope} navigate={~p"/users/register"} class="btn btn-primary btn-lg">
+        Start your news site
+      </.link>
+      <.link :if={@current_scope} navigate={~p"/dashboard"} class="btn btn-primary btn-lg">
+        Go to your dashboard
+      </.link>
+    </div>
+  </section>
+
+  <section class="grid gap-6 border-t border-base-300 py-12 sm:grid-cols-2 lg:grid-cols-3">
+    <div :for={
+      {icon, title, text} <- [
+        {"hero-tag", "Your categories",
+         "Each section of your site is a set of keywords. Choose how far back to look and how often to publish."},
+        {"hero-funnel", "The story fewer outlets have",
+         "Of the top 10 stories on your topic, RNews takes the one the fewest newsrooms are running, and checks the article really is on-topic."},
+        {"hero-pencil-square", "Original articles",
+         "Facts are pulled from the source article, and a separate writer turns them into new prose that credits the source."},
+        {"hero-language", "Seven languages",
+         "Every article and menu is translated automatically, with hreflang tags so search engines find each edition."},
+        {"hero-globe-alt", "Your domain",
+         "Point a CNAME like news.example.com at RNews. Your site gets your name, colors, logo and menu."},
+        {"hero-code-bracket", "JSON API",
+         "Fetch the newest N articles of any category, in any language, for your apps and widgets."}
+      ]
+    }>
+      <.icon name={icon} class="size-6 text-primary" />
+      <h2 class="mt-3 font-semibold">{title}</h2>
+      <p class="mt-1 text-sm text-base-content/70">{text}</p>
+    </div>
+  </section>
+
+  <section
+    :if={RNews.Billing.price_label()}
+    id="pricing"
+    class="border-t border-base-300 py-12 text-center"
+  >
+    <h2 class="font-serif text-3xl font-black tracking-tight">One plan</h2>
+    <p class="mt-2 text-4xl font-black text-primary">{RNews.Billing.price_label()}</p>
+    <p class="mx-auto mt-3 max-w-xl text-base-content/70">
+      Up to {RNews.Billing.articles_per_day()} new articles a day across your sections, each in seven languages, on your own domain. Cancel any time.
+    </p>
+    <.link
+      :if={!@current_scope}
+      navigate={~p"/users/register"}
+      class="btn btn-primary mt-6 transition hover:-translate-y-0.5"
+    >
+      Start a site
+    </.link>
+  </section>
+</Layouts.app>

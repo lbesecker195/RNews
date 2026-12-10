@@ -1,0 +1,122 @@
+defmodule RNewsWeb.PublicSiteTest do
+  use RNewsWeb.ConnCase, async: true
+
+  import RNews.AccountsFixtures
+
+  setup do
+    scope = user_scope_fixture()
+
+    site =
+      site_fixture(scope, %{
+        slug: "acme",
+        name: "Acme Gazette",
+        custom_domain: "news.acme.com",
+        accent_color: "#0055aa",
+        header_links_text: "Shop | https://shop.acme.com",
+        translation_locales: ["es", "ja"]
+      })
+
+    category = category_fixture(site, %{name: "Electric Vehicles"})
+    RNews.Sites.put_category_translations(category, %{"es" => "Vehículos eléctricos"})
+
+    article =
+      article_fixture(category, %{title: "Charging gets cheaper", body: "Para one.\n\nPara two."})
+
+    %{site: site, category: category, article: article}
+  end
+
+  test "the front page shows the masthead, menu, languages and articles", %{
+    site: site,
+    article: article
+  } do
+    html = site_conn(site) |> get("/") |> html_response(200)
+
+    assert html =~ "Acme Gazette"
+    assert html =~ "--site-accent: #0055aa"
+    assert html =~ ~s(href="/category/electric-vehicles")
+    assert html =~ "https://shop.acme.com"
+    assert html =~ ~s(href="/article/#{article.slug}")
+    assert html =~ ~s(href="/es")
+    assert html =~ ~s(href="/ja")
+    refute html =~ ~s(href="/fr")
+    assert html =~ ~s(rel="canonical" href="http://acme.localhost:4031/")
+    assert html =~ ~s(hreflang="es" href="http://acme.localhost:4031/es")
+    refute html =~ "csrf-token"
+    refute html =~ "app.js"
+  end
+
+  test "a custom domain serves the site only once it is verified", %{site: site} do
+    conn = %{build_conn() | host: "news.acme.com"} |> get("/")
+    refute html_response(conn, 200) =~ "Acme Gazette"
+
+    site
+    |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
+    |> RNews.Repo.update!()
+
+    conn = %{build_conn() | host: "news.acme.com"} |> get("/")
+    assert html_response(conn, 200) =~ "Acme Gazette"
+    assert get_resp_cookies(conn) == %{}
+  end
+
+  test "the Spanish edition translates the menu and chrome, and falls back for untranslated articles",
+       %{site: site, article: article} do
+    html = site_conn(site) |> get("/es") |> html_response(200)
+    assert html =~ ~s(lang="es" data-theme="light")
+    assert html =~ "Vehículos eléctricos"
+    assert html =~ "Inicio"
+    assert html =~ ~s(href="/es/article/#{article.slug}")
+
+    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+    assert html =~ "Esta traducción aún no está lista"
+    assert html =~ "Charging gets cheaper"
+
+    translation_fixture(article, "es", %{title: "La carga se abarata", body: "Uno.\n\nDos."})
+    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+    assert html =~ "La carga se abarata"
+    refute html =~ "Esta traducción aún no está lista"
+    assert html =~ "Basado en información de"
+    assert html =~ ~s("@type":"NewsArticle")
+  end
+
+  test "category and article pages", %{site: site, article: article} do
+    html = site_conn(site) |> get("/category/electric-vehicles") |> html_response(200)
+    assert html =~ "Charging gets cheaper"
+
+    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    assert html =~ "<p>Para one.</p>"
+    assert html =~ "Example News"
+    assert html =~ article.source_url
+  end
+
+  test "unknown pages, categories and disabled languages are 404s", %{site: site} do
+    for path <- [
+          "/nope",
+          "/category/nope",
+          "/article/nope",
+          "/fr",
+          "/fr/category/electric-vehicles",
+          "/a/b/c/d"
+        ] do
+      assert site_conn(site) |> get(path) |> html_response(404) =~ "Page not found", path
+    end
+  end
+
+  test "sitemap lists every language version", %{site: site, article: article} do
+    xml = site_conn(site) |> get("/sitemap.xml") |> response(200)
+    assert xml =~ "<loc>http://acme.localhost:4031/ja/article/#{article.slug}</loc>"
+    assert xml =~ ~s(hreflang="es")
+  end
+
+  test "a verified custom domain becomes the canonical URL", %{site: site} do
+    site
+    |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
+    |> RNews.Repo.update!()
+
+    html = site_conn(site) |> get("/") |> html_response(200)
+    assert html =~ ~s(rel="canonical" href="http://news.acme.com:4031/")
+  end
+
+  test "the dashboard host is not a news site" do
+    assert build_conn() |> get("/") |> html_response(200) =~ "A news site that writes itself"
+  end
+end

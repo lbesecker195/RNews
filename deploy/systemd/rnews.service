@@ -1,0 +1,27 @@
+[Unit]
+Description=RNews (Phoenix: dashboard, news sites, article generation)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=rnews
+Group=rnews
+WorkingDirectory=/opt/rnews/current
+EnvironmentFile=/etc/rnews.env
+Environment=HOME=/var/lib/rnews
+Environment=LANG=C.UTF-8
+Environment=RELEASE_TMP=/var/lib/rnews/tmp
+ExecStart=/opt/rnews/current/bin/rnews start
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+# The crawler runs headless Chrome; keep it from crowding the other apps.
+MemoryMax=2G
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/rnews
+
+[Install]
+WantedBy=multi-user.target

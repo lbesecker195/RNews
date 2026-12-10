@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+// Loads news articles in headless Chrome with JavaScript on and prints their
+// readable text as JSON. Google News links (news.google.com/rss/articles/...)
+// redirect to the publisher in the browser, so they can be passed as they are.
+//
+//   node extract.mjs [--min-words 150] [--timeout 30000] [--budget 90000] URL...
+//
+// The URLs are tried in order and the first one that yields an article of at
+// least --min-words words wins. The last line of stdout is always one JSON
+// object:
+//
+//   {"ok": true, "index": 0, "url": "...", "title": "...", "site_name": "...",
+//    "byline": "...", "published_time": "...", "paragraphs": ["..."],
+//    "word_count": 812, "errors": [{"url": "...", "error": "..."}]}
+//
+//   {"ok": false, "errors": [{"url": "...", "error": "..."}]}
+
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import puppeteer from "puppeteer";
+
+const require = createRequire(import.meta.url);
+const READABILITY = readFileSync(require.resolve("@mozilla/readability/Readability.js"), "utf8");
+
+const { minWords, timeout, budget, urls } = parseArgs(process.argv.slice(2));
+const errors = [];
+
+// Hard stop, so a hung page can never leave the job (or Chrome) running.
+setTimeout(() => finish({ ok: false, errors: [...errors, { url: null, error: "crawler budget exceeded" }] }, 1), budget).unref();
+
+let browser;
+try {
+  browser = await puppeteer.launch({
+    headless: true,
+    // Chrome refuses to start its sandbox as root (typical in containers).
+    // Chrome's sandbox needs root or unprivileged user namespaces, which
+    // Ubuntu 24.04 blocks by default; CHROME_NO_SANDBOX=1 turns it off there.
+    args:
+      process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX === "1"
+        ? ["--no-sandbox", "--disable-setuid-sandbox"]
+        : [],
+  });
+
+  for (const [index, url] of urls.entries()) {
+    try {
+      const article = await read(browser, url);
+      const wordCount = countWords(article.paragraphs);
+
+      if (wordCount < minWords) {
+        const host = new URL(article.url).hostname;
+        throw new Error(`only ${wordCount} words of article text at ${host} (paywall or not an article)`);
+      }
+
+      await finish({ ok: true, index, ...article, word_count: wordCount, errors }, 0);
+    } catch (error) {
+      errors.push({ url, error: String(error?.message || error).split("\n")[0] });
+    }
+  }
+
+  await finish({ ok: false, errors }, 0);
+} catch (error) {
+  await finish({ ok: false, errors: [...errors, { url: null, error: String(error?.message || error) }] }, 1);
+}
+
+async function read(browser, url) {
+  const page = await browser.newPage();
+
+  try {
+    // Some publishers use CSP or Trusted Types that would block injecting Readability.
+    await page.setBypassCSP(true);
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      if (["image", "media", "font"].includes(request.resourceType())) request.abort();
+      else request.continue();
+    });
+
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    await leaveGoogle(page);
+    // Let client-rendered articles fill in. Pages that never go quiet are read as they are.
+    await page.waitForNetworkIdle({ idleTime: 750, timeout: 10_000 }).catch(() => {});
+
+    const article = await evaluate(page);
+    if (!article) throw new Error(`no readable article at ${new URL(page.url()).hostname}`);
+
+    return { url: article.canonical || page.url(), ...article, canonical: undefined };
+  } finally {
+    await page.close().catch(() => {});
+  }
+}
+
+// Google News article links load a page whose script forwards to the publisher.
+async function leaveGoogle(page) {
+  const deadline = Date.now() + timeout;
+
+  while (isGoogle(page.url())) {
+    if (new URL(page.url()).hostname.startsWith("consent.")) {
+      throw new Error("Google showed a cookie consent page instead of redirecting");
+    }
+
+    if (Date.now() > deadline) throw new Error("Google News did not redirect to the publisher");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+function isGoogle(url) {
+  const host = new URL(url).hostname;
+  return host === "news.google.com" || host.startsWith("consent.google.");
+}
+
+// The page may still be navigating (redirect chains), which destroys the
+// execution context mid-call; retry a few times.
+async function evaluate(page) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.evaluate(READABILITY);
+      return await page.evaluate(extractInPage);
+    } catch (error) {
+      if (attempt >= 4 || !/context was destroyed|navigat/i.test(String(error?.message))) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
+// Runs inside the page, after Readability.js has been evaluated there.
+function extractInPage() {
+  /* global Readability */
+  const article = new Readability(document.cloneNode(true)).parse();
+  if (!article || !article.content) return null;
+
+  // DOMParser documents are inert: no scripts run and nothing loads.
+  const content = new DOMParser().parseFromString(article.content, "text/html");
+  const blocks = [...content.body.querySelectorAll("p, h2, h3, h4, li, blockquote, pre")]
+    .filter((el) => !el.querySelector("p, li, blockquote"))
+    .map((el) => el.textContent.replace(/\s+/g, " ").trim())
+    .filter((text) => text.length > 0);
+
+  const paragraphs = blocks.length > 0 ? blocks : [article.textContent.replace(/\s+/g, " ").trim()];
+  const canonical = document.querySelector('link[rel="canonical"]')?.href;
+  const sameSite = canonical && new URL(canonical).hostname === location.hostname;
+
+  return {
+    canonical: sameSite ? canonical : null,
+    title: article.title || document.title,
+    site_name: article.siteName || null,
+    byline: article.byline || null,
+    published_time: article.publishedTime || null,
+    paragraphs,
+  };
+}
+
+function countWords(paragraphs) {
+  return paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
+}
+
+async function finish(result, code) {
+  if (browser) await browser.close().catch(() => {});
+  process.stdout.write(JSON.stringify(result) + "\n");
+  process.exit(code);
+}
+
+function parseArgs(args) {
+  const options = { minWords: 150, timeout: 30_000, budget: 90_000, urls: [] };
+
+  for (let i = 0; i < args.length; i++) {
+    switch (args[i]) {
+      case "--min-words":
+        options.minWords = Number(args[++i]);
+        break;
+      case "--timeout":
+        options.timeout = Number(args[++i]);
+        break;
+      case "--budget":
+        options.budget = Number(args[++i]);
+        break;
+      default:
+        options.urls.push(args[i]);
+    }
+  }
+
+  if (options.urls.length === 0) {
+    process.stdout.write(JSON.stringify({ ok: false, errors: [{ url: null, error: "no URLs given" }] }) + "\n");
+    process.exit(2);
+  }
+
+  return options;
+}

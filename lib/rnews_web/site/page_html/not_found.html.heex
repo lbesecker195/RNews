@@ -1,0 +1,20 @@
+<RNewsWeb.SiteLayouts.site
+  site={@current_site}
+  locale={@locale}
+  categories={@categories}
+  locale_paths={@locale_paths}
+>
+  <div class="mx-auto max-w-xl py-24 text-center">
+    <p class="font-serif text-6xl font-black text-(--site-accent)">404</p>
+    <h1 class="mt-4 font-serif text-2xl font-bold">{dgettext("site", "Page not found")}</h1>
+    <p class="mt-3 text-zinc-600">
+      {dgettext("site", "The story you are looking for has moved or no longer exists.")}
+    </p>
+    <a
+      href={Paths.home_path(@locale)}
+      class="mt-6 inline-block text-sm font-semibold text-(--site-accent) hover:underline"
+    >
+      {dgettext("site", "Back to the front page")} →
+    </a>
+  </div>
+</RNewsWeb.SiteLayouts.site>

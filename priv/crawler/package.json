@@ -1,0 +1,12 @@
+{
+  "name": "rnews-crawler",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loads news articles in headless Chrome and extracts their readable text for RNews.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "puppeteer": "^26.1.0"
+  }
+}

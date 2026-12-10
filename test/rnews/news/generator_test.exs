@@ -1,0 +1,343 @@
+defmodule RNews.News.GeneratorTest do
+  use RNews.DataCase, async: true
+
+  import RNews.AccountsFixtures
+
+  alias RNews.News.{Article, Generator}
+  alias RNews.Workers.{GenerateArticle, Scheduler, TranslateArticle, TranslateCategory}
+
+  setup do
+    scope = subscribe_user(user_scope_fixture())
+    site = site_fixture(scope, %{translation_locales: ["es", "fr"]})
+    category = category_fixture(site)
+    now = DateTime.utc_now(:second)
+
+    stub_google_news([
+      %{
+        id: "gn-1",
+        title: "Stellantis offers 25% off EV charging at IONNA",
+        publisher: "Electrek",
+        publisher_url: "https://electrek.co",
+        published_at: DateTime.add(now, -2, :hour)
+      },
+      %{
+        id: "gn-2",
+        title: "Stellantis EV owners get 25% off IONNA charging",
+        publisher: "InsideEVs",
+        publisher_url: "https://insideevs.com",
+        published_at: DateTime.add(now, -1, :hour)
+      },
+      %{
+        id: "gn-3",
+        title: "Ohio startup opens 40 EV charging stations",
+        publisher: "CNBC",
+        publisher_url: "https://www.cnbc.com",
+        published_at: DateTime.add(now, -3, :hour)
+      },
+      %{
+        id: "gn-4",
+        title: "Ford trims Lightning production",
+        publisher: "Detroit News",
+        publisher_url: "https://www.detroitnews.com",
+        published_at: DateTime.add(now, -3, :hour)
+      }
+    ])
+
+    stub_article_reader()
+
+    %{site: site, category: category}
+  end
+
+  test "writes an article from the least engaging on-topic story and queues its translations",
+       %{category: category} do
+    test_pid = self()
+
+    stub_article_reader(%{
+      google_news_link("gn-3") => %{
+        url: "https://www.cnbc.com/2026/12/09/ohio-charging.html",
+        title: "Ohio startup opens 40 EV charging stations",
+        text: "The full text of the CNBC article."
+      }
+    })
+
+    Req.Test.stub(RNews.LLM, fn conn ->
+      {:ok, raw, conn} = Plug.Conn.read_body(conn)
+      request = Jason.decode!(raw)
+      send(test_pid, {:claude, request})
+
+      response =
+        if request["system"] =~ "research desk" do
+          claude_text(facts_result(Enum.map(1..6, &"Fact #{&1}.")))
+        else
+          claude_text(%{
+            "title" => "New headline",
+            "summary" => "Summary.",
+            "paragraphs" => ["One two three.", "Four five."]
+          })
+        end
+
+      Req.Test.json(conn, response)
+    end)
+
+    assert {:ok, %Article{} = article} = Generator.run(category)
+
+    # gn-1 and gn-2 are one story run by two outlets; gn-4 never mentions a keyword.
+    assert article.google_news_id == "gn-3"
+    assert article.coverage_count == 1
+    assert article.source_name == "CNBC"
+    assert article.source_url == "https://www.cnbc.com/2026/12/09/ohio-charging.html"
+    assert article.title == "New headline"
+    assert article.body == "One two three.\n\nFour five."
+    assert article.word_count == 5
+    assert length(article.facts) == 7
+
+    assert_received {:claude, %{"messages" => [%{"content" => facts_prompt}]} = facts_request}
+    refute Map.has_key?(facts_request, "tools")
+    assert facts_prompt =~ "News section: Electric Vehicles"
+    assert facts_prompt =~ "What the section covers: electric vehicles, EV charging"
+    assert facts_prompt =~ "The full text of the CNBC article."
+
+    assert_received {:claude, %{"messages" => [%{"content" => writer_prompt}]}}
+    assert writer_prompt =~ "1. Fact 1."
+    refute writer_prompt =~ "The full text of the CNBC article."
+
+    assert_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "es"})
+    assert_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "fr"})
+    refute_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "ja"})
+  end
+
+  test "does not cover the same story twice and never picks off-topic stories",
+       %{category: category} do
+    stub_claude_pipeline()
+
+    assert {:ok, first} = Generator.run(category)
+    assert first.google_news_id == "gn-3"
+
+    assert {:ok, second} = Generator.run(category)
+    assert second.google_news_id == "gn-1"
+
+    assert {:skip, reason} = Generator.run(category)
+    assert reason =~ "keywords"
+  end
+
+  test "tries the story's other outlets, then the next story, when a page cannot be read",
+       %{category: category} do
+    stub_claude_pipeline()
+
+    stub_article_reader(fn
+      "https://news.google.com/rss/articles/gn-2" <> _ -> %{title: "InsideEVs article"}
+      _other -> "paywall"
+    end)
+
+    assert {:ok, article} = Generator.run(category)
+    assert article.google_news_id == "gn-1"
+    assert article.source_name == "InsideEVs"
+    assert article.source_title == "InsideEVs article"
+  end
+
+  test "moves on when Claude finds the article off-topic or not a full report",
+       %{category: category} do
+    stub_article_reader(fn url -> %{title: "Page", text: "Text from #{url}"} end)
+
+    stub_claude(fn request ->
+      [%{"content" => prompt}] = request["messages"]
+
+      cond do
+        request["system"] =~ "research desk" and prompt =~ "gn-3" ->
+          claude_text(%{facts_result() | "on_topic" => false, "note" => "about real estate"})
+
+        request["system"] =~ "research desk" ->
+          claude_text(facts_result())
+
+        true ->
+          claude_text(%{"title" => "T", "summary" => "S.", "paragraphs" => ["P."]})
+      end
+    end)
+
+    assert {:ok, article} = Generator.run(category)
+    assert article.google_news_id == "gn-1"
+  end
+
+  test "checks articles against the section's description when it has one",
+       %{category: category} do
+    test_pid = self()
+    {:ok, category} = RNews.Sites.update_category(category, %{description: "Charging networks."})
+
+    stub_claude(fn request ->
+      send(test_pid, {:claude, request})
+
+      if request["system"] =~ "research desk",
+        do: claude_text(facts_result()),
+        else: claude_text(%{"title" => "T", "summary" => "S.", "paragraphs" => ["P."]})
+    end)
+
+    assert {:ok, _article} = Generator.run(category)
+
+    assert_received {:claude, %{"messages" => [%{"content" => facts_prompt}]}}
+    assert facts_prompt =~ "What the section covers: Charging networks."
+    assert facts_prompt =~ "Search keywords: electric vehicles, EV charging"
+  end
+
+  test "skips without retrying when every story is turned down", %{category: category} do
+    stub_claude_pipeline()
+    stub_article_reader(fn _url -> "paywall" end)
+
+    assert {:skip, reason} = Generator.run(category)
+    assert reason =~ "none of the 2 stories tried could be used"
+
+    assert :ok = perform_job(GenerateArticle, %{category_id: category.id})
+    assert reload(category).last_status == "skipped"
+  end
+
+  test "remembers turned-down stories for a week, so later runs move down the list",
+       %{category: category} do
+    stub_claude_pipeline()
+    stub_article_reader(fn _url -> "paywall" end)
+
+    assert {:skip, _} = Generator.run(category)
+    assert RNews.News.rejected_ids(category) == MapSet.new(["gn-1", "gn-2", "gn-3"])
+
+    # The pages can be read now, but those stories are not tried again.
+    stub_article_reader(fn url -> %{title: "Page", text: "Text from #{url}"} end)
+    assert {:skip, reason} = Generator.run(category)
+    assert reason =~ "no new headline in the window"
+
+    # After a week they are eligible again, and the scheduler prunes them.
+    Repo.update_all(RNews.News.StoryRejection,
+      set: [inserted_at: DateTime.add(DateTime.utc_now(:second), -8, :day)]
+    )
+
+    assert {:ok, article} = Generator.run(category)
+    assert article.google_news_id == "gn-3"
+    assert RNews.News.prune_rejections() == 3
+  end
+
+  test "stops at an API error so the job can retry", %{category: category} do
+    test_pid = self()
+
+    stub_claude(fn _request ->
+      send(test_pid, :claude_called)
+      {529, %{"error" => %{"type" => "overloaded_error", "message" => "Overloaded"}}}
+    end)
+
+    assert {:error, message} = Generator.run(category)
+    assert message =~ "Overloaded"
+    assert_received :claude_called
+    refute_received :claude_called
+  end
+
+  test "asks for one revision when the draft misses the 480-540 word target",
+       %{category: category} do
+    test_pid = self()
+    long_paragraph = String.duplicate("word ", 100)
+
+    stub_claude(fn request ->
+      [%{"content" => prompt}] = request["messages"]
+
+      cond do
+        request["system"] =~ "research desk" ->
+          claude_text(facts_result())
+
+        prompt =~ "Your draft:" ->
+          send(test_pid, {:revision, prompt})
+
+          claude_text(%{
+            "title" => "Revised",
+            "summary" => "S.",
+            "paragraphs" => List.duplicate(long_paragraph, 5)
+          })
+
+        true ->
+          claude_text(%{"title" => "Draft", "summary" => "S.", "paragraphs" => ["Too short."]})
+      end
+    end)
+
+    assert {:ok, article} = Generator.run(category)
+    assert article.title == "Revised"
+    assert article.word_count == 500
+
+    assert_received {:revision, prompt}
+    assert prompt =~ "The draft's body is 2 words, but it must be 480 to 540 words"
+    assert prompt =~ "Too short."
+  end
+
+  test "skips quietly when Google News has nothing", %{category: category} do
+    stub_google_news([])
+    assert {:skip, _} = Generator.run(category)
+  end
+
+  describe "workers" do
+    test "GenerateArticle pauses instead of writing once the subscription has ended",
+         %{category: category} do
+      owner = RNews.Billing.owner(category)
+      Repo.update!(Ecto.Changeset.change(owner, subscription_status: "canceled"))
+      stub_claude(fn _ -> flunk("Claude must not be called for an unpaid account") end)
+
+      assert :ok = perform_job(GenerateArticle, %{category_id: category.id})
+
+      assert %{
+               last_status: "paused",
+               last_error: "Paused: the account has no active subscription."
+             } = reload(category)
+    end
+
+    test "the scheduler queues due categories", %{category: category} do
+      category
+      |> Ecto.Changeset.change(next_run_at: DateTime.add(DateTime.utc_now(:second), -60))
+      |> Repo.update!()
+
+      assert :ok = perform_job(Scheduler, %{})
+      assert_enqueued(worker: GenerateArticle, args: %{category_id: category.id})
+    end
+
+    test "GenerateArticle records the outcome on the category", %{category: category} do
+      stub_claude_pipeline()
+      assert :ok = perform_job(GenerateArticle, %{category_id: category.id})
+      assert reload(category).last_status == "ok"
+      assert DateTime.diff(reload(category).next_run_at, DateTime.utc_now(), :hour) >= 5
+
+      stub_google_news([])
+      assert :ok = perform_job(GenerateArticle, %{category_id: category.id})
+      assert reload(category).last_status == "skipped"
+
+      stub_claude(fn _ ->
+        {529, %{"error" => %{"type" => "overloaded_error", "message" => "Overloaded"}}}
+      end)
+
+      stub_google_news([
+        %{
+          id: "z",
+          title: "Fresh EV charging news",
+          publisher: "P",
+          publisher_url: "https://p.com",
+          published_at: DateTime.utc_now(:second)
+        }
+      ])
+
+      assert {:error, message} = perform_job(GenerateArticle, %{category_id: category.id})
+      assert message =~ "Overloaded"
+      assert reload(category).last_status == "retrying"
+    end
+
+    test "TranslateArticle stores the translation", %{category: category} do
+      stub_claude_pipeline()
+      article = article_fixture(category)
+
+      assert :ok = perform_job(TranslateArticle, %{article_id: article.id, locale: "fr"})
+
+      [translation] = Repo.preload(article, :translations).translations
+      assert translation.locale == "fr"
+      assert translation.title == "Titre traduit"
+      assert translation.body == "Paragraphe un.\n\nParagraphe deux."
+    end
+
+    test "TranslateCategory stores the menu names", %{category: category} do
+      stub_claude_pipeline()
+
+      assert :ok =
+               perform_job(TranslateCategory, %{category_id: category.id, name: category.name})
+
+      assert reload(category).name_translations["ja"] == "Name-ja"
+    end
+  end
+end

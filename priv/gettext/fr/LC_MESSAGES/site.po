@@ -1,0 +1,109 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n>1);\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:73
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "Toutes les actualités"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:17
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "Retour à la une"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Based on reporting by"
+msgstr "D'après les informations de"
+
+#: lib/rnews_web/site/page_html/home.html.heex:39
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "Lire la suite"
+
+#: lib/rnews_web/components/site_layouts.ex:101
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting and links to its source."
+msgstr "Chaque article est rédigé à partir d'informations publiées et renvoie à sa source."
+
+#: lib/rnews_web/components/site_layouts.ex:75
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "Accueil"
+
+#: lib/rnews_web/components/site_layouts.ex:30
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Langue"
+
+#: lib/rnews_web/site/page_html/home.html.heex:45
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "Dernières nouvelles"
+
+#: lib/rnews_web/site/page_html/article.html.heex:65
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "Plus dans la rubrique %{category}"
+
+#: lib/rnews_web/site/page_html/home.html.heex:55
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "Plus d'actualités"
+
+#: lib/rnews_web/site/page_html/category.html.heex:13
+#: lib/rnews_web/site/page_html/home.html.heex:13
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "Les nouveaux articles apparaîtront ici dès leur publication."
+
+#: lib/rnews_web/site/page_html/category.html.heex:38
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "Plus récents"
+
+#: lib/rnews_web/site/page_html/home.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "Aucun article pour le moment"
+
+#: lib/rnews_web/site/page_html/category.html.heex:46
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "Plus anciens"
+
+#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_html/not_found.html.heex:9
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "Page introuvable"
+
+#: lib/rnews_web/components/site_layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "Rubriques"
+
+#: lib/rnews_web/site/page_controller.ex:63
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "Les dernières actualités de la rubrique %{category} sur %{site}."
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "L'article que vous cherchez a été déplacé ou n'existe plus."
+
+#: lib/rnews_web/site/page_html/article.html.heex:21
+#, elixir-autogen, elixir-format
+msgid "This translation is not ready yet, so the original English article is shown."
+msgstr "Cette traduction n'est pas encore prête : l'article original en anglais est affiché."

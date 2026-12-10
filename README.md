@@ -1,0 +1,343 @@
+# RNews
+
+RNews is a SaaS that runs a news site for you. You pick the topics, and it
+writes original articles about the top stories on Google News,
+translates them into six languages, and publishes them on your own domain.
+
+- **Login and dashboard.** Email magic-link login (with optional password),
+  plus a LiveView dashboard that updates live as articles are written.
+- **Your categories.** Each section of a site is a set of keywords, an
+  optional description of what it covers, a lookback window (1 hour to 7
+  days) and a publishing interval (1 hour to 7 days).
+- **Generated news.** On schedule, RNews downloads the Google News RSS search
+  for the category, picks the least engaging of the top 10 on-topic stories,
+  reads the original article in headless Chrome, extracts its facts and writes
+  a new article of about 500 words from those facts.
+- **JSON API.** Returns the newest N articles of a category, in any of the
+  site's languages.
+- **Your domain.** Every site gets `<slug>.<SITES_DOMAIN>`. Customers can CNAME
+  their own domain (`news.example.com`) to it. The site goes live there within
+  minutes of the DNS change.
+- **Custom header.** The site name, tagline, logo and accent color are yours.
+  The menu lists every category automatically, followed by any extra links you
+  add.
+- **Seven languages.** English plus Spanish, French, German, Russian, Japanese
+  and Chinese. Article text, category names and the site's own interface are
+  all translated, and pages carry `hreflang` alternates and a multilingual
+  sitemap.
+
+## How an article is made
+
+`RNews.Workers.Scheduler` runs every 5 minutes and queues an
+`RNews.Workers.GenerateArticle` job for each category that is due. The job runs
+`RNews.News.Generator`:
+
+1. **Search.** `RNews.News.GoogleNews` downloads the public Google News RSS
+   search for the keywords, for example
+   `https://news.google.com/rss/search?q=("electric vehicles" OR "EV charging") when:1d&hl=en-US&gl=US&ceid=US:en`,
+   and keeps only the items inside the window.
+2. **Pick.** `RNews.News.Engagement` clusters headlines about the same event
+   into stories and scores how engaging each one is. The feed has no click or
+   share counts, so engagement is estimated, mostly from **how many different
+   outlets are covering the story**, then Google's ranking and recency.
+   Stories the category covered or turned down in the last 7 days are
+   dropped. A story is
+   **on-topic** when one of its headlines contains a keyword (every word of it,
+   plurals included). RNews takes the top 10 on-topic stories in Google's
+   order and tries them **least engaging first**.
+3. **Read.** `RNews.News.ArticleReader.Puppeteer` runs
+   [`priv/crawler/extract.mjs`](priv/crawler/extract.mjs), which loads the
+   story's Google News link in headless Chrome with JavaScript on. Google's
+   page forwards the browser to the publisher, and Mozilla's Readability
+   extracts the article text. Pages under 150 words (paywalls, teasers) are
+   skipped, and the next outlet running the story is tried.
+4. **Facts.** `RNews.News.Writer.extract_facts/3` gives Claude the article
+   text. Claude first checks that it is a complete news report and that it is
+   on-topic: it fits the category's description (for example "Vision, M&A,
+   market shifts, and board-level strategy"), or its name and keywords when it
+   has none. Then it records 8–25 facts as standalone sentences,
+   plus up to 3 short attributed quotes. If the page fails either check, the
+   next story is tried, up to 5 stories. When all of them are turned down the
+   run is recorded as skipped, so the job does not retry and pay for the same
+   checks again; a Claude API or crawler failure still retries. Turned-down
+   stories are kept in `story_rejections` for 7 days, so the next run tries
+   the stories below them instead of the same ones.
+5. **Write.** A separate call writes a new 480–540 word article from the fact
+   list alone. If the draft misses that range, Claude revises it once, told
+   the actual count, and the version closer to 500 words is kept. The writer
+   never sees the source text, so the result is new
+   prose. It credits the original outlet, and the article page links to it.
+6. **Translate.** One `TranslateArticle` job per enabled language. Category
+   names are translated once, when a category is created or renamed.
+
+The facts behind each article are stored and shown in the dashboard.
+
+Some publishers block headless browsers (Reuters, for example) or don't
+redirect in time. The crawler does not try to get around blocks: it moves on
+to the next outlet or story. In a test on the top 10 results for `CEO`, 7 of
+10 pages could be read.
+
+## Running locally
+
+Requirements: Elixir 1.17+, PostgreSQL, Node.js 18+, and a Claude API key.
+
+```bash
+export ANTHROPIC_API_KEY=...        # used to extract facts, write and translate
+mix setup                           # deps, database, assets, crawler + Chrome
+mix phx.server                      # http://localhost:4031
+```
+
+`mix crawler.setup` installs the crawler's npm packages and downloads the
+Chrome that Puppeteer drives (into `~/.cache/puppeteer`).
+
+The dev server listens on **4031**, because 4000 and 4001 are often taken by
+other Phoenix apps. `PORT=... mix phx.server` overrides it.
+
+Register at `/users/register` and open the confirmation link at
+`/dev/mailbox`. Then create a site and add a category. Press **Generate now**
+to write an article immediately instead of waiting for the schedule.
+
+Each site is served at `http://<slug>.localhost:4031`. Browsers resolve
+`*.localhost` to your machine, so there is nothing to configure.
+
+`mix test` runs the suite. Google News, Claude, DNS and the article reader are
+stubbed, so the tests make no network calls. `mix test --only crawler` drives
+the real crawler in headless Chrome against local HTML files.
+
+## Hosts, CNAMEs and TLS
+
+`RNewsWeb.SiteDispatch` (in the endpoint) looks at the request host:
+
+| Host | Serves |
+|---|---|
+| `PHX_HOST` (and `www.` + it) | the dashboard, auth and `/api/v1` |
+| `<slug>.SITES_DOMAIN` | that site, via `RNewsWeb.SiteRouter` |
+| a site's custom domain, once verified | that site |
+
+Public site pages have no session cookie, CSRF token or LiveView JavaScript, so
+they cache well and work on any domain. Host lookups are cached in ETS for 60
+seconds, and the cache is cleared whenever a site changes.
+
+Production DNS:
+
+- `PHX_HOST` → the server.
+- `*.SITES_DOMAIN` (wildcard) → the server.
+
+Customers add `news.example.com CNAME <slug>.SITES_DOMAIN`, pointing at their
+own site's subdomain. The scheduler re-checks unverified domains every 5
+minutes for a week, and **Check DNS** on the site page checks at once. A
+domain serves pages and gets a certificate only after it is verified.
+
+Verification needs a CNAME to the site's own subdomain. Several users can type
+the same domain, but only the site its DNS names can verify it, and a verified
+domain belongs to one site. A records are not accepted: every subdomain shares
+the wildcard IP, so they cannot say which site is meant. That rules out apex
+domains and proxied (orange-cloud) Cloudflare records.
+
+Customer domains need certificates issued on demand. With Caddy:
+
+```caddy
+{
+  on_demand_tls {
+    ask http://127.0.0.1:4031/api/tls/allowed
+  }
+}
+
+https:// {
+  tls { on_demand }
+  reverse_proxy 127.0.0.1:4031
+}
+```
+
+`/api/tls/allowed?domain=…` answers 200 only for site subdomains and verified
+custom domains.
+The endpoint honours `X-Forwarded-Proto`, so canonical URLs use `https`.
+
+### Crawler in production
+
+The server needs Node.js 18+ and Chrome's system libraries. Run
+`mix crawler.setup` before `mix release`: the release copies
+`priv/crawler/node_modules`, and Chrome goes to `~/.cache/puppeteer` of the user
+who ran it. If the app runs as a different user, set `PUPPETEER_CACHE_DIR` to a
+directory both can read. When the app runs as root (common in containers), the
+crawler starts Chrome with `--no-sandbox`, because Chrome refuses to sandbox as
+root. Set `CHROME_NO_SANDBOX=1` to do the same for another user where Chrome's
+sandbox cannot start, as on Ubuntu 24.04, which blocks the unprivileged user
+namespaces it needs.
+
+### Environment
+
+| Variable | Meaning |
+|---|---|
+| `DATABASE_URL`, `SECRET_KEY_BASE`, `PORT` | as usual for Phoenix |
+| `PHX_HOST` | dashboard host, e.g. `app.example.com` |
+| `BIND_IP` | address to listen on; `127.0.0.1` behind a reverse proxy (default: all) |
+| `SITES_DOMAIN` | parent domain for site subdomains (defaults to `PHX_HOST`) |
+| `ANTHROPIC_API_KEY` | Claude API key |
+| `RNEWS_LLM_MODEL` | defaults to `claude-haiku-5-5`. Server-side fallback is requested for every model except Haiku, which has none |
+| `CHROME_NO_SANDBOX` | `1` starts the crawler's Chrome without its sandbox (see above) |
+| `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` | sends login and confirmation emails through a Mailgun-compatible API. Without them emails are only logged, so nobody new can confirm an account |
+| `MAILGUN_API_BASE` | `https://api.mailgun.net` by default; production uses Agent Email List, `https://ai.agentemaillist.com` |
+| `MAIL_FROM` | sender, e.g. `RNews1 <accounts@mail.rnews1.com>` (an address on `MAILGUN_DOMAIN`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` | turn billing on (see Billing) |
+| `STRIPE_WEBHOOK_SECRET` | signing secret of the webhook endpoint |
+| `STRIPE_PORTAL_CONFIGURATION` | optional customer portal configuration (`bpc_...`); Stripe's default otherwise |
+| `STRIPE_TRIAL_DAYS` | optional free trial on new subscriptions |
+| `RNEWS_PRICE_LABEL` | the price as shown on the site, e.g. `$29 a month` |
+| `RNEWS_ARTICLES_PER_DAY` | the plan's scheduled articles a day per account (default 10) |
+
+### Billing
+
+One plan, billed monthly through Stripe (`RNews.Billing`). Stripe hosts the
+checkout page and the customer portal where subscribers change their card, get
+invoices or cancel, so no card data reaches RNews.
+
+- **Publishing needs a subscription.** The scheduler only claims sections of
+  accounts whose subscription is `active`, `trialing` or `past_due` (Stripe
+  retries the card during `past_due`). Everyone else's sections stay due and run
+  on the first tick after they subscribe; nothing is spent on Claude for them.
+  The worker checks again before writing, in case a subscription ended in
+  between.
+- **The plan has an allowance.** Enabled sections may schedule at most
+  `RNEWS_ARTICLES_PER_DAY` articles a day across an account (a daily section is
+  1, every 6 hours is 4). Adding, enabling or speeding up a section past that is
+  refused with an explanation.
+- **"Generate now"** needs a subscription, and runs a section at most once per
+  its interval, so it never costs more than the schedule.
+- **Exempt accounts** (`users.billing_exempt`) publish with no subscription and
+  no limit. The owner's account is exempt:
+  `UPDATE users SET billing_exempt = true WHERE email = '...';`
+- **Stripe is the source of truth.** Webhooks go to
+  `https://$PHX_HOST/webhooks/stripe`, signed with `STRIPE_WEBHOOK_SECRET`, for
+  `checkout.session.completed` and `customer.subscription.created`, `.updated`
+  and `.deleted`. Each event makes RNews read the subscription back from Stripe,
+  so late or out-of-order events cannot leave an account in the wrong state.
+
+Without `STRIPE_SECRET_KEY` and `STRIPE_PRICE_ID` the Billing page says
+subscriptions are not open yet, and only exempt accounts publish.
+
+**The Stripe account is shared** with CSuiteFinder, and Stripe sends every
+webhook endpoint every event in the account. RNews tags its checkout sessions
+and subscriptions `metadata.app = "rnews"` and ignores (with a 200) any
+checkout or subscription that is not tagged or on its price. Any other app on
+the account must likewise skip RNews's events; CSuiteFinder does, since
+lbesecker195/CSuiteFinder#109.
+
+Production's Stripe objects: product `prod_VmT1wnhmabizQR`, price
+`price_1Uku5rHv04Xkm48NmJ3ynbZq` ($29 a month, lookup key `rnews_monthly`),
+webhook `we_1Uku5sHv04Xkm48NQ80xnh4J`, portal configuration
+`bpc_1Uku5sHv04Xkm48NqYN2uIsb` (also the account's default).
+
+### Deploying
+
+Production runs on the shared server (`ssh actuallyHostThemAll`) next to the
+other apps, as the `rnews` service on `127.0.0.1:4031` behind nginx:
+
+| What | Where |
+|---|---|
+| Dashboard | `https://www.rnews1.com` (`PHX_HOST`); `rnews1.com` and `app.rnews1.com` redirect to it |
+| Sites | `https://<slug>.rnews1.com` (`SITES_DOMAIN=rnews1.com`) and their custom domains |
+| Source, releases | `/opt/rnews/src`, `/opt/rnews/releases`, `/opt/rnews/current` |
+| Environment | `/etc/rnews.env` (root:rnews 640) |
+| Database | `rnews_prod` (role `rnews`) |
+| Chrome | `/opt/rnews/puppeteer` |
+| nginx | `deploy/nginx/rnews1.com.conf`, installed as `/etc/nginx/sites-available/rnews1.com` |
+
+`*.rnews1.com` already resolves to the server, so a site's subdomain works as
+soon as it has a certificate, and customers point their own domain at it with a
+CNAME (`news.example.com` to `<slug>.rnews1.com`), which the app verifies.
+
+The older RNews1 (`rnews1.service`, port 4030, database `rnews1`) still runs and
+still serves `fashionshowon.rnews1.com` and `loganbesecker.rnews1.com`. Its
+previous nginx config is `/etc/nginx/sites-available/rnews1.com.old-app-2026-12-09`;
+copying it back over `sites-available/rnews1.com` and reloading nginx hands
+rnews1.com back to it.
+
+To deploy, run `deploy/deploy.sh` from this checkout. It syncs the source and
+runs `deploy/build.sh` on the server, which builds a release as `rnews` (memory
+capped at 3 GB so the other apps are safe), migrates, switches
+`/opt/rnews/current` and restarts. A failed build leaves the running release in
+place.
+
+Every site subdomain and custom domain needs its own certificate. On the server:
+
+```bash
+systemctl enable --now rnews-cert@news.example.com.timer
+```
+
+Every 5 minutes the timer checks whether the name resolves to the server. Once
+it does, `deploy/cert.sh` gets a Let's Encrypt certificate, enables an nginx site
+for it from `deploy/nginx/custom-domain.conf`, reloads nginx and turns the timer
+off. It only asks Let's Encrypt once DNS is right, so it never runs into the
+limit on failed validations.
+
+The one-time server setup was: a system user `rnews` (home `/var/lib/rnews`),
+the directories above owned by it, the database and role, and `/etc/rnews.env`
+with `PHX_SERVER=true`, `PHX_HOST=www.rnews1.com`, `SITES_DOMAIN=rnews1.com`,
+`PORT=4031`, `BIND_IP=127.0.0.1`, `DATABASE_URL`, `SECRET_KEY_BASE`,
+`RELEASE_DISTRIBUTION=none` (no Erlang distribution port), `PUPPETEER_CACHE_DIR`,
+`CHROME_NO_SANDBOX=1` and `ANTHROPIC_API_KEY`, then the mail settings (the same
+Agent Email List key and `mail.rnews1.com` domain the old RNews1 uses) and the
+Stripe ones.
+
+## JSON API
+
+Both forms return the same body. Responses allow any origin (CORS `*`) and are
+cacheable for 60 seconds.
+
+```
+GET https://news.example.com/api/categories/:category/articles?limit=10&locale=es
+GET https://$PHX_HOST/api/v1/sites/:site/categories/:category/articles?limit=10&locale=es
+GET https://news.example.com/api/categories
+```
+
+- `limit`: 1–50, default 10.
+- `locale`: `en` or one of the site's enabled translations, default `en`.
+
+Articles are newest first. A translation that isn't ready yet comes back in
+English with `"translated": false`.
+
+```json
+{
+  "site": {"name": "The Daily Circuit", "url": "https://news.example.com"},
+  "category": {"slug": "electric-vehicles", "name": "Vehículos eléctricos"},
+  "locale": "es",
+  "count": 1,
+  "articles": [{
+    "id": 1, "slug": "…", "url": "https://news.example.com/es/article/…",
+    "locale": "es", "translated": true,
+    "title": "…", "summary": "…", "body": "…", "paragraphs": ["…"],
+    "word_count": 505, "published_at": "2026-12-09T19:27:01Z",
+    "category": {"slug": "electric-vehicles", "name": "Vehículos eléctricos"},
+    "source": {"name": "Electric Cars Report", "title": "…", "url": "https://…"}
+  }]
+}
+```
+
+## Cost
+
+RNews uses `claude-haiku-5-5` at `high` effort for the facts, the article
+and its translations ($0.10 / $0.50 per million input / output tokens). A
+measured article cost about **$0.02**. Reading the article costs nothing in
+API fees, because the crawler fetches it:
+
+| Step | Tokens in / out | Cost |
+|---|---|---|
+| Extract facts | 2.3k / 2.3k | $0.001 |
+| Write | 1.7k / 4.5k–7.9k | $0.002–0.004 |
+| Revise to length (only when needed) | 2.9k / 6.8k | $0.004 |
+| 6 translations | 1.5k / 3.6k–5.1k each | $0.013 in all |
+
+High effort means more thinking, which is billed as output: most of the
+output tokens above are thinking, not article text. Four daily sections come
+to about 120 articles a month, roughly $2–3. Each story the on-topic check
+turns down along the way adds about $0.001.
+
+Haiku 5.5 bills a whole request at $0.50 / $2.50 once its prompt passes 100K
+tokens. RNews prompts stay far below that, because article text is capped at
+60,000 characters. For comparison, the same article on `claude-opus-5-5`
+(`RNEWS_LLM_MODEL=claude-opus-5-5`) cost about $0.26.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

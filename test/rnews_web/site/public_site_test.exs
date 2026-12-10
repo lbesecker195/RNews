@@ -116,6 +116,43 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ ~s(rel="canonical" href="http://news.acme.com:4031/")
   end
 
+  describe "Google AdSense" do
+    test "loads with the site's publisher ID on every indexable page", %{
+      site: site,
+      article: article
+    } do
+      site
+      |> Ecto.Changeset.change(adsense_client: "ca-pub-3179395830180221")
+      |> RNews.Repo.update!()
+
+      for path <- ["/", "/es", "/category/electric-vehicles", "/article/#{article.slug}"] do
+        script = adsense_scripts(site_conn(site) |> get(path) |> html_response(200))
+        assert Enum.count(script) == 1, path
+
+        assert LazyHTML.attribute(script, "src") == [
+                 "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3179395830180221"
+               ],
+               path
+
+        assert LazyHTML.attribute(script, "crossorigin") == ["anonymous"]
+        assert LazyHTML.attribute(script, "async") == [""]
+      end
+
+      assert adsense_scripts(site_conn(site) |> get("/no-such-page") |> html_response(404))
+             |> Enum.empty?()
+    end
+
+    test "is left out for sites without a publisher ID", %{site: site} do
+      assert adsense_scripts(site_conn(site) |> get("/") |> html_response(200)) |> Enum.empty?()
+    end
+
+    defp adsense_scripts(html) do
+      html
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(~s(head script[src^="https://pagead2.googlesyndication.com/"]))
+    end
+  end
+
   describe "the Powered by footer link" do
     alias RNewsWeb.Site.PoweredBy
 

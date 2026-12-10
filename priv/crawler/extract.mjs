@@ -2,6 +2,8 @@
 // Loads news articles in headless Chrome with JavaScript on and prints their
 // readable text as JSON. Google News links (news.google.com/rss/articles/...)
 // redirect to the publisher in the browser, so they can be passed as they are.
+// From EU addresses Google first shows a cookie consent page; the script
+// declines it ("Reject all") and carries on to the publisher.
 //
 //   node extract.mjs [--min-words 150] [--timeout 30000] [--budget 90000] URL...
 //
@@ -89,22 +91,65 @@ async function read(browser, url) {
 }
 
 // Google News article links load a page whose script forwards to the publisher.
+// From the EU, Google first sends the browser to its cookie consent page.
+// Declining there sets a cookie for the whole browser and sends it on to the
+// article link, so only the first link of a run sees the page.
 async function leaveGoogle(page) {
   const deadline = Date.now() + timeout;
+  let declined = false;
 
   while (isGoogle(page.url())) {
-    if (new URL(page.url()).hostname.startsWith("consent.")) {
-      throw new Error("Google showed a cookie consent page instead of redirecting");
+    if (Date.now() > deadline) {
+      throw new Error(
+        isConsent(page.url())
+          ? "Google kept showing its cookie consent page"
+          : "Google News did not redirect to the publisher",
+      );
     }
 
-    if (Date.now() > deadline) throw new Error("Google News did not redirect to the publisher");
+    if (isConsent(page.url()) && !declined) {
+      declined = await declineConsent(page);
+      continue;
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
 
+// Submits the consent page's "Reject all" form. It is found by its fields
+// (set_eom=true, without the set_sc/set_aps that "Accept all" sends) rather
+// than by the button's words, which follow the page's language. Returns false
+// if the form is not there yet (the page is still loading), so the caller
+// tries again until its deadline.
+async function declineConsent(page) {
+  const navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout }).catch(() => {});
+
+  const submitted = await page
+    .evaluate(() => {
+      const form = [...document.forms].find(
+        (form) => form.querySelector('input[name="set_eom"][value="true"]') && !form.querySelector('input[name="set_sc"]'),
+      );
+      if (!form) return false;
+
+      const button = form.querySelector('button, input[type="submit"]');
+      button ? button.click() : form.submit();
+      return true;
+    })
+    .catch(() => false);
+
+  if (submitted) await navigation;
+  else await new Promise((resolve) => setTimeout(resolve, 250));
+
+  return submitted;
+}
+
 function isGoogle(url) {
   const host = new URL(url).hostname;
-  return host === "news.google.com" || host.startsWith("consent.google.");
+  return host === "news.google.com" || isConsent(url);
+}
+
+function isConsent(url) {
+  return new URL(url).hostname.startsWith("consent.google.");
 }
 
 // The page may still be navigating (redirect chains), which destroys the

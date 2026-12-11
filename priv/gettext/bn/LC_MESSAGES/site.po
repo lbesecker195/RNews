@@ -1,0 +1,119 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: bn\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:75
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "সব খবর"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "প্রথম পাতায় ফিরে যান"
+
+#: lib/rnews_web/site/page_html/home.html.heex:41
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "আরও পড়ুন"
+
+#: lib/rnews_web/components/site_layouts.ex:118
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "প্রচ্ছদ"
+
+#: lib/rnews_web/components/site_layouts.ex:62
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "ভাষা"
+
+#: lib/rnews_web/site/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "সর্বশেষ"
+
+#: lib/rnews_web/site/page_html/article.html.heex:70
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "%{category} বিভাগের আরও খবর"
+
+#: lib/rnews_web/site/page_html/home.html.heex:57
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "আরও খবর"
+
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "নতুন খবর লেখা হওয়ামাত্রই এখানে দেখা যাবে।"
+
+#: lib/rnews_web/site/page_html/category.html.heex:44
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "নতুনতর"
+
+#: lib/rnews_web/site/page_html/home.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "এখনও কোনো খবর নেই"
+
+#: lib/rnews_web/site/page_html/category.html.heex:52
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "পুরোনো"
+
+#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "পাতাটি পাওয়া যায়নি"
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "বিভাগ"
+
+#: lib/rnews_web/site/page_controller.ex:65
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "%{site} থেকে %{category} বিভাগের সর্বশেষ খবর।"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "আপনি যে খবরটি খুঁজছেন তা সরানো হয়েছে বা আর নেই।"
+
+#: lib/rnews_web/site/page_html/article.html.heex:27
+#, elixir-autogen, elixir-format
+msgid "This translation is not ready yet, so the original English article is shown."
+msgstr "এই অনুবাদ এখনও প্রস্তুত নয়, তাই মূল ইংরেজি প্রতিবেদনটি দেখানো হচ্ছে।"
+
+#: lib/rnews_web/components/site_layouts.ex:45
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "সহযোগিতায়:"
+
+#: lib/rnews_web/site/page_html.ex:31
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "আরও পড়ুন"
+
+#: lib/rnews_web/components/site_layouts.ex:38
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "প্রতিটি প্রতিবেদন প্রকাশিত সংবাদের ভিত্তিতে লেখা।"
+
+#: lib/rnews_web/site/page_html/article.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "এই প্রতিবেদনটি ইংরেজিতে পড়ুন:"

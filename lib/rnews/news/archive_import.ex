@@ -19,9 +19,11 @@ defmodule RNews.News.ArchiveImport do
   Each story keeps its address, `/<language>/<category>/<slug>/<date>`: the
   same slug and category, and a publication time on its issue date (UTC). The
   English version becomes the article, and the languages the site translates
-  into become its translations. Other languages stay with the older app.
-  Stories without an English version, in a category the site does not have, or
-  whose slug the site already uses, are skipped, so it is safe to run again.
+  into become its translations. Stories without an English version, in a
+  category the site does not have, or whose slug another article uses, are
+  skipped. A story that is already on the site gets the translations it lacks,
+  so it is safe to run again, and worth it after the site adds a language.
+  Category slugs the site had before a rename (`old_slugs`) count as its own.
 
   Their Markdown becomes the site's paragraphs: headings stay `## ` paragraphs
   and lists `- ` lines (see `RNewsWeb.Site.Interlinks`), and bold, italics,
@@ -35,7 +37,7 @@ defmodule RNews.News.ArchiveImport do
   import Ecto.Query, warn: false
 
   alias RNews.{News, Repo}
-  alias RNews.News.Article
+  alias RNews.News.{Article, ArticleTranslation}
   alias RNews.Sites.{Category, Site}
   alias RNews.Workers.LinkArticle
 
@@ -61,7 +63,10 @@ defmodule RNews.News.ArchiveImport do
   """
   def import_stories(%Site{} = site, stories) do
     categories =
-      Map.new(Repo.all(from c in Category, where: c.site_id == ^site.id), &{&1.slug, &1})
+      for category <- Repo.all(from c in Category, where: c.site_id == ^site.id),
+          slug <- [category.slug | category.old_slugs],
+          into: %{},
+          do: {slug, category}
 
     locales = site.translation_locales
 
@@ -70,8 +75,12 @@ defmodule RNews.News.ArchiveImport do
     |> Enum.sort_by(fn {key, [story | _]} -> {story["issue_date"], key} end)
     |> Enum.reduce(%{articles: 0, translations: 0, skipped: []}, fn {_key, group}, acc ->
       case import_group(site, categories, locales, group) do
-        {:ok, translations} ->
-          %{acc | articles: acc.articles + 1, translations: acc.translations + translations}
+        {:ok, articles, translations} ->
+          %{
+            acc
+            | articles: acc.articles + articles,
+              translations: acc.translations + translations
+          }
 
         {:skip, reason} ->
           %{acc | skipped: [reason | acc.skipped]}
@@ -83,8 +92,12 @@ defmodule RNews.News.ArchiveImport do
   defp import_group(site, categories, locales, group) do
     english = Enum.find(group, &(&1["language"] == @source))
     category = english && categories[String.downcase(english["category"] || "")]
+    translations = Enum.filter(group, &(&1["language"] in locales))
 
     cond do
+      article = imported(site, group) ->
+        {:ok, 0, add_missing(article, translations)}
+
       is_nil(english) ->
         {:skip, "#{hd(group)["slug"]}: no English version"}
 
@@ -95,8 +108,26 @@ defmodule RNews.News.ArchiveImport do
         {:skip, "#{english["slug"]}: already on the site"}
 
       true ->
-        insert(category, english, Enum.filter(group, &(&1["language"] in locales)))
+        insert(category, english, translations)
     end
+  end
+
+  # The article this story became when it was imported before: the one with its
+  # slug and its issue date.
+  defp imported(site, [story | _]) do
+    article = Repo.get_by(Article, site_id: site.id, slug: story["slug"])
+
+    if article && Date.to_iso8601(DateTime.to_date(article.published_at)) == story["issue_date"],
+      do: article
+  end
+
+  defp add_missing(article, translations) do
+    have =
+      Repo.all(from t in ArticleTranslation, where: t.article_id == ^article.id, select: t.locale)
+
+    missing = Enum.reject(translations, &(&1["language"] in have))
+    Enum.each(missing, &put_translation(article, &1))
+    length(missing)
   end
 
   defp slug_taken?(site, slug) do
@@ -122,20 +153,21 @@ defmodule RNews.News.ArchiveImport do
           })
           |> Repo.insert!()
 
-        for story <- translations do
-          {:ok, _} =
-            News.put_translation(article, story["language"], %{
-              title: plain(story["headline"]),
-              summary: plain(story["standfirst"]),
-              body: body(story["body"])
-            })
-        end
-
+        Enum.each(translations, &put_translation(article, &1))
         {:ok, _job} = LinkArticle.enqueue(article)
-        {:ok, length(translations)}
+        {:ok, 1, length(translations)}
       end)
 
     result
+  end
+
+  defp put_translation(article, story) do
+    {:ok, _} =
+      News.put_translation(article, story["language"], %{
+        title: plain(story["headline"]),
+        summary: plain(story["standfirst"]),
+        body: body(story["body"])
+      })
   end
 
   # On the issue date, which is in the address: the story's own time when it

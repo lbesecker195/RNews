@@ -2,7 +2,7 @@
 
 RNews is a SaaS that runs a news site for you. You pick the topics, and it
 writes original articles about the top stories on Google News,
-translates them into 20 languages, and publishes them on your own domain.
+translates them into 23 languages, and publishes them on your own domain.
 
 - **Login and dashboard.** Email magic-link login (with optional password),
   plus a LiveView dashboard that updates live as articles are written.
@@ -21,12 +21,12 @@ translates them into 20 languages, and publishes them on your own domain.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
   add.
-- **Twenty-one languages.** English plus Spanish, French, German, Italian,
+- **Twenty-four languages.** English plus Spanish, French, German, Italian,
   Portuguese, Latin, Greek, Czech, Hungarian, Turkish, Russian, Ukrainian,
-  Hebrew, Arabic, Persian, Indonesian, Vietnamese, Japanese, Korean and
-  Chinese. Article text, category names and the site's own interface are
-  all translated, and pages carry `hreflang` alternates and a multilingual
-  sitemap.
+  Hebrew, Arabic, Persian, Urdu, Hindi, Bengali, Indonesian, Vietnamese,
+  Japanese, Korean and Chinese. Article text, category names and the site's own
+  interface are all translated, and pages carry `hreflang` alternates and a
+  multilingual sitemap.
 - **No dead ends.** An address without a page redirects (301) to the category it
   names (`/es/science/old-story` to `/es/category/science`), or to the front
   page. Only files, hidden paths and the API answer 404.
@@ -102,9 +102,8 @@ English one.
 The facts behind each article are stored and shown in the dashboard.
 
 The articles of the older RNews1 app were brought into www.rnews1.com with
-`RNews.News.ArchiveImport`, at the same addresses and with their translations
-into the languages both sites have. Their section headings and lists show as
-such; links never go in them.
+`RNews.News.ArchiveImport`, at the same addresses and with their translations.
+Their section headings and lists show as such; links never go in them.
 
 ### Past news
 
@@ -290,15 +289,10 @@ other apps, as the `rnews` service on `127.0.0.1:4031` behind nginx:
 soon as it has a certificate, and customers point their own domain at it with a
 CNAME (`news.example.com` to `<slug>.rnews1.com`), which the app verifies.
 
-The older RNews1 (`rnews1.service`, port 4030, database `rnews1`) still runs and
-still serves `fashionshowon.rnews1.com`, `loganbesecker.rnews1.com` and the
-4,342 articles it published on `www.rnews1.com` up to October 2026, at their
-original addresses. New articles have the same kind of address
-(`/en/crypto/<headline>/2026-12-11`), so nginx asks this app first, and the older
-one for any article this one does not have. nginx sends `X-Keep-404` with those
-requests, so this app answers 404 instead of redirecting, and asks again without
-it when the older one has no such article either. Do not stop it while Google
-still sends readers there.
+The older RNews1 app was retired in December 2026. Its 368 stories are articles
+of the `www` site, at their original addresses
+(`/en/crypto/<headline>/2026-09-05`). Its service (`rnews1.service`) is stopped
+and disabled, and its database (`rnews1`) is kept on the server.
 
 To deploy, run `deploy/deploy.sh` from this checkout. It syncs the source and
 runs `deploy/build.sh` on the server, which builds a release as `rnews` (memory
@@ -365,7 +359,7 @@ English with `"translated": false`.
 
 RNews uses `claude-haiku-5-5` at `high` effort for the facts, the article
 and its translations ($0.10 / $0.50 per million input / output tokens). An
-article in all 21 languages costs about **$0.03**, because translations go
+article in all 24 languages costs about **$0.03**, because translations go
 through the half-price Batch API. Reading the article costs nothing in
 API fees, because the crawler fetches it:
 
@@ -374,7 +368,7 @@ API fees, because the crawler fetches it:
 | Extract facts | 2.3k / 2.3k | $0.001 |
 | Write | 1.7k / 4.5k–7.9k | $0.002–0.004 |
 | Revise to length (only when needed) | 2.9k / 6.8k | $0.004 |
-| 20 translations, batched | 1.5k / 3.5k–5.5k each | $0.02–0.03 in all |
+| 23 translations, batched | 1.5k / 3.5k–5.5k each | $0.02–0.03 in all |
 
 High effort means more thinking, which is billed as output: most of the
 output tokens above are thinking, not article text. Four daily sections come

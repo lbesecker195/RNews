@@ -17,10 +17,10 @@ defmodule RNews.SitesTest do
       assert site.slug == "tech-wire-daily"
 
       assert site.translation_locales ==
-               ~w(es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
+               ~w(es fr de it pt la el cs hu tr ru uk he ar fa ur hi bn id vi ja ko zh)
 
       assert Sites.locales(site) ==
-               ~w(en es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
+               ~w(en es fr de it pt la el cs hu tr ru uk he ar fa ur hi bn id vi ja ko zh)
     end
 
     test "rejects reserved and malformed subdomains", %{scope: scope} do

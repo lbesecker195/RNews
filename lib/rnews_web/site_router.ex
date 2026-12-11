@@ -50,6 +50,9 @@ defmodule RNewsWeb.SiteRouter do
     get "/article/:slug", PageController, :article
     get "/:locale/article/:slug", PageController, :article
 
+    # The older RNews1's first addresses had no date. These redirect too.
+    get "/:locale/:category/:slug", PageController, :article
+
     get "/*path", PageController, :not_found
   end
 end

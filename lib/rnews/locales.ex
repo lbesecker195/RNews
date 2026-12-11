@@ -7,7 +7,7 @@ defmodule RNews.Locales do
   """
 
   @source "en"
-  @translations ~w(es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
+  @translations ~w(es fr de it pt la el cs hu tr ru uk he ar fa ur hi bn id vi ja ko zh)
 
   @native_names %{
     "en" => "English",
@@ -26,6 +26,9 @@ defmodule RNews.Locales do
     "he" => "עברית",
     "ar" => "العربية",
     "fa" => "فارسی",
+    "ur" => "اردو",
+    "hi" => "हिन्दी",
+    "bn" => "বাংলা",
     "id" => "Bahasa Indonesia",
     "vi" => "Tiếng Việt",
     "ja" => "日本語",
@@ -51,6 +54,9 @@ defmodule RNews.Locales do
     "he" => "Hebrew",
     "ar" => "Arabic",
     "fa" => "Persian",
+    "ur" => "Urdu",
+    "hi" => "Hindi",
+    "bn" => "Bengali",
     "id" => "Indonesian",
     "vi" => "Vietnamese",
     "ja" => "Japanese",
@@ -60,7 +66,7 @@ defmodule RNews.Locales do
 
   @html_lang %{"zh" => "zh-Hans"}
 
-  @right_to_left ~w(ar fa he)
+  @right_to_left ~w(ar fa he ur)
 
   # Google does not permit ad code on pages in a language AdSense does not
   # support: https://support.google.com/adsense/answer/9727

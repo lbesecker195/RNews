@@ -49,7 +49,7 @@ defmodule RNewsWeb.ArticleJSON do
     %{
       id: a.id,
       slug: a.slug,
-      url: base <> Paths.article_path(locale, a.slug),
+      url: base <> Paths.article_path(locale, a),
       locale: a.locale,
       translated: a.translated?,
       title: a.title,

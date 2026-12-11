@@ -25,7 +25,7 @@ defmodule RNews.News do
     result =
       %Article{site_id: category.site_id, category_id: category.id}
       |> Article.changeset(attrs)
-      |> Repo.insert()
+      |> insert_article()
 
     with {:ok, article} <- result do
       site = Repo.get!(Site, category.site_id)
@@ -33,6 +33,12 @@ defmodule RNews.News do
       RNews.Workers.LinkArticle.enqueue(article)
       Sites.broadcast_site(category.site_id, {:article_created, article})
       {:ok, article}
+    end
+  end
+
+  defp insert_article(changeset) do
+    with {:error, %{errors: [{:slug, _taken} | _]}} <- Repo.insert(changeset) do
+      changeset |> Article.put_unique_slug() |> Repo.insert()
     end
   end
 
@@ -188,9 +194,14 @@ defmodule RNews.News do
     Repo.aggregate(query, :count)
   end
 
-  @doc "One published article by slug, rendered in `locale`, or nil."
+  @doc "One published article by its slug, or the one it had before, rendered in `locale`, or nil."
   def get_public_article(%Site{id: site_id}, slug, locale) do
-    from(a in Article, where: a.site_id == ^site_id and a.slug == ^slug, preload: [:category])
+    from(a in Article,
+      where: a.site_id == ^site_id and (a.slug == ^slug or a.old_slug == ^slug),
+      order_by: [desc: a.slug == ^slug],
+      limit: 1,
+      preload: [:category]
+    )
     |> preload_translation(locale)
     |> Repo.one()
     |> case do
@@ -209,6 +220,7 @@ defmodule RNews.News do
       on: l.target_id == a.id,
       where: l.article_id == ^id,
       order_by: [desc: l.score, desc: a.id],
+      preload: [:category],
       select: {a, l.terms}
     )
     |> preload_translation(locale)
@@ -221,10 +233,16 @@ defmodule RNews.News do
   @doc "The articles of a site for its sitemaps, newest first."
   def list_for_sitemap(%Site{id: site_id}, limit \\ 45_000) do
     from(a in Article,
+      join: c in assoc(a, :category),
       where: a.site_id == ^site_id,
       order_by: [desc: a.published_at],
       limit: ^limit,
-      select: %{slug: a.slug, published_at: a.published_at, updated_at: a.updated_at}
+      select: %{
+        slug: a.slug,
+        category: %{slug: c.slug},
+        published_at: a.published_at,
+        updated_at: a.updated_at
+      }
     )
     |> Repo.all()
   end

@@ -31,7 +31,7 @@ defmodule RNewsWeb.Site.PageHTML do
         {dgettext("site", "Read also")}
       </span>
       <a
-        href={Paths.article_path(@locale, @article.slug)}
+        href={Paths.article_path(@locale, @article)}
         class="font-semibold text-zinc-900 hover:underline"
       >
         {@article.title}
@@ -45,7 +45,7 @@ defmodule RNewsWeb.Site.PageHTML do
 
     ~H"""
     <a
-      href={Paths.article_path(@locale, @article.slug)}
+      href={Paths.article_path(@locale, @article)}
       title={@article.title}
       class="underline decoration-(--site-accent) decoration-2 underline-offset-4 hover:text-(--site-accent)"
       phx-no-format

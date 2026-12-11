@@ -87,22 +87,39 @@ defmodule RNewsWeb.Site.PageController do
         not_found(conn, params)
 
       article ->
-        {links, related} = links(site, article, locale)
+        path = Paths.article_path(locale, article)
 
-        conn
-        |> put_seo(
-          title: "#{article.title} · #{site.name}",
-          description: article.summary,
-          path_fun: &Paths.article_path(&1, article.slug),
-          type: "article"
-        )
-        |> assign(:current_category, article.category)
-        |> render(:article,
-          article: article,
-          blocks: Interlinks.blocks(Article.paragraphs(article), links),
-          related: related
-        )
+        if conn.request_path == path,
+          do: show_article(conn, article),
+          else: moved(conn, path)
     end
+  end
+
+  defp show_article(conn, article) do
+    site = conn.assigns.current_site
+    {links, related} = links(site, article, conn.assigns.locale)
+
+    conn
+    |> put_seo(
+      title: "#{article.title} · #{site.name}",
+      description: article.summary,
+      path_fun: &Paths.article_path(&1, article),
+      type: "article"
+    )
+    |> assign(:current_category, article.category)
+    |> render(:article,
+      article: article,
+      blocks: Interlinks.blocks(Article.paragraphs(article), links),
+      related: related
+    )
+  end
+
+  defp moved(conn, path) do
+    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
+
+    conn
+    |> put_status(:moved_permanently)
+    |> redirect(to: path <> query)
   end
 
   # The articles this one links to in its text, and those shown below it. An

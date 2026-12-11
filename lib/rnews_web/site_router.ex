@@ -4,8 +4,9 @@ defmodule RNewsWeb.SiteRouter do
   `RNewsWeb.SiteDispatch`, which has already put the site in
   `conn.assigns.current_site`.
 
-  English lives at the root (`/`, `/category/:category`, `/article/:slug`)
-  and every translation under its locale (`/es`, `/es/category/...`).
+  English lives at the root (`/`, `/category/:category`) and every translation
+  under its locale (`/es`, `/es/category/...`). Articles have the locale first in
+  every language, as they did on the older RNews1 (`/en/crypto/:slug/2026-12-11`).
   """
   use RNewsWeb, :router
 
@@ -37,10 +38,14 @@ defmodule RNewsWeb.SiteRouter do
 
     get "/", PageController, :home
     get "/category/:category", PageController, :category
-    get "/article/:slug", PageController, :article
     get "/:locale", PageController, :home
     get "/:locale/category/:category", PageController, :category
+    get "/:locale/:category/:slug/:date", PageController, :article
+
+    # Where articles were until December 2026. These redirect.
+    get "/article/:slug", PageController, :article
     get "/:locale/article/:slug", PageController, :article
+
     get "/*path", PageController, :not_found
   end
 end

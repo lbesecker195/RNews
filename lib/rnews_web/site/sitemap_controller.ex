@@ -1,6 +1,7 @@
 defmodule RNewsWeb.Site.SitemapController do
   @moduledoc """
-  sitemap.xml for a news site, with every language version of each page.
+  Sitemaps for a news site. `sitemap.xml` is an index of one sitemap per
+  language, because a sitemap may hold at most 50,000 pages.
 
   The `hreflang` alternates are in each page's head instead of here: listing
   every language under every URL grows with the square of the languages, and
@@ -13,33 +14,49 @@ defmodule RNewsWeb.Site.SitemapController do
 
   def index(conn, _params) do
     site = conn.assigns.current_site
-    base = Sites.public_url(site)
-    locales = Sites.locales(site)
 
-    pages =
-      [{&Paths.home_path/1, nil}] ++
-        Enum.map(
-          Sites.list_public_categories(site),
-          &{fn l -> Paths.category_path(l, &1.slug) end, nil}
-        ) ++
-        Enum.map(
-          News.list_for_sitemap(site),
-          &{fn l -> Paths.article_path(l, &1.slug) end, &1.updated_at}
-        )
-
-    urls =
-      for {path_fun, updated_at} <- pages, locale <- locales do
-        lastmod =
-          if updated_at, do: "<lastmod>#{DateTime.to_iso8601(updated_at)}</lastmod>", else: ""
-
-        "<url><loc>#{escape(base <> path_fun.(locale))}</loc>#{lastmod}</url>"
+    sitemaps =
+      for locale <- Sites.locales(site) do
+        "<sitemap><loc>#{escape(Sites.public_url(site) <> Paths.sitemap_path(locale))}</loc></sitemap>"
       end
 
+    send_xml(conn, "sitemapindex", sitemaps)
+  end
+
+  def show(conn, %{"file" => file}) do
+    site = conn.assigns.current_site
+    locale = String.replace_suffix(file, ".xml", "")
+
+    if locale in Sites.locales(site),
+      do: send_xml(conn, "urlset", urls(site, locale)),
+      else: send_resp(conn, 404, "")
+  end
+
+  defp urls(site, locale) do
+    categories = Sites.list_public_categories(site)
+
+    pages =
+      [{Paths.home_path(locale), nil}] ++
+        Enum.map(categories, &{Paths.category_path(locale, &1.slug), nil}) ++
+        Enum.map(
+          News.list_for_sitemap(site),
+          &{Paths.article_path(locale, &1.slug), &1.updated_at}
+        )
+
+    for {path, updated_at} <- pages do
+      lastmod =
+        if updated_at, do: "<lastmod>#{DateTime.to_iso8601(updated_at)}</lastmod>", else: ""
+
+      "<url><loc>#{escape(Sites.public_url(site) <> path)}</loc>#{lastmod}</url>"
+    end
+  end
+
+  defp send_xml(conn, root, entries) do
     xml = """
     <?xml version="1.0" encoding="UTF-8"?>
-    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    #{Enum.join(urls, "\n")}
-    </urlset>
+    <#{root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    #{Enum.join(entries, "\n")}
+    </#{root}>
     """
 
     conn

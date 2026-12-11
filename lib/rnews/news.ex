@@ -65,14 +65,15 @@ defmodule RNews.News do
   end
 
   @doc """
-  The Google News ids and source headlines this category has already written
-  about recently, so the generator does not cover the same story twice.
+  The Google News ids and source headlines of the category's articles from
+  within `days` days of `time`, so the generator does not cover the same story
+  twice.
   """
-  def recent_sources(%Category{id: category_id}, days \\ 7) do
-    since = DateTime.add(DateTime.utc_now(:second), -days, :day)
-
+  def recent_sources(%Category{id: category_id}, time \\ DateTime.utc_now(:second), days \\ 7) do
     from(a in Article,
-      where: a.category_id == ^category_id and a.published_at >= ^since,
+      where: a.category_id == ^category_id,
+      where: a.published_at >= ^DateTime.add(time, -days, :day),
+      where: a.published_at <= ^DateTime.add(time, days, :day),
       select: %{google_news_id: a.google_news_id, source_title: a.source_title, title: a.title}
     )
     |> Repo.all()
@@ -217,8 +218,8 @@ defmodule RNews.News do
     |> Enum.take(limit)
   end
 
-  @doc "Every article of a site for the sitemap, newest first."
-  def list_for_sitemap(%Site{id: site_id}, limit \\ 1000) do
+  @doc "The articles of a site for its sitemaps, newest first."
+  def list_for_sitemap(%Site{id: site_id}, limit \\ 45_000) do
     from(a in Article,
       where: a.site_id == ^site_id,
       order_by: [desc: a.published_at],

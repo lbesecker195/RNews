@@ -29,6 +29,7 @@ defmodule RNewsWeb.SiteRouter do
 
   scope "/", RNewsWeb.Site do
     get "/sitemap.xml", SitemapController, :index
+    get "/sitemaps/:file", SitemapController, :show
   end
 
   scope "/", RNewsWeb.Site do

@@ -15,6 +15,8 @@ defmodule RNews.News.Generator do
        skipped rather than retried)
     5. write a new ~500-word article from the facts alone
     6. save it, which queues the translations
+
+  `run_for_day/2` does the same with the news of a past day.
   """
 
   require Logger
@@ -34,10 +36,26 @@ defmodule RNews.News.Generator do
   write about, or `{:error, reason}`.
   """
   def run(%Category{} = category, now \\ DateTime.utc_now(:second)) do
+    with {:ok, items} <- GoogleNews.fetch(category, now) do
+      write(items, category, category.lookback_hours, now, fn _item -> now end)
+    end
+  end
+
+  @doc """
+  Like `run/2`, for news published on `day`, a past date. The new article
+  gets the date and time of the news story it is based on.
+  """
+  def run_for_day(%Category{} = category, %Date{} = day) do
+    with {:ok, items} <- GoogleNews.fetch_day(category, day) do
+      midnight = day |> Date.add(1) |> DateTime.new!(~T[00:00:00])
+      write(items, category, 24, midnight, & &1.published_at)
+    end
+  end
+
+  defp write(items, category, hours, now, published_at) do
     category = Repo.preload(category, :site)
 
-    with {:ok, items} <- GoogleNews.fetch(category, now),
-         {:ok, stories} <- candidates(items, category, now),
+    with {:ok, stories} <- candidates(items, category, hours, now),
          {:ok, story, item, facts} <- research(stories, category),
          {:ok, draft} <- Writer.write_article(facts, category, category.site) do
       News.create_article(category, %{
@@ -52,15 +70,16 @@ defmodule RNews.News.Generator do
         google_news_id: Story.lead(story).id,
         coverage_count: story.coverage,
         engagement_score: story.score,
-        published_at: now
+        published_at: published_at.(item)
       })
     end
   end
 
-  defp candidates([], _category, _now), do: {:skip, "Google News had no stories in the window"}
+  defp candidates([], _category, _hours, _now),
+    do: {:skip, "Google News had no stories in the window"}
 
-  defp candidates(items, category, now) do
-    covered = News.recent_sources(category)
+  defp candidates(items, category, hours, now) do
+    covered = News.recent_sources(category, now)
 
     skip_ids =
       category
@@ -69,7 +88,7 @@ defmodule RNews.News.Generator do
 
     fresh =
       items
-      |> Engagement.stories(category.lookback_hours, now)
+      |> Engagement.stories(hours, now)
       |> Enum.reject(fn story ->
         Enum.any?(story.items, fn item ->
           MapSet.member?(skip_ids, item.id) or

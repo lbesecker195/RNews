@@ -48,7 +48,7 @@ config :rnews, :mail_from, {"RNews", "contact@example.com"}
 # Background jobs: the scheduler queues article generation every 5 minutes.
 config :rnews, Oban,
   repo: RNews.Repo,
-  queues: [default: 5, generate: 2, translate: 4],
+  queues: [default: 5, generate: 2, backfill: 2, translate: 4],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 60 * 60},
     {Oban.Plugins.Cron, crontab: [{"*/5 * * * *", RNews.Workers.Scheduler}]},

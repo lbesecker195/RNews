@@ -13,5 +13,7 @@ defmodule RNewsWeb.Site.Paths do
   def article_path(@source, slug), do: ~p"/article/#{slug}"
   def article_path(locale, slug), do: ~p"/#{locale}/article/#{slug}"
 
+  def sitemap_path(locale), do: ~p"/sitemaps/#{locale <> ".xml"}"
+
   def articles_api_path(category_slug), do: ~p"/api/categories/#{category_slug}/articles"
 end

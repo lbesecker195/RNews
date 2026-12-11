@@ -28,6 +28,7 @@ defmodule RNews.News.Article do
     # Set by RNews.News.localize/2; never stored.
     field :locale, :string, virtual: true, default: "en"
     field :translated?, :boolean, virtual: true, default: false
+    field :english_title, :string, virtual: true
 
     belongs_to :site, RNews.Sites.Site
     belongs_to :category, RNews.Sites.Category

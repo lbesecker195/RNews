@@ -234,6 +234,8 @@ defmodule RNews.News do
   translation the English text is kept and `translated?` stays false.
   """
   def localize(%Article{} = article, locale) do
+    article = %{article | english_title: article.english_title || article.title}
+
     translation =
       case article.translations do
         translations when is_list(translations) -> Enum.find(translations, &(&1.locale == locale))

@@ -90,10 +90,10 @@ defmodule RNewsWeb.PublicSiteTest do
     refute html =~ article.source_url
     links = html |> LazyHTML.from_document() |> LazyHTML.query("a[href^='http']")
 
-    # The site's own header link, and "Powered by".
+    # "Powered by", and the site's own header link.
     assert LazyHTML.attribute(links, "href") == [
-             "https://shop.acme.com",
-             RNewsWeb.Endpoint.url() <> "/"
+             RNewsWeb.Endpoint.url() <> "/",
+             "https://shop.acme.com"
            ]
   end
 
@@ -134,6 +134,66 @@ defmodule RNewsWeb.PublicSiteTest do
 
     html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
     assert html =~ "Read also"
+  end
+
+  test "a translated article links to the English one", %{site: site, article: article} do
+    translation_fixture(article, "es", %{title: "La carga se abarata"})
+
+    link = fn path ->
+      site_conn(site)
+      |> get(path)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("#english-version a")
+    end
+
+    # Whether or not its translation is ready.
+    for path <- ["/es/article/#{article.slug}", "/ja/article/#{article.slug}"] do
+      link = link.(path)
+      assert LazyHTML.attribute(link, "href") == ["/article/#{article.slug}"]
+      assert LazyHTML.attribute(link, "hreflang") == ["en"]
+      assert LazyHTML.text(link) =~ "Charging gets cheaper"
+    end
+
+    assert Enum.empty?(link.("/article/#{article.slug}"))
+  end
+
+  test "a search phrase with the current year is above an article's headline", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    kicker = fn path ->
+      site_conn(site)
+      |> get(path)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("article a[href$='/category/electric-vehicles']")
+      |> LazyHTML.text()
+      |> String.trim()
+    end
+
+    # Until there are phrases, it is the category's name.
+    assert kicker.("/article/#{article.slug}") == "Electric Vehicles"
+
+    {:ok, _} =
+      RNews.Sites.put_headline_keywords(category, %{"en" => ["Best Electric Cars of {year}"]})
+
+    assert kicker.("/article/#{article.slug}") ==
+             "Best Electric Cars of #{Date.utc_today().year}"
+
+    assert kicker.("/es/article/#{article.slug}") == "Vehículos eléctricos"
+  end
+
+  test "the header is last in the HTML and shown first", %{site: site} do
+    html = site_conn(site) |> get("/") |> html_response(200)
+    document = LazyHTML.from_document(html)
+
+    header = LazyHTML.query(document, "main ~ footer ~ #site-header.order-first")
+    assert Enum.count(header) == 1
+    assert Enum.count(LazyHTML.query(header, "#language-menu")) == 1
+    assert Enum.count(LazyHTML.query(header, "a[href='/category/electric-vehicles']")) == 1
+    assert Enum.count(LazyHTML.query(document, "#language-menu")) == 1
   end
 
   test "an article with nothing related links to the newest in its category", %{

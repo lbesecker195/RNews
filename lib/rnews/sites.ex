@@ -252,6 +252,7 @@ defmodule RNews.Sites do
 
     with {:ok, category} <- result do
       RNews.Workers.TranslateCategory.enqueue(category)
+      RNews.Workers.WriteHeadlineKeywords.enqueue(category)
       broadcast_site(site.id, {:category_changed, category})
       {:ok, category}
     end
@@ -267,8 +268,12 @@ defmodule RNews.Sites do
 
     name_changed? = Ecto.Changeset.changed?(changeset, :name)
 
+    about_changed? =
+      Enum.any?([:name, :description, :keywords], &Ecto.Changeset.changed?(changeset, &1))
+
     with {:ok, category} <- Repo.update(changeset) do
       if name_changed?, do: RNews.Workers.TranslateCategory.enqueue(category)
+      if about_changed?, do: RNews.Workers.WriteHeadlineKeywords.enqueue(category)
       broadcast_site(category.site_id, {:category_changed, category})
       {:ok, category}
     end
@@ -297,6 +302,13 @@ defmodule RNews.Sites do
 
     broadcast_site(category.site_id, {:category_changed, category})
     {:ok, category}
+  end
+
+  @doc "Stores the search phrases shown above a category's headlines."
+  def put_headline_keywords(%Category{} = category, keywords) when is_map(keywords) do
+    category
+    |> Ecto.Changeset.change(headline_keywords: keywords)
+    |> Repo.update()
   end
 
   @doc "Records the outcome of a generation run."

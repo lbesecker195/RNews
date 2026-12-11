@@ -82,6 +82,13 @@ translates them into 20 languages, and publishes them on your own domain.
    and adds up to two "Read also" lines, to the newest articles in its category
    if nothing is related. See `RNewsWeb.Site.Interlinks`.
 
+Above an article's headline is a search phrase about its category, such as
+"Best Science News of 2026", in the reader's language. Claude writes five per
+language when a category is created or its topic changes
+(`RNews.Workers.WriteHeadlineKeywords`), with the year as `{year}`, which pages
+replace with the current one. Every translated article also links to the
+English one.
+
 The facts behind each article are stored and shown in the dashboard.
 
 ### Past news

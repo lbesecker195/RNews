@@ -26,12 +26,12 @@ msgstr "첫 화면으로 돌아가기"
 msgid "Continue reading"
 msgstr "계속 읽기"
 
-#: lib/rnews_web/components/site_layouts.ex:89
+#: lib/rnews_web/components/site_layouts.ex:118
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "홈"
 
-#: lib/rnews_web/components/site_layouts.ex:33
+#: lib/rnews_web/components/site_layouts.ex:62
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "언어"
@@ -41,7 +41,7 @@ msgstr "언어"
 msgid "Latest"
 msgstr "최신 기사"
 
-#: lib/rnews_web/site/page_html/article.html.heex:52
+#: lib/rnews_web/site/page_html/article.html.heex:70
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} 더 보기"
@@ -72,18 +72,18 @@ msgstr "아직 기사가 없습니다"
 msgid "Older"
 msgstr "이전 기사"
 
-#: lib/rnews_web/site/page_controller.ex:115
+#: lib/rnews_web/site/page_controller.ex:132
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "페이지를 찾을 수 없습니다"
 
-#: lib/rnews_web/components/site_layouts.ex:82
+#: lib/rnews_web/components/site_layouts.ex:111
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "섹션"
 
-#: lib/rnews_web/site/page_controller.ex:64
+#: lib/rnews_web/site/page_controller.ex:65
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}의 최신 %{category} 뉴스."
@@ -98,7 +98,7 @@ msgstr "찾으시는 기사가 이동되었거나 더 이상 존재하지 않습
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "이 번역은 아직 준비되지 않아 영어 원문 기사가 표시됩니다."
 
-#: lib/rnews_web/components/site_layouts.ex:122
+#: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "제공:"
@@ -108,7 +108,12 @@ msgstr "제공:"
 msgid "Read also"
 msgstr "함께 읽기"
 
-#: lib/rnews_web/components/site_layouts.ex:115
+#: lib/rnews_web/components/site_layouts.ex:38
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "모든 기사는 공개된 보도를 바탕으로 작성됩니다."
+
+#: lib/rnews_web/site/page_html/article.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "이 기사를 영어로 읽기:"

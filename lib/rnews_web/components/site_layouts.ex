@@ -112,10 +112,7 @@ defmodule RNewsWeb.SiteLayouts do
         <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:justify-between">
           <p>© {Date.utc_today().year} {@site.name}</p>
           <p>
-            {dgettext(
-              "site",
-              "Every article is written from published reporting and links to its source."
-            )}
+            {dgettext("site", "Every article is written from published reporting.")}
           </p>
         </div>
         <p

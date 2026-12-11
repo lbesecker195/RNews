@@ -21,20 +21,10 @@ msgstr "Alle Artikel"
 msgid "Back to the front page"
 msgstr "Zurück zur Startseite"
 
-#: lib/rnews_web/site/page_html/article.html.heex:53
-#, elixir-autogen, elixir-format
-msgid "Based on reporting by"
-msgstr "Basierend auf Berichten von"
-
 #: lib/rnews_web/site/page_html/home.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Weiterlesen"
-
-#: lib/rnews_web/components/site_layouts.ex:115
-#, elixir-autogen, elixir-format
-msgid "Every article is written from published reporting and links to its source."
-msgstr "Jeder Artikel basiert auf veröffentlichter Berichterstattung und verlinkt seine Quelle."
 
 #: lib/rnews_web/components/site_layouts.ex:89
 #, elixir-autogen, elixir-format
@@ -51,7 +41,7 @@ msgstr "Sprache"
 msgid "Latest"
 msgstr "Neueste"
 
-#: lib/rnews_web/site/page_html/article.html.heex:71
+#: lib/rnews_web/site/page_html/article.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Mehr aus %{category}"
@@ -108,12 +98,17 @@ msgstr "Der gesuchte Artikel wurde verschoben oder existiert nicht mehr."
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Diese Übersetzung ist noch nicht fertig, daher wird der englische Originalartikel angezeigt."
 
-#: lib/rnews_web/components/site_layouts.ex:125
+#: lib/rnews_web/components/site_layouts.ex:122
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Bereitgestellt von:"
 
-#: lib/rnews_web/site/page_html.ex:30
+#: lib/rnews_web/site/page_html.ex:31
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Lesen Sie auch"
+
+#: lib/rnews_web/components/site_layouts.ex:115
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "Jeder Artikel basiert auf veröffentlichter Berichterstattung."

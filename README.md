@@ -27,6 +27,9 @@ translates them into 20 languages, and publishes them on your own domain.
   Chinese. Article text, category names and the site's own interface are
   all translated, and pages carry `hreflang` alternates and a multilingual
   sitemap.
+- **No dead ends.** An address without a page redirects (301) to the category it
+  names (`/es/science/old-story` to `/es/category/science`), or to the front
+  page. Only files, hidden paths and the API answer 404.
 
 ## How an article is made
 
@@ -292,8 +295,10 @@ still serves `fashionshowon.rnews1.com`, `loganbesecker.rnews1.com` and the
 4,342 articles it published on `www.rnews1.com` up to October 2026, at their
 original addresses. New articles have the same kind of address
 (`/en/crypto/<headline>/2026-12-11`), so nginx asks this app first, and the older
-one for any article this one does not have. Do not stop it while Google still
-sends readers there.
+one for any article this one does not have. nginx sends `X-Keep-404` with those
+requests, so this app answers 404 instead of redirecting, and asks again without
+it when the older one has no such article either. Do not stop it while Google
+still sends readers there.
 
 To deploy, run `deploy/deploy.sh` from this checkout. It syncs the source and
 runs `deploy/build.sh` on the server, which builds a release as `rnews` (memory

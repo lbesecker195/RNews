@@ -8,6 +8,8 @@ defmodule RNewsWeb.SiteRouter do
   under its locale (`/es`, `/es/category/...`). Articles have the locale first in
   every language, as they did on the older RNews1 (`/en/crypto/:slug/2026-12-11`).
   A renamed category's old pages, and its articles' old addresses, redirect.
+  Any other address leads to a category or the front page
+  (`RNewsWeb.Site.MissingPage`).
   """
   use RNewsWeb, :router
 

@@ -10,6 +10,7 @@ defmodule RNews.News.GeneratorTest do
     Scheduler,
     TranslateArticles,
     TranslateCategory,
+    TranslateHeadlineKeywords,
     WriteHeadlineKeywords
   }
 
@@ -336,27 +337,82 @@ defmodule RNews.News.GeneratorTest do
       assert reload(category).name_translations["ja"] == "Name-ja"
     end
 
-    test "WriteHeadlineKeywords stores the phrases above headlines", %{category: category} do
+    test "WriteHeadlineKeywords writes a thousand different phrases, then queues their translations",
+         %{category: category} do
+      {:ok, calls} = Agent.start_link(fn -> 0 end)
+
       stub_claude(fn request ->
         assert request["system"] =~ "long-tail keyword"
-        assert hd(request["messages"])["content"] =~ category.name
+        content = hd(request["messages"])["content"]
+        assert content =~ category.name
+        call = Agent.get_and_update(calls, &{&1, &1 + 1})
+
+        # The second call is shown what the first wrote.
+        if call == 1, do: assert(content =~ "EV News A\n")
+
+        phrases =
+          if call == 0,
+            do: [
+              "Best EV News of 2026",
+              " Electric Car Charging {year} ",
+              "Bad {placeholder} Phrase Here",
+              "A phrase that goes on for far too many words",
+              "best ev news of {year}"
+            ],
+            else: []
 
         claude_text(%{
-          "en" => [
-            "Best EV News of 2026",
-            " Electric Car Charging {year} ",
-            "Bad {placeholder} Phrase Here",
-            "A phrase that goes on for far too many words"
-          ],
-          "es" => []
+          "phrases" => phrases ++ Enum.map(1..100, &"EV News #{letters(call * 100 + &1)}")
         })
       end)
 
       assert :ok = perform_job(WriteHeadlineKeywords, %{category_id: category.id})
 
-      assert reload(category).headline_keywords == %{
-               "en" => ["Best EV News of {year}", "Electric Car Charging {year}"]
-             }
+      phrases = RNews.Sites.list_headline_keywords(category, "en")
+      assert length(phrases) == 1_000
+      assert length(Enum.uniq(phrases)) == 1_000
+      assert ["Best EV News of {year}", "Electric Car Charging {year}", "EV News A" | _] = phrases
+      assert Agent.get(calls, & &1) == 10
+
+      for locale <- ["es", "fr"] do
+        assert_enqueued(
+          worker: TranslateHeadlineKeywords,
+          args: %{category_id: category.id, locale: locale}
+        )
+      end
+    end
+
+    test "TranslateHeadlineKeywords keeps the English order", %{category: category} do
+      {:ok, 3} = RNews.Sites.put_headline_keywords(category, "en", ["One {year}", "Two", "Three"])
+
+      stub_claude(fn request ->
+        assert request["system"] =~ "French"
+        lines = String.split(hd(request["messages"])["content"], "\n")
+        assert lines == ["1. One {year}", "2. Two", "3. Three"]
+        claude_text(%{"translations" => ["Un 2026", "2. Deux", "{bad}"]})
+      end)
+
+      assert :ok =
+               perform_job(TranslateHeadlineKeywords, %{category_id: category.id, locale: "fr"})
+
+      # An unusable one is the section's name.
+      assert RNews.Sites.list_headline_keywords(category, "fr") ==
+               ["Un {year}", "Deux", category.name]
+    end
+
+    test "TranslateHeadlineKeywords fails when a phrase goes missing", %{category: category} do
+      {:ok, 2} = RNews.Sites.put_headline_keywords(category, "en", ["One", "Two"])
+      stub_claude(fn _request -> claude_text(%{"translations" => ["Un"]}) end)
+
+      assert {:error, message} =
+               perform_job(TranslateHeadlineKeywords, %{category_id: category.id, locale: "fr"})
+
+      assert message =~ "1 of 2"
+      assert RNews.Sites.list_headline_keywords(category, "fr") == []
     end
   end
+
+  # A, B ... Z, AA, AB: numbers as letters, which no year can look like.
+  defp letters(n) when n <= 26, do: <<?A + n - 1>>
+  defp letters(n), do: letters(div(n - 1, 26)) <> letters(rem(n - 1, 26) + 1)
 end

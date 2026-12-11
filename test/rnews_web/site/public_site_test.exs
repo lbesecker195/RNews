@@ -205,13 +205,21 @@ defmodule RNewsWeb.PublicSiteTest do
     # Until there are phrases, it is the category's name.
     assert kicker.(article_path(article)) == "Electric Vehicles"
 
-    {:ok, _} =
-      RNews.Sites.put_headline_keywords(category, %{"en" => ["Best Electric Cars of {year}"]})
+    {:ok, 1} = RNews.Sites.put_headline_keywords(category, "en", ["Best Electric Cars of {year}"])
 
     assert kicker.(article_path(article)) ==
              "Best Electric Cars of #{Date.utc_today().year}"
 
     assert kicker.(article_path(article, "es")) == "Vehículos eléctricos"
+
+    # Each language shows the translation of the article's English phrase.
+    {:ok, 3} = RNews.Sites.put_headline_keywords(category, "en", ~w(Zero One Two))
+    {:ok, 3} = RNews.Sites.put_headline_keywords(category, "es", ~w(Cero Uno Dos))
+    english = Enum.at(~w(Zero One Two), rem(article.id, 3))
+    spanish = Enum.at(~w(Cero Uno Dos), rem(article.id, 3))
+
+    assert kicker.(article_path(article)) == english
+    assert kicker.(article_path(article, "es")) == spanish
   end
 
   test "the header is last in the HTML and shown first", %{site: site} do

@@ -322,68 +322,168 @@ defmodule RNews.News.Writer do
     end
   end
 
-  @doc """
-  Writes the search phrases shown above a category's headlines, as a map of
-  language code to list. `{year}` in a phrase stands for the current year.
-  """
-  def headline_keywords(category) do
-    locales = Locales.all()
+  @headline_keywords 1_000
+  @keyword_batch 100
 
+  @doc """
+  Writes `count` different English search phrases to show above a category's
+  headlines, #{@keyword_batch} at a time, each time listing those written so
+  far so that none repeats. `{year}` in a phrase stands for the current year.
+  See `translate_headline_keywords/3` for the other languages.
+  """
+  def headline_keywords(category, count \\ @headline_keywords) do
+    write_keywords(category, count, [], div(count, @keyword_batch) * 2 + 2)
+  end
+
+  defp write_keywords(_category, count, phrases, _tries) when length(phrases) >= count,
+    do: {:ok, Enum.take(phrases, count)}
+
+  defp write_keywords(_category, count, phrases, 0) do
+    if length(phrases) >= min(count, 5),
+      do: {:ok, phrases},
+      else: {:error, "Claude wrote only #{length(phrases)} different phrases"}
+  end
+
+  defp write_keywords(category, count, phrases, tries) do
     schema = %{
       type: "object",
       additionalProperties: false,
-      required: locales,
-      properties: Map.new(locales, &{&1, %{type: "array", items: %{type: "string"}}})
+      required: ["phrases"],
+      properties: %{phrases: %{type: "array", items: %{type: "string"}}}
     }
 
     system = """
     You write search phrases for a news site. One is shown in small type above \
     the headline of every article in a section, and links to that section. Each \
     is a long-tail keyword: what people type into a search engine to find news \
-    about the section's whole topic. For a section about science: "Best Science \
-    News of {year}", "Latest Science News Stories", "Top Science News Headlines", \
-    "Science News and Discoveries", "Important Science News {year}".
+    about the section's topic. For a section about science: "Best Science News \
+    of {year}", "Latest Science News Stories", "Top Science News Headlines", \
+    "Science News and Discoveries", "Important Science News {year}", "New \
+    Scientific Research Updates", "Science Breakthroughs Explained".
 
-    Write five different phrases in every language. Each phrase:
+    The site needs #{count} different phrases for each section, so vary them: \
+    the topic's name and its common synonyms, the word for news (headlines, \
+    stories, updates, reports, coverage, analysis, roundup, briefing, \
+    insights, developments), the words around it (latest, top, best, key, \
+    major, essential, trending, in-depth, explained), and who reads it and why.
 
-    - is three to five words long, or about as short in a language written \
-    without spaces
-    - is about the section's whole topic, and says it by name. A phrase goes \
-    above any article in the section, so one about a part of the topic, such as \
-    "Climate Change Research" for science, would be wrong above most of them
+    Each phrase:
+
+    - is two to six words long
+    - is about the section's whole topic, and says it by name or a common \
+    synonym. A phrase goes above any article in the section, so one about a \
+    part of the topic, such as "Climate Change Research" for science, would be \
+    wrong above most of them
     - fits old articles too, so nothing like "today" or "this week"
-    - is natural and correct in its language, with that language's usual \
-    capitals for a title: what people there search for, not a word for word \
-    translation
+    - is natural English with title capitals: what people search for
     - has no punctuation at the end, and no names of publishers or companies
 
-    In every language, put the current year in exactly two of the five phrases. \
-    Always write it as {year}, never as a number.
-
-    Keys are language codes: \
-    #{Enum.map_join(locales, ", ", &"#{&1} = #{Locales.english_name(&1)}")}.
+    Put the current year in about one phrase in five. Always write it as \
+    {year}, never as a number.
     """
+
+    wanted = min(@keyword_batch, count - length(phrases))
 
     prompt =
       [
         "Section name: #{category.name}",
         category.description && "Description: #{category.description}",
-        "What the section covers: #{Enum.join(category.keywords, ", ")}"
+        "What the section covers: #{Enum.join(category.keywords, ", ")}",
+        "",
+        "Write #{wanted} new phrases.",
+        phrases != [] &&
+          "None may be one of these, already written:\n" <> Enum.join(phrases, "\n")
       ]
       |> Enum.filter(& &1)
       |> Enum.join("\n")
 
-    with {:ok, answer} <- LLM.json(system, prompt, schema, effort: "medium", max_tokens: 16_000) do
-      keywords =
-        for locale <- locales,
-            phrases = clean_phrases(answer[locale]),
-            phrases != [],
-            into: %{},
-            do: {locale, phrases}
+    with {:ok, answer} <- LLM.json(system, prompt, schema, effort: "low", max_tokens: 16_000) do
+      seen = MapSet.new(phrases, &String.downcase/1)
 
-      if keywords["en"], do: {:ok, keywords}, else: {:error, "Claude returned no phrases"}
+      new =
+        answer["phrases"]
+        |> clean_phrases()
+        |> Enum.reject(&MapSet.member?(seen, String.downcase(&1)))
+        |> Enum.uniq_by(&String.downcase/1)
+
+      write_keywords(category, count, phrases ++ new, tries - 1)
     end
   end
+
+  @doc """
+  Translates a category's English search phrases into `locale`, in the same
+  order, so that the phrase at each position is the translation of the
+  English one there. One that comes back unusable is the section's name.
+  """
+  def translate_headline_keywords(category, phrases, locale) do
+    fallback = RNews.Sites.Category.localized_name(category, locale)
+
+    phrases
+    |> Enum.chunk_every(@keyword_batch)
+    |> Enum.reduce_while({:ok, []}, fn batch, {:ok, done} ->
+      case translate_keyword_batch(batch, locale, 2) do
+        {:ok, translated} ->
+          {:cont, {:ok, done ++ Enum.map(translated, &(&1 || fallback))}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
+  end
+
+  defp translate_keyword_batch(batch, locale, tries) do
+    schema = %{
+      type: "object",
+      additionalProperties: false,
+      required: ["translations"],
+      properties: %{translations: %{type: "array", items: %{type: "string"}}}
+    }
+
+    system = """
+    You translate the search phrases a news site shows above its headlines, \
+    each a link to the article's section, into #{Locales.english_name(locale)}. \
+    Write each as people who speak it would search for that news: natural and \
+    correct, with the language's usual capitals for a title, not word for \
+    word. Keep {year} as it is, and keep brand and product names. Answer with \
+    exactly one translation for each numbered phrase, in the same order.
+    """
+
+    prompt =
+      batch
+      |> Enum.with_index(1)
+      |> Enum.map_join("\n", fn {phrase, n} -> "#{n}. #{phrase}" end)
+
+    case LLM.json(system, prompt, schema, effort: "low", max_tokens: 16_000) do
+      {:ok, %{"translations" => translated}} when length(translated) == length(batch) ->
+        {:ok, Enum.map(translated, &clean_translation/1)}
+
+      {:ok, _wrong_count} when tries > 1 ->
+        translate_keyword_batch(batch, locale, tries - 1)
+
+      {:ok, answer} ->
+        {:error,
+         "Claude translated #{length(answer["translations"] || [])} of #{length(batch)} phrases"}
+
+      error ->
+        error
+    end
+  end
+
+  defp clean_translation(phrase) when is_binary(phrase) do
+    phrase =
+      phrase
+      |> String.trim()
+      |> String.replace(~r/^\d+[.)]\s*/, "")
+      |> String.replace(~r/(?<!\d)20\d\d(?!\d)/, "{year}")
+
+    rest = String.replace(phrase, "{year}", "")
+
+    if String.trim(rest) != "" and not String.contains?(rest, ["{", "}"]) and
+         String.length(phrase) <= 80,
+       do: phrase
+  end
+
+  defp clean_translation(_), do: nil
 
   # Short phrases only, with any year written out as a number made `{year}`.
   defp clean_phrases(phrases) when is_list(phrases) do

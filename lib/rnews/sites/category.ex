@@ -26,8 +26,6 @@ defmodule RNews.Sites.Category do
     field :enabled, :boolean, default: true
     field :position, :integer, default: 0
     field :name_translations, :map, default: %{}
-    # Locale to a list of search phrases, shown above headlines.
-    field :headline_keywords, :map, default: %{}
     field :next_run_at, :utc_datetime
     field :last_run_at, :utc_datetime
     field :last_status, :string
@@ -76,23 +74,6 @@ defmodule RNews.Sites.Category do
     case translations do
       %{^locale => translated} when is_binary(translated) and translated != "" -> translated
       _ -> name
-    end
-  end
-
-  @doc """
-  The search phrase shown above an article's headline, such as "Best Science
-  News of 2026". Articles take turns with the category's phrases, and `{year}`
-  in one is the current year. Falls back to the category's name.
-  """
-  def headline_keyword(%__MODULE__{headline_keywords: keywords} = category, locale, article_id) do
-    case keywords[locale] do
-      [_ | _] = phrases ->
-        phrases
-        |> Enum.at(rem(article_id, length(phrases)))
-        |> String.replace("{year}", Integer.to_string(Date.utc_today().year))
-
-      _ ->
-        localized_name(category, locale)
     end
   end
 

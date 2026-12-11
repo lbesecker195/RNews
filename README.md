@@ -85,10 +85,14 @@ translates them into 20 languages, and publishes them on your own domain.
    lead from older articles to newer ones. See `RNewsWeb.Site.Interlinks`.
 
 Above an article's headline is a search phrase about its category, such as
-"Best Science News of 2026", in the reader's language. Claude writes five per
-language when a category is created or its topic changes
-(`RNews.Workers.WriteHeadlineKeywords`), with the year as `{year}`, which pages
-replace with the current one. Every translated article also links to the
+"Best Science News of 2026", linking to it. Each category has a thousand
+different ones, so the links' words vary. Claude writes them in English when a
+category is created or its topic changes (`RNews.Workers.WriteHeadlineKeywords`),
+then translates them, in the same order, into each of the site's languages
+(`RNews.Workers.TranslateHeadlineKeywords`). An article shows the phrase at the
+same position in every language, so a French reader sees the translation of the
+English one. The year is stored as `{year}`, which pages replace with the
+current one. Every translated article also links to the
 English one.
 
 The facts behind each article are stored and shown in the dashboard.

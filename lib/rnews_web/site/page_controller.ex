@@ -109,6 +109,7 @@ defmodule RNewsWeb.Site.PageController do
     |> assign(:current_category, article.category)
     |> render(:article,
       article: article,
+      keyword: Sites.headline_keyword(article.category, conn.assigns.locale, article.id),
       blocks: Interlinks.blocks(Article.paragraphs(article), links),
       related: related
     )

@@ -42,7 +42,10 @@ defmodule RNewsWeb.Site.PageController do
 
     case Sites.get_public_category(site, slug) do
       nil ->
-        not_found(conn, params)
+        case Sites.get_renamed_category(site, slug) do
+          nil -> not_found(conn, params)
+          category -> moved(conn, Paths.category_path(locale, category.slug))
+        end
 
       category ->
         page = params |> Map.get("page", "1") |> parse_page()

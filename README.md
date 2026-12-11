@@ -75,7 +75,8 @@ translates them into 20 languages, and publishes them on your own domain.
    at half the normal price. Most batches finish within an hour (24 at most);
    until then the other editions show the article in English. Translations that
    fail are sent again. Category names are translated right away, once, when a
-   category is created or renamed.
+   category is created or renamed. A category whose URL slug changes keeps the
+   old one, and its old pages redirect (301) to the new ones.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
    words with this one, without calling Claude. Once an article is a day old,
    its page links up to ten phrases it shares with related headlines, one per

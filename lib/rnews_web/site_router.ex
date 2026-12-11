@@ -7,6 +7,7 @@ defmodule RNewsWeb.SiteRouter do
   English lives at the root (`/`, `/category/:category`) and every translation
   under its locale (`/es`, `/es/category/...`). Articles have the locale first in
   every language, as they did on the older RNews1 (`/en/crypto/:slug/2026-12-11`).
+  A renamed category's old pages, and its articles' old addresses, redirect.
   """
   use RNewsWeb, :router
 

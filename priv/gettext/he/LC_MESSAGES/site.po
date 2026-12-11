@@ -82,7 +82,7 @@ msgstr "אין עדיין כתבות"
 msgid "Older"
 msgstr "ישנות יותר"
 
-#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_controller.ex:115
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -93,7 +93,7 @@ msgstr "הדף לא נמצא"
 msgid "Sections"
 msgstr "מדורים"
 
-#: lib/rnews_web/site/page_controller.ex:63
+#: lib/rnews_web/site/page_controller.ex:64
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "החדשות האחרונות במדור %{category} באתר %{site}."
@@ -112,3 +112,8 @@ msgstr "התרגום הזה עדיין לא מוכן, ולכן מוצגת הכת
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "מופעל על ידי:"
+
+#: lib/rnews_web/site/page_html.ex:30
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "קראו גם"

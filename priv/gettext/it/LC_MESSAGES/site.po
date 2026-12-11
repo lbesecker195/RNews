@@ -11,7 +11,7 @@ msgstr ""
 "Language: it\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/rnews_web/site/page_html/home.html.heex:74
+#: lib/rnews_web/site/page_html/home.html.heex:75
 #, elixir-autogen, elixir-format
 msgid "All stories"
 msgstr "Tutte le notizie"
@@ -21,42 +21,42 @@ msgstr "Tutte le notizie"
 msgid "Back to the front page"
 msgstr "Torna alla prima pagina"
 
-#: lib/rnews_web/site/page_html/article.html.heex:48
+#: lib/rnews_web/site/page_html/article.html.heex:53
 #, elixir-autogen, elixir-format
 msgid "Based on reporting by"
 msgstr "Basato su quanto riportato da"
 
-#: lib/rnews_web/site/page_html/home.html.heex:40
+#: lib/rnews_web/site/page_html/home.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Continua a leggere"
 
-#: lib/rnews_web/components/site_layouts.ex:105
+#: lib/rnews_web/components/site_layouts.ex:115
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting and links to its source."
 msgstr "Ogni articolo è scritto a partire da notizie già pubblicate e rimanda alla fonte."
 
-#: lib/rnews_web/components/site_layouts.ex:79
+#: lib/rnews_web/components/site_layouts.ex:89
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Home"
 
-#: lib/rnews_web/components/site_layouts.ex:34
+#: lib/rnews_web/components/site_layouts.ex:33
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Lingua"
 
-#: lib/rnews_web/site/page_html/home.html.heex:46
+#: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Ultime notizie"
 
-#: lib/rnews_web/site/page_html/article.html.heex:66
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Altro in %{category}"
 
-#: lib/rnews_web/site/page_html/home.html.heex:56
+#: lib/rnews_web/site/page_html/home.html.heex:57
 #, elixir-autogen, elixir-format
 msgid "More news"
 msgstr "Altre notizie"
@@ -67,7 +67,7 @@ msgstr "Altre notizie"
 msgid "New stories appear here as soon as they are written."
 msgstr "I nuovi articoli appariranno qui non appena saranno pubblicati."
 
-#: lib/rnews_web/site/page_html/category.html.heex:39
+#: lib/rnews_web/site/page_html/category.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Più recenti"
@@ -77,23 +77,23 @@ msgstr "Più recenti"
 msgid "No articles yet"
 msgstr "Ancora nessun articolo"
 
-#: lib/rnews_web/site/page_html/category.html.heex:47
+#: lib/rnews_web/site/page_html/category.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Meno recenti"
 
-#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_controller.ex:115
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Pagina non trovata"
 
-#: lib/rnews_web/components/site_layouts.ex:72
+#: lib/rnews_web/components/site_layouts.ex:82
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Sezioni"
 
-#: lib/rnews_web/site/page_controller.ex:63
+#: lib/rnews_web/site/page_controller.ex:64
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Le ultime notizie della sezione %{category} su %{site}."
@@ -103,12 +103,17 @@ msgstr "Le ultime notizie della sezione %{category} su %{site}."
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "L'articolo che cerchi è stato spostato o non esiste più."
 
-#: lib/rnews_web/site/page_html/article.html.heex:22
+#: lib/rnews_web/site/page_html/article.html.heex:27
 #, elixir-autogen, elixir-format
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Questa traduzione non è ancora pronta, quindi viene mostrato l'articolo originale in inglese."
 
-#: lib/rnews_web/components/site_layouts.ex:115
+#: lib/rnews_web/components/site_layouts.ex:125
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Realizzato con:"
+
+#: lib/rnews_web/site/page_html.ex:30
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "Leggi anche"

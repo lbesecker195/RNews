@@ -11,7 +11,7 @@ msgstr ""
 "Language: la\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/rnews_web/site/page_html/home.html.heex:74
+#: lib/rnews_web/site/page_html/home.html.heex:75
 #, elixir-autogen, elixir-format
 msgid "All stories"
 msgstr "Omnes nuntii"
@@ -21,42 +21,42 @@ msgstr "Omnes nuntii"
 msgid "Back to the front page"
 msgstr "Ad paginam primam redi"
 
-#: lib/rnews_web/site/page_html/article.html.heex:48
+#: lib/rnews_web/site/page_html/article.html.heex:53
 #, elixir-autogen, elixir-format
 msgid "Based on reporting by"
 msgstr "Fons nuntii:"
 
-#: lib/rnews_web/site/page_html/home.html.heex:40
+#: lib/rnews_web/site/page_html/home.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Plura lege"
 
-#: lib/rnews_web/components/site_layouts.ex:101
+#: lib/rnews_web/components/site_layouts.ex:115
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting and links to its source."
 msgstr "Omnis commentarius ex nuntiis iam editis scribitur et ad fontem suum refert."
 
-#: lib/rnews_web/components/site_layouts.ex:75
+#: lib/rnews_web/components/site_layouts.ex:89
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Pagina prima"
 
-#: lib/rnews_web/components/site_layouts.ex:30
+#: lib/rnews_web/components/site_layouts.ex:33
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Lingua"
 
-#: lib/rnews_web/site/page_html/home.html.heex:46
+#: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Novissima"
 
-#: lib/rnews_web/site/page_html/article.html.heex:66
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Plura de: %{category}"
 
-#: lib/rnews_web/site/page_html/home.html.heex:56
+#: lib/rnews_web/site/page_html/home.html.heex:57
 #, elixir-autogen, elixir-format
 msgid "More news"
 msgstr "Plures nuntii"
@@ -67,7 +67,7 @@ msgstr "Plures nuntii"
 msgid "New stories appear here as soon as they are written."
 msgstr "Novi nuntii hic apparebunt simul ac scripti erunt."
 
-#: lib/rnews_web/site/page_html/category.html.heex:39
+#: lib/rnews_web/site/page_html/category.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Recentiora"
@@ -77,23 +77,23 @@ msgstr "Recentiora"
 msgid "No articles yet"
 msgstr "Nulli adhuc commentarii"
 
-#: lib/rnews_web/site/page_html/category.html.heex:47
+#: lib/rnews_web/site/page_html/category.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Vetustiora"
 
-#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_controller.ex:115
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Pagina non inventa"
 
-#: lib/rnews_web/components/site_layouts.ex:68
+#: lib/rnews_web/components/site_layouts.ex:82
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Partes"
 
-#: lib/rnews_web/site/page_controller.ex:63
+#: lib/rnews_web/site/page_controller.ex:64
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{category}: novissimi nuntii ex %{site}."
@@ -103,12 +103,17 @@ msgstr "%{category}: novissimi nuntii ex %{site}."
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Nuntius quem quaeris motus est aut iam non exstat."
 
-#: lib/rnews_web/site/page_html/article.html.heex:22
+#: lib/rnews_web/site/page_html/article.html.heex:27
 #, elixir-autogen, elixir-format
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Haec translatio nondum parata est; itaque commentarius primigenius Anglice scriptus ostenditur."
 
-#: lib/rnews_web/components/site_layouts.ex:111
+#: lib/rnews_web/components/site_layouts.ex:125
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Factum ope:"
+
+#: lib/rnews_web/site/page_html.ex:30
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "Lege etiam"

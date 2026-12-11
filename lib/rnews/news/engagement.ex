@@ -77,7 +77,7 @@ defmodule RNews.News.Engagement do
   clustering and to skip stories a category has already covered.
   """
   def same_story?(title_a, title_b) when is_binary(title_a) and is_binary(title_b) do
-    similar?(tokens(title_a), tokens(title_b))
+    similar?(MapSet.new(tokens(title_a)), MapSet.new(tokens(title_b)))
   end
 
   def same_story?(_, _), do: false
@@ -85,7 +85,7 @@ defmodule RNews.News.Engagement do
   defp cluster(items) do
     items
     |> Enum.reduce([], fn item, clusters ->
-      item_tokens = tokens(item.title)
+      item_tokens = item.title |> tokens() |> MapSet.new()
 
       case Enum.find_index(clusters, fn {cluster_tokens, _} ->
              similar?(cluster_tokens, item_tokens)
@@ -136,13 +136,13 @@ defmodule RNews.News.Engagement do
     smaller > 0 and shared >= min(@min_shared, smaller) and shared / smaller >= @similarity
   end
 
-  defp tokens(title) do
-    title
+  @doc "The words of `text` that say what it is about: lowercase, without common words."
+  def tokens(text) do
+    text
     |> String.downcase()
     |> String.replace(~r/[^\p{L}\p{N}\s]/u, " ")
     |> String.split()
     |> Enum.reject(&(&1 in @stopwords or String.length(&1) < 3))
-    |> MapSet.new()
   end
 
   # Lowercased words with a plural "s" dropped, so "EVs" matches "EV".

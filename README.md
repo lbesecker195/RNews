@@ -78,7 +78,8 @@ translates them into 20 languages, and publishes them on your own domain.
    category is created or renamed.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
    words with this one, without calling Claude. Once an article is a day old,
-   its page links up to three phrases it shares with a related headline, in
+   its page links up to ten phrases it shares with related headlines, one per
+   paragraph, in
    every language, and adds up to two "Read also" lines, to the newest articles
    in its category if nothing is related. Newer articles come first, so links
    lead from older articles to newer ones. See `RNewsWeb.Site.Interlinks`.

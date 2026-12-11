@@ -134,7 +134,8 @@ defmodule RNewsWeb.Site.PageController do
     if DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now()) do
       {[], Enum.take(recent, 4)}
     else
-      links = News.list_links(article)
+      # Enough for every link the text can take, and "Read also" lines.
+      links = News.list_links(article, Interlinks.max_inline() + 2)
       linked = Enum.map(links, fn {target, _terms} -> target.id end)
       recent = Enum.reject(recent, &(&1.id in linked))
 

@@ -40,7 +40,7 @@ defmodule RNewsWeb.SiteComponents do
     """
   end
 
-  @doc "An arrow along the reading direction, so it points left in Arabic and Persian."
+  @doc "An arrow along the reading direction, so it points left in right-to-left languages."
   attr :to, :string, default: "end", values: ~w(start end)
 
   def arrow(assigns) do

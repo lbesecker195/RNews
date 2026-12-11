@@ -2,7 +2,7 @@
 
 RNews is a SaaS that runs a news site for you. You pick the topics, and it
 writes original articles about the top stories on Google News,
-translates them into 17 languages, and publishes them on your own domain.
+translates them into 20 languages, and publishes them on your own domain.
 
 - **Login and dashboard.** Email magic-link login (with optional password),
   plus a LiveView dashboard that updates live as articles are written.
@@ -21,9 +21,10 @@ translates them into 17 languages, and publishes them on your own domain.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
   add.
-- **Eighteen languages.** English plus Spanish, French, German, Italian,
-  Portuguese, Czech, Hungarian, Turkish, Russian, Ukrainian, Arabic, Persian,
-  Indonesian, Vietnamese, Japanese, Korean and Chinese. Article text, category names and the site's own interface are
+- **Twenty-one languages.** English plus Spanish, French, German, Italian,
+  Portuguese, Latin, Greek, Czech, Hungarian, Turkish, Russian, Ukrainian,
+  Hebrew, Arabic, Persian, Indonesian, Vietnamese, Japanese, Korean and
+  Chinese. Article text, category names and the site's own interface are
   all translated, and pages carry `hreflang` alternates and a multilingual
   sitemap.
 
@@ -319,7 +320,7 @@ English with `"translated": false`.
 
 RNews uses `claude-haiku-5-5` at `high` effort for the facts, the article
 and its translations ($0.10 / $0.50 per million input / output tokens). An
-article in all 18 languages costs about **$0.05**. Reading the article costs nothing in
+article in all 21 languages costs about **$0.06**. Reading the article costs nothing in
 API fees, because the crawler fetches it:
 
 | Step | Tokens in / out | Cost |
@@ -327,11 +328,11 @@ API fees, because the crawler fetches it:
 | Extract facts | 2.3k / 2.3k | $0.001 |
 | Write | 1.7k / 4.5k–7.9k | $0.002–0.004 |
 | Revise to length (only when needed) | 2.9k / 6.8k | $0.004 |
-| 17 translations | 1.5k / 3.5k–5.5k each | $0.03–0.05 in all |
+| 20 translations | 1.5k / 3.5k–5.5k each | $0.04–0.06 in all |
 
 High effort means more thinking, which is billed as output: most of the
 output tokens above are thinking, not article text. Four daily sections come
-to about 120 articles a month, roughly $5–6. Each story the on-topic check
+to about 120 articles a month, roughly $6–7. Each story the on-topic check
 turns down along the way adds about $0.001.
 
 Haiku 5.5 bills a whole request at $0.50 / $2.50 once its prompt passes 100K

@@ -4,7 +4,7 @@ defmodule RNewsWeb.Site.PageController do
   alias RNews.{Locales, News, Sites}
   alias RNews.News.Article
   alias RNews.Sites.Category
-  alias RNewsWeb.Site.{Interlinks, Paths}
+  alias RNewsWeb.Site.{Interlinks, MissingPage, Paths}
 
   @per_page 20
   @min_links 3
@@ -153,7 +153,23 @@ defmodule RNewsWeb.Site.PageController do
     end
   end
 
+  @doc """
+  Sends the reader to the category the address names, or to the front page.
+
+  A proxy that has another place to look for the page, as nginx does for
+  www.rnews1.com, sends `x-keep-404` to be told that it is not here.
+  """
   def not_found(conn, _params) do
+    %{current_site: site, categories: categories} = conn.assigns
+
+    path =
+      if get_req_header(conn, "x-keep-404") == [],
+        do: MissingPage.path(conn.path_info, categories, Sites.locales(site))
+
+    if path, do: moved(conn, path), else: render_not_found(conn)
+  end
+
+  defp render_not_found(conn) do
     conn
     |> put_status(:not_found)
     |> put_seo(

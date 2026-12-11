@@ -97,16 +97,61 @@ defmodule RNewsWeb.PublicSiteTest do
            ]
   end
 
-  test "unknown pages, categories and disabled languages are 404s", %{site: site} do
-    for path <- [
-          "/nope",
-          "/category/nope",
-          "/article/nope",
-          "/fr",
-          "/fr/category/electric-vehicles",
-          "/a/b/c/d"
+  test "an address without a page leads to its category, or to the front page", %{site: site} do
+    for {from, to} <- [
+          {"/nope", "/"},
+          {"/category/nope", "/"},
+          {"/article/nope?utm_source=x", "/?utm_source=x"},
+          {"/a/b/c/d", "/"},
+          {"/index.php", "/"},
+          {"/es/nope", "/es"},
+          {"/es/a/b/c", "/es"},
+          # A language the site does not have.
+          {"/fr", "/"},
+          {"/fr/category/electric-vehicles", "/category/electric-vehicles"},
+          # The category is a part of the address, or among its words.
+          {"/electric-vehicles", "/category/electric-vehicles"},
+          {"/Electric_Vehicles/", "/category/electric-vehicles"},
+          {"/es/electric-vehicles/nope/2026-12-11", "/es/category/electric-vehicles"},
+          {"/ja/blog/best-electric-vehicles-of-2026.html", "/ja/category/electric-vehicles"},
+          {"/electric-bikes", "/"}
         ] do
+      assert site_conn(site) |> get(from) |> redirected_to(301) == to, from
+    end
+  end
+
+  test "files, hidden paths and the API are 404s, not redirects", %{site: site} do
+    for path <- ["/logo.png", "/electric-vehicles/x.js", "/.env", "/.well-known/nope", "/api/x"] do
       assert site_conn(site) |> get(path) |> html_response(404) =~ "Page not found", path
+    end
+  end
+
+  test "a proxy that looks elsewhere for a page is told that it is missing", %{
+    site: site,
+    article: article
+  } do
+    conn = site_conn(site) |> put_req_header("x-keep-404", "1")
+
+    assert conn |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
+    assert conn |> get(article_path(article)) |> html_response(200)
+  end
+
+  test "a missing page's category is the one named most clearly", %{site: site} do
+    [_ai, _us, health] =
+      for name <- ["AI", "US", "Health"],
+          do: category_fixture(site, %{name: name, interval_hours: 48})
+
+    {:ok, _} = RNews.Sites.update_category(health, %{slug: "wellness"})
+
+    for {from, to} <- [
+          {"/news/ai-in-health", "/category/ai"},
+          {"/ai-doctors/health", "/category/wellness"},
+          {"/en/us/nope", "/category/us"},
+          # The word "us" and an old slug in a headline say little.
+          {"/about-us", "/"},
+          {"/health-tips", "/"}
+        ] do
+      assert site_conn(site) |> get(from) |> redirected_to(301) == to, from
     end
   end
 
@@ -298,7 +343,9 @@ defmodule RNewsWeb.PublicSiteTest do
       assert site_conn(site) |> get(from) |> redirected_to(301) == to
     end
 
-    assert site_conn(site) |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
+    assert site_conn(site)
+           |> get("/en/electric-vehicles/nope/2026-12-11")
+           |> redirected_to(301) == "/category/electric-vehicles"
   end
 
   test "a renamed category's old addresses redirect to its new ones", %{
@@ -522,7 +569,7 @@ defmodule RNewsWeb.PublicSiteTest do
         assert LazyHTML.attribute(script, "async") == [""]
       end
 
-      assert adsense_scripts(site_conn(site) |> get("/no-such-page") |> html_response(404))
+      assert adsense_scripts(site_conn(site) |> get("/no-such-file.png") |> html_response(404))
              |> Enum.empty?()
     end
 

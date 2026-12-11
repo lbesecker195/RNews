@@ -74,7 +74,7 @@ defmodule RNewsWeb.PublicSiteTest do
     html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
     assert html =~ "La carga se abarata"
     refute html =~ "Esta traducción aún no está lista"
-    assert html =~ "Basado en información de"
+    assert html =~ "Cada artículo se redacta a partir de información publicada."
     assert html =~ ~s("@type":"NewsArticle")
   end
 
@@ -84,8 +84,17 @@ defmodule RNewsWeb.PublicSiteTest do
 
     html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
     assert html =~ ~r{<p[^>]*>Para one.</p>}
-    assert html =~ "Example News"
-    assert html =~ article.source_url
+    refute html =~ "Example News"
+
+    # Pages never link to other people's sites, or name the source's address.
+    refute html =~ article.source_url
+    links = html |> LazyHTML.from_document() |> LazyHTML.query("a[href^='http']")
+
+    # The site's own header link, and "Powered by".
+    assert LazyHTML.attribute(links, "href") == [
+             "https://shop.acme.com",
+             RNewsWeb.Endpoint.url() <> "/"
+           ]
   end
 
   test "unknown pages, categories and disabled languages are 404s", %{site: site} do
@@ -176,7 +185,7 @@ defmodule RNewsWeb.PublicSiteTest do
     assert LazyHTML.attribute(LazyHTML.query(document, "html"), "lang") == ["it"]
     assert html =~ "Titolo italiano"
     assert html =~ "Primo paragrafo."
-    assert html =~ "Basato su quanto riportato da"
+    assert html =~ "Ogni articolo è scritto a partire da notizie già pubblicate."
     assert powered_by_text(html) =~ "Realizzato con:"
   end
 

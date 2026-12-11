@@ -75,7 +75,6 @@ defmodule RNewsWeb.Site.PageHTML do
           %{"@type" => "Organization", "name" => site.name}
           |> then(&if(site.logo_url, do: Map.put(&1, "logo", site.logo_url), else: &1))
       }
-      |> then(&if(article.source_url, do: Map.put(&1, "isBasedOn", article.source_url), else: &1))
 
     assigns = assign(assigns, :json, Jason.encode!(data, escape: :html_safe))
 

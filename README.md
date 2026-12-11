@@ -68,7 +68,8 @@ translates them into 20 languages, and publishes them on your own domain.
    list alone. If the draft misses that range, Claude revises it once, told
    the actual count, and the version closer to 500 words is kept. The writer
    never sees the source text, so the result is new
-   prose. It credits the original outlet, and the article page links to it.
+   prose. It credits the original outlet by name, without a link: pages do not
+   link to other people's sites.
 6. **Translate.** `RNews.Workers.TranslateArticles` sends all of an article's
    translations to Claude as one [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
    at half the normal price. Most batches finish within an hour (24 at most);

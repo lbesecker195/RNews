@@ -21,20 +21,10 @@ msgstr "Všechny zprávy"
 msgid "Back to the front page"
 msgstr "Zpět na titulní stránku"
 
-#: lib/rnews_web/site/page_html/article.html.heex:53
-#, elixir-autogen, elixir-format
-msgid "Based on reporting by"
-msgstr "Na základě zpravodajství:"
-
 #: lib/rnews_web/site/page_html/home.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Pokračovat ve čtení"
-
-#: lib/rnews_web/components/site_layouts.ex:115
-#, elixir-autogen, elixir-format
-msgid "Every article is written from published reporting and links to its source."
-msgstr "Každý článek vychází z publikovaných zpráv a odkazuje na svůj zdroj."
 
 #: lib/rnews_web/components/site_layouts.ex:89
 #, elixir-autogen, elixir-format
@@ -51,7 +41,7 @@ msgstr "Jazyk"
 msgid "Latest"
 msgstr "Nejnovější"
 
-#: lib/rnews_web/site/page_html/article.html.heex:71
+#: lib/rnews_web/site/page_html/article.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Více z rubriky %{category}"
@@ -108,12 +98,17 @@ msgstr "Hledaný článek byl přesunut nebo už neexistuje."
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Tento překlad ještě není hotový, proto se zobrazuje původní článek v angličtině."
 
-#: lib/rnews_web/components/site_layouts.ex:125
+#: lib/rnews_web/components/site_layouts.ex:122
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Běží na:"
 
-#: lib/rnews_web/site/page_html.ex:30
+#: lib/rnews_web/site/page_html.ex:31
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Čtěte také"
+
+#: lib/rnews_web/components/site_layouts.ex:115
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "Každý článek vychází z publikovaných zpráv."

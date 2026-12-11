@@ -21,20 +21,10 @@ msgstr "Все материалы"
 msgid "Back to the front page"
 msgstr "Вернуться на главную"
 
-#: lib/rnews_web/site/page_html/article.html.heex:53
-#, elixir-autogen, elixir-format
-msgid "Based on reporting by"
-msgstr "По материалам"
-
 #: lib/rnews_web/site/page_html/home.html.heex:41
 #, elixir-autogen, elixir-format
 msgid "Continue reading"
 msgstr "Читать далее"
-
-#: lib/rnews_web/components/site_layouts.ex:115
-#, elixir-autogen, elixir-format
-msgid "Every article is written from published reporting and links to its source."
-msgstr "Каждая статья написана на основе опубликованных материалов и содержит ссылку на источник."
 
 #: lib/rnews_web/components/site_layouts.ex:89
 #, elixir-autogen, elixir-format
@@ -51,7 +41,7 @@ msgstr "Язык"
 msgid "Latest"
 msgstr "Последнее"
 
-#: lib/rnews_web/site/page_html/article.html.heex:71
+#: lib/rnews_web/site/page_html/article.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Ещё в разделе «%{category}»"
@@ -108,12 +98,17 @@ msgstr "Материал, который вы ищете, перемещён и�
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Перевод ещё не готов, поэтому показана оригинальная статья на английском языке."
 
-#: lib/rnews_web/components/site_layouts.ex:125
+#: lib/rnews_web/components/site_layouts.ex:122
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Работает на:"
 
-#: lib/rnews_web/site/page_html.ex:30
+#: lib/rnews_web/site/page_html.ex:31
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Читайте также"
+
+#: lib/rnews_web/components/site_layouts.ex:115
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "Каждая статья написана на основе опубликованных материалов."

@@ -93,6 +93,11 @@ English one.
 
 The facts behind each article are stored and shown in the dashboard.
 
+The articles of the older RNews1 app were brought into www.rnews1.com with
+`RNews.News.ArchiveImport`, at the same addresses and with their translations
+into the languages both sites have. Their section headings and lists show as
+such; links never go in them.
+
 ### Past news
 
 `RNews.Workers.BackfillArticles.enqueue(category, 300)` fills a category with

@@ -15,6 +15,12 @@ defmodule RNewsWeb.Site.InterlinksTest do
             text -> text
           end)
 
+        {:heading, text} ->
+          "# " <> text
+
+        {:list, tag, items} ->
+          "#{tag}: " <> Enum.join(items, " | ")
+
         {:read_also, article} ->
           "+ " <> article.title
       end
@@ -86,6 +92,24 @@ defmodule RNewsWeb.Site.InterlinksTest do
 
     # The eleventh gets a "Read also" line, after the third paragraph.
     assert show(words, links) == first ++ ["+ Kayak"] ++ rest ++ ["Kayak"]
+  end
+
+  test "keeps headings and lists, and links only paragraphs" do
+    links = [{article("HubSpot raises prices"), ["hubspot"]}, {article("Story two"), []}]
+
+    text = [
+      "## HubSpot news",
+      "- HubSpot one\n- two",
+      "1. three\n2) four",
+      "HubSpot grew.",
+      "b",
+      "c"
+    ]
+
+    # The "Read also" line goes after the third paragraph, not the third block.
+    assert show(text, links) ==
+             ["# HubSpot news", "ul: HubSpot one | two", "ol: three | four"] ++
+               ["[HubSpot] grew.", "b", "c", "+ Story two"]
   end
 
   test "works in other languages" do

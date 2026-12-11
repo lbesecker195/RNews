@@ -293,6 +293,23 @@ defmodule RNewsWeb.PublicSiteTest do
     assert site_conn(site) |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
   end
 
+  test "an article's headings and lists are shown as such", %{site: site, category: category} do
+    article =
+      article_fixture(category, %{body: "Intro.\n\n## The plan\n\n- One\n- Two\n\n1. Three"})
+
+    page = site_conn(site) |> get(article_path(article)) |> html_response(200)
+    text = LazyHTML.from_document(page)
+
+    assert text |> LazyHTML.query("main article h2") |> LazyHTML.text() == "The plan"
+
+    assert text |> LazyHTML.query("main article ul li") |> Enum.map(&LazyHTML.text/1) == [
+             "One",
+             "Two"
+           ]
+
+    assert text |> LazyHTML.query("main article ol li") |> LazyHTML.text() == "Three"
+  end
+
   test "robots.txt names the site's sitemap", %{site: site} do
     assert site_conn(site) |> get("/robots.txt") |> response(200) ==
              "User-agent: *\nAllow: /\n\nSitemap: http://acme.localhost:4031/sitemap.xml\n"

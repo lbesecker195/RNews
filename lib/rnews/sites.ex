@@ -434,6 +434,16 @@ defmodule RNews.Sites do
     Repo.get_by(Category, site_id: site_id, slug: slug)
   end
 
+  @doc "The category that had `slug` before, most recently renamed first."
+  def get_renamed_category(%Site{id: site_id}, slug) do
+    from(c in Category,
+      where: c.site_id == ^site_id and ^slug in c.old_slugs,
+      order_by: [desc: c.updated_at],
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
   def get_site_by_slug(slug) when is_binary(slug), do: Repo.get_by(Site, slug: slug)
 
   @doc "The locales a site publishes in: English plus its enabled translations."

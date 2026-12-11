@@ -7,6 +7,9 @@ defmodule RNews.Sites.Category do
   over the last `lookback_hours` and writes one new article, about the least
   engaging of the top 10 on-topic stories. Claude checks each article against
   the description (or, without one, the name and keywords) before using it.
+
+  A category keeps the slugs it had before (`old_slugs`, newest first), so its
+  earlier pages can redirect to the current one.
   """
   use Ecto.Schema
   import Ecto.Changeset
@@ -19,6 +22,7 @@ defmodule RNews.Sites.Category do
     field :name, :string
     field :description, :string
     field :slug, :string
+    field :old_slugs, {:array, :string}, default: []
     field :keywords, {:array, :string}, default: []
     field :keywords_text, :string, virtual: true
     field :lookback_hours, :integer, default: 24
@@ -60,6 +64,7 @@ defmodule RNews.Sites.Category do
     |> update_change(:slug, &RNews.Slug.slugify(&1, 60))
     |> validate_required([:slug])
     |> unique_constraint(:slug, name: :categories_site_id_slug_index)
+    |> keep_old_slug()
     |> cast_keywords()
     |> validate_keyword_count()
     |> validate_inclusion(:lookback_hours, @lookback_options)
@@ -95,6 +100,18 @@ defmodule RNews.Sites.Category do
         changeset
     end
   end
+
+  defp keep_old_slug(%{data: %{id: id, slug: old}} = changeset) when not is_nil(id) do
+    case get_change(changeset, :slug) do
+      new when is_binary(new) and new != old ->
+        put_change(changeset, :old_slugs, Enum.uniq([old | changeset.data.old_slugs]) -- [new])
+
+      _ ->
+        changeset
+    end
+  end
+
+  defp keep_old_slug(changeset), do: changeset
 
   defp validate_keyword_count(changeset) do
     count = length(get_field(changeset, :keywords) || [])

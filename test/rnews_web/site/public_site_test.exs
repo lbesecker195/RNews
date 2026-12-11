@@ -301,6 +301,36 @@ defmodule RNewsWeb.PublicSiteTest do
     assert site_conn(site) |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
   end
 
+  test "a renamed category's old addresses redirect to its new ones", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    old_path = article_path(article)
+    {:ok, category} = RNews.Sites.update_category(category, %{name: "EVs", slug: "evs"})
+    assert category.old_slugs == ["electric-vehicles"]
+    article = RNews.Repo.preload(article, :category, force: true)
+
+    for {from, to} <- [
+          {"/category/electric-vehicles", "/category/evs"},
+          {"/es/category/electric-vehicles?page=2", "/es/category/evs?page=2"},
+          {old_path, article_path(article)}
+        ] do
+      assert site_conn(site) |> get(from) |> redirected_to(301) == to
+    end
+
+    assert site_conn(site) |> get("/category/evs") |> html_response(200) =~ "EVs"
+
+    # A category that takes the old slug has its page back.
+    category_fixture(site, %{name: "Electric Vehicles"})
+    assert site_conn(site) |> get("/category/electric-vehicles") |> html_response(200)
+
+    # Renaming back drops the slug from the old ones.
+    {:ok, category} = RNews.Sites.update_category(category, %{slug: "e-cars"})
+    {:ok, category} = RNews.Sites.update_category(category, %{slug: "evs"})
+    assert category.old_slugs == ["e-cars", "electric-vehicles"]
+  end
+
   test "an article's headings and lists are shown as such", %{site: site, category: category} do
     article =
       article_fixture(category, %{body: "Intro.\n\n## The plan\n\n- One\n- Two\n\n1. Three"})

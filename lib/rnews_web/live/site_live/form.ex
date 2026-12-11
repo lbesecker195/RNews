@@ -92,6 +92,30 @@ defmodule RNewsWeb.SiteLive.Form do
           Paste your ID or the whole AdSense code snippet. Every page of your site then loads AdSense; choose ad formats in your AdSense account.
         </p>
 
+        <.input
+          field={@form[:ga4_id]}
+          type="text"
+          label="Google Analytics measurement ID (optional)"
+          placeholder="G-ABC123DEF4"
+        />
+        <p class="-mt-1 mb-4 text-sm text-base-content/70">
+          Paste your ID or the whole Google tag. Besides page views, it reports how many seconds each page was on screen (<code>dwell_time</code>) and how far it was scrolled (<code>scroll_depth</code>).
+        </p>
+
+        <.input
+          field={@form[:ssa_id]}
+          type="text"
+          label="SeriouslySimpleAnalytics account ID (optional)"
+          placeholder="acct_abc123def4"
+        />
+        <p class="-mt-1 mb-4 text-sm text-base-content/70">
+          Free analytics without cookies, from <a
+            href="https://seriouslysimpleanalytics.com/"
+            target="_blank"
+            class="underline"
+          >SeriouslySimpleAnalytics.com</a>.
+        </p>
+
         <footer class="flex gap-2">
           <.button phx-disable-with="Saving..." variant="primary">Save site</.button>
           <.button navigate={@return_to}>Cancel</.button>

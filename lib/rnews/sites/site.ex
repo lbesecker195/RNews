@@ -24,6 +24,8 @@ defmodule RNews.Sites.Site do
     field :logo_url, :string
     field :translation_locales, {:array, :string}, default: Locales.translations()
     field :adsense_client, :string
+    field :ga4_id, :string
+    field :ssa_id, :string
     field :header_links_text, :string, virtual: true
 
     embeds_many :header_links, Link, on_replace: :delete, primary_key: false do
@@ -49,7 +51,9 @@ defmodule RNews.Sites.Site do
       :logo_url,
       :translation_locales,
       :header_links_text,
-      :adsense_client
+      :adsense_client,
+      :ga4_id,
+      :ssa_id
     ])
     |> validate_required([:name])
     |> validate_length(:name, max: 80)
@@ -71,6 +75,18 @@ defmodule RNews.Sites.Site do
     |> validate_subset(:translation_locales, Locales.translations())
     |> cast_header_links()
     |> normalize_adsense_client()
+    |> normalize_id(
+      :ga4_id,
+      ~r/\bG-[A-Z0-9]{6,15}\b/i,
+      &String.upcase/1,
+      "must be a measurement ID like G-ABC123DEF4"
+    )
+    |> normalize_id(
+      :ssa_id,
+      ~r/\bacct_[a-z0-9]{4,40}\b/i,
+      &String.downcase/1,
+      "must be an account ID like acct_abc123def4"
+    )
     |> put_change(:user_id, user_scope.user.id)
   end
 
@@ -148,6 +164,20 @@ defmodule RNews.Sites.Site do
               :adsense_client,
               "must be an AdSense publisher ID like ca-pub-1234567890123456"
             )
+        end
+
+      _ ->
+        changeset
+    end
+  end
+
+  # Takes a bare ID or the whole snippet it comes in, and stores the ID.
+  defp normalize_id(changeset, field, pattern, tidy, message) do
+    case fetch_change(changeset, field) do
+      {:ok, value} when is_binary(value) ->
+        case Regex.run(pattern, value) do
+          [id] -> put_change(changeset, field, tidy.(id))
+          nil -> add_error(changeset, field, message)
         end
 
       _ ->

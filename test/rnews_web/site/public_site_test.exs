@@ -314,6 +314,36 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ ~s(rel="canonical" href="http://news.acme.com:4031/")
   end
 
+  describe "analytics" do
+    test "is on every page of a site with an ID", %{site: site, article: article} do
+      site
+      |> Ecto.Changeset.change(ga4_id: "G-TEST123456", ssa_id: "acct_test123456")
+      |> RNews.Repo.update!()
+
+      for path <- ["/", "/es", "/article/#{article.slug}"] do
+        document = site_conn(site) |> get(path) |> html_response(200) |> LazyHTML.from_document()
+
+        tag = LazyHTML.query(document, "script[src*='googletagmanager.com']")
+
+        assert LazyHTML.attribute(tag, "src") ==
+                 ["https://www.googletagmanager.com/gtag/js?id=G-TEST123456"]
+
+        own = LazyHTML.query(document, "script[src='/assets/js/site.js']")
+        assert LazyHTML.attribute(own, "data-ga4") == ["G-TEST123456"]
+
+        ssa = LazyHTML.query(document, "script[src='https://seriouslysimpleanalytics.com/wa.js']")
+        assert LazyHTML.attribute(ssa, "data-site") == ["acct_test123456"]
+      end
+    end
+
+    test "is left out for sites without an ID", %{site: site} do
+      html = site_conn(site) |> get("/") |> html_response(200)
+      refute html =~ "googletagmanager"
+      refute html =~ "seriouslysimpleanalytics"
+      refute html =~ "site.js"
+    end
+  end
+
   describe "Google AdSense" do
     test "stays off pages in a language AdSense does not support", %{site: site} do
       site

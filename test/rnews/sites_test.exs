@@ -15,8 +15,12 @@ defmodule RNews.SitesTest do
     test "derives the subdomain from the name and translates into every language", %{scope: scope} do
       {:ok, site} = Sites.create_site(scope, %{name: "Tech Wire Daily"})
       assert site.slug == "tech-wire-daily"
-      assert site.translation_locales == ~w(es fr de it pt cs hu tr ru uk ar fa id vi ja ko zh)
-      assert Sites.locales(site) == ~w(en es fr de it pt cs hu tr ru uk ar fa id vi ja ko zh)
+
+      assert site.translation_locales ==
+               ~w(es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
+
+      assert Sites.locales(site) ==
+               ~w(en es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
     end
 
     test "rejects reserved and malformed subdomains", %{scope: scope} do

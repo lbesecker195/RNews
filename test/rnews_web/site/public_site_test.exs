@@ -133,9 +133,9 @@ defmodule RNewsWeb.PublicSiteTest do
     assert powered_by_text(html) =~ "Realizzato con:"
   end
 
-  test "Arabic and Persian editions read right to left", %{site: site, article: article} do
+  test "Arabic, Hebrew and Persian editions read right to left", %{site: site, article: article} do
     site
-    |> Ecto.Changeset.change(translation_locales: ["ar", "fa", "es"])
+    |> Ecto.Changeset.change(translation_locales: ["ar", "fa", "he", "es"])
     |> RNews.Repo.update!()
 
     {:ok, _} =
@@ -152,6 +152,7 @@ defmodule RNewsWeb.PublicSiteTest do
 
     assert dir.("/ar", "html") == ["rtl"]
     assert dir.("/fa", "html") == ["rtl"]
+    assert dir.("/he", "html") == ["rtl"]
     assert dir.("/es", "html") == ["ltr"]
     assert dir.("/", "html") == ["ltr"]
 
@@ -170,7 +171,9 @@ defmodule RNewsWeb.PublicSiteTest do
       document = LazyHTML.from_document(html)
 
       refute powered_by_text(html) =~ "Powered by:", locale
-      assert Enum.count(LazyHTML.query(document, "#language-menu a")) == 18
+
+      assert Enum.count(LazyHTML.query(document, "#language-menu a")) ==
+               length(RNews.Locales.all())
     end
   end
 
@@ -188,7 +191,7 @@ defmodule RNewsWeb.PublicSiteTest do
       site
       |> Ecto.Changeset.change(
         adsense_client: "ca-pub-3179395830180221",
-        translation_locales: ["ar", "fa"]
+        translation_locales: ["ar", "fa", "la"]
       )
       |> RNews.Repo.update!()
 
@@ -198,6 +201,7 @@ defmodule RNewsWeb.PublicSiteTest do
 
       assert scripts.("/ar") == 1
       assert scripts.("/fa") == 0
+      assert scripts.("/la") == 0
     end
 
     test "loads with the site's publisher ID on every indexable page", %{

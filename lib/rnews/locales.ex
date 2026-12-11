@@ -7,7 +7,7 @@ defmodule RNews.Locales do
   """
 
   @source "en"
-  @translations ~w(es fr de it pt cs hu tr ru uk ar fa id vi ja ko zh)
+  @translations ~w(es fr de it pt la el cs hu tr ru uk he ar fa id vi ja ko zh)
 
   @native_names %{
     "en" => "English",
@@ -16,11 +16,14 @@ defmodule RNews.Locales do
     "de" => "Deutsch",
     "it" => "Italiano",
     "pt" => "Português",
+    "la" => "Latina",
+    "el" => "Ελληνικά",
     "cs" => "Čeština",
     "hu" => "Magyar",
     "tr" => "Türkçe",
     "ru" => "Русский",
     "uk" => "Українська",
+    "he" => "עברית",
     "ar" => "العربية",
     "fa" => "فارسی",
     "id" => "Bahasa Indonesia",
@@ -38,11 +41,14 @@ defmodule RNews.Locales do
     "de" => "German",
     "it" => "Italian",
     "pt" => "Brazilian Portuguese",
+    "la" => "Latin",
+    "el" => "Greek",
     "cs" => "Czech",
     "hu" => "Hungarian",
     "tr" => "Turkish",
     "ru" => "Russian",
     "uk" => "Ukrainian",
+    "he" => "Hebrew",
     "ar" => "Arabic",
     "fa" => "Persian",
     "id" => "Indonesian",
@@ -54,11 +60,11 @@ defmodule RNews.Locales do
 
   @html_lang %{"zh" => "zh-Hans"}
 
-  @right_to_left ~w(ar fa)
+  @right_to_left ~w(ar fa he)
 
   # Google does not permit ad code on pages in a language AdSense does not
   # support: https://support.google.com/adsense/answer/9727
-  @without_adsense ~w(fa)
+  @without_adsense ~w(fa la)
 
   @doc "The locale articles are written in."
   def source, do: @source

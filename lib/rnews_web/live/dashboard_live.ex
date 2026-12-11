@@ -12,7 +12,7 @@ defmodule RNewsWeb.DashboardLive do
       <.header>
         Your news sites
         <:subtitle>
-          Each site has its own categories, domain and eighteen language editions.
+          Each site has its own categories, domain and twenty-one language editions.
         </:subtitle>
         <:actions>
           <.button variant="primary" navigate={~p"/sites/new"}>

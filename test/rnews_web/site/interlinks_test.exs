@@ -79,12 +79,13 @@ defmodule RNewsWeb.Site.InterlinksTest do
              ["a", "b", "c", "+ Story 1", "d", "e", "f", "+ Story 2", "g", "h"]
   end
 
-  test "links at most three phrases in the text" do
-    links =
-      for word <- ~w(Alpha Bravo Charlie Delta), do: {article(word), [String.downcase(word)]}
+  test "links at most ten phrases in the text" do
+    words = ~w(Alpha Bravo Charlie Delta Eagle Foxtrot Gamma Hotel India Juliet Kayak)
+    links = for word <- words, do: {article(word), [String.downcase(word)]}
+    {first, rest} = words |> Enum.take(10) |> Enum.map(&"[#{&1}]") |> Enum.split(3)
 
-    assert show(~w(Alpha Bravo Charlie Delta), links) ==
-             ["[Alpha]", "[Bravo]", "[Charlie]", "+ Delta", "Delta"]
+    # The eleventh gets a "Read also" line, after the third paragraph.
+    assert show(words, links) == first ++ ["+ Kayak"] ++ rest ++ ["Kayak"]
   end
 
   test "works in other languages" do

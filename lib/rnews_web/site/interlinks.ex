@@ -9,7 +9,7 @@ defmodule RNewsWeb.Site.Interlinks do
   a "Read also" line instead.
   """
 
-  @max_inline 3
+  @max_inline 10
   @max_read_also 2
   @read_also_after [2, 5]
   @longest_phrase 6
@@ -22,6 +22,8 @@ defmodule RNewsWeb.Site.Interlinks do
 
   `links` are the related articles, best first, as `{article, terms}`.
   """
+  def max_inline, do: @max_inline
+
   def blocks(paragraphs, links) do
     phrases = Enum.map(links, fn {article, _terms} -> phrases(article.title) end)
     uses = phrases |> Enum.flat_map(& &1) |> Enum.frequencies()

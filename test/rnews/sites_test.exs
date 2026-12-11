@@ -15,8 +15,8 @@ defmodule RNews.SitesTest do
     test "derives the subdomain from the name and translates into every language", %{scope: scope} do
       {:ok, site} = Sites.create_site(scope, %{name: "Tech Wire Daily"})
       assert site.slug == "tech-wire-daily"
-      assert site.translation_locales == ~w(es fr de ru ja zh)
-      assert Sites.locales(site) == ~w(en es fr de ru ja zh)
+      assert site.translation_locales == ~w(es fr de it ru ja zh)
+      assert Sites.locales(site) == ~w(en es fr de it ru ja zh)
     end
 
     test "rejects reserved and malformed subdomains", %{scope: scope} do
@@ -143,6 +143,13 @@ defmodule RNews.SitesTest do
       assert category.slug == "evs"
       assert category.next_run_at
       assert_enqueued(worker: TranslateCategory, args: %{category_id: category.id})
+    end
+
+    test "may be named like a language code", %{scope: scope} do
+      site = site_fixture(scope)
+
+      assert {:ok, %{slug: "it"}} =
+               Sites.create_category(site, %{name: "IT", keywords_text: "cloud computing"})
     end
 
     test "require keywords and known windows", %{scope: scope} do

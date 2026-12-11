@@ -107,6 +107,31 @@ defmodule RNewsWeb.PublicSiteTest do
     assert xml =~ ~s(hreflang="es")
   end
 
+  test "an Italian edition has Italian interface text and translations", %{
+    site: site,
+    article: article
+  } do
+    site
+    |> Ecto.Changeset.change(translation_locales: ["it"])
+    |> RNews.Repo.update!()
+
+    {:ok, _} =
+      RNews.News.put_translation(article, "it", %{
+        title: "Titolo italiano",
+        summary: "Riassunto.",
+        body: "Primo paragrafo."
+      })
+
+    html = site_conn(site) |> get("/it/article/#{article.slug}") |> html_response(200)
+    document = LazyHTML.from_document(html)
+
+    assert LazyHTML.attribute(LazyHTML.query(document, "html"), "lang") == ["it"]
+    assert html =~ "Titolo italiano"
+    assert html =~ "Primo paragrafo."
+    assert html =~ "Basato su quanto riportato da"
+    assert powered_by_text(html) =~ "Realizzato con:"
+  end
+
   test "a verified custom domain becomes the canonical URL", %{site: site} do
     site
     |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))

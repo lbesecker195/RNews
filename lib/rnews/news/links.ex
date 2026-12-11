@@ -5,8 +5,9 @@ defmodule RNews.News.Links do
 
   An article is about the words it repeats, or has in its headline. Two
   articles are related when they are about the same words, and a word counts
-  for more the fewer of the site's articles use it (TF-IDF cosine similarity). `RNewsWeb.Site.Interlinks` then places the links in an
-  article's text, in any language.
+  for more the fewer of the site's articles use it (TF-IDF cosine similarity).
+  `RNewsWeb.Site.Interlinks` then places the links in an article's text, in
+  any language.
   """
 
   import Ecto.Query, warn: false
@@ -15,15 +16,20 @@ defmodule RNews.News.Links do
   alias RNews.News.{Article, ArticleLink, Engagement}
 
   @per_article 6
-  @min_score 0.06
-  # Less alike than this, a shared word is not worth a link in the text.
-  @strong_score 0.1
+  @min_score 0.02
+  # How alike two articles must be for a word they share to be worth a link in
+  # the text. A name, such as HubSpot, needs less than a word like "framework".
+  @word_score 0.15
+  @name_score 0.05
+  @never_terms ~w(january february march april may june july august september
+                  october november december monday tuesday wednesday thursday
+                  friday saturday sunday ceo cfo coo cto)
   @terms 6
   # Enough to find related articles without reading a large archive each time.
   @compare_with 1500
   # A word is rare when at most this many articles, or this share, use it.
-  @rare_at_least 4
-  @rare_share 0.02
+  @rare_at_least 6
+  @rare_share 0.03
 
   @doc """
   Links `article` and the articles most like it, in both directions, so older
@@ -55,10 +61,12 @@ defmodule RNews.News.Links do
   @doc """
   Which of `others` are most like `article`, best first, as
   `{id, score, terms}`. `terms` are the rare words they share, strongest
-  first, and are empty when the two are only a little alike.
+  first. When the two are only a little alike they are just the names, and
+  when they are hardly alike there are none.
   """
   def related(article, others) do
     articles = [article | others]
+    texts = Map.new(articles, &{&1.id, &1})
     counts = Map.new(articles, &{&1.id, word_counts(&1)})
     used_by = articles |> Enum.flat_map(&used_words/1) |> Enum.frequencies()
     total = length(articles)
@@ -88,11 +96,35 @@ defmodule RNews.News.Links do
     |> Enum.map(fn {id, score, shared} ->
       terms =
         for {word, _weight} <- Enum.sort_by(shared, fn {word, n} -> {-n, word} end),
-            score >= @strong_score and used_by[word] <= rare,
+            used_by[word] <= rare,
             do: word
 
-      {id, Float.round(score, 4), Enum.take(terms, @terms)}
+      {id, Float.round(score, 4),
+       terms |> worth_a_link(score, article, texts[id]) |> Enum.take(@terms)}
     end)
+  end
+
+  defp worth_a_link(terms, score, article, other) do
+    terms = Enum.reject(terms, &(&1 in @never_terms or &1 =~ ~r/^\d+$/))
+
+    cond do
+      score >= @word_score ->
+        terms
+
+      score >= @name_score ->
+        plain = MapSet.union(lowercase_words(article), lowercase_words(other))
+        Enum.reject(terms, &MapSet.member?(plain, &1))
+
+      true ->
+        []
+    end
+  end
+
+  # A word that is ever written in lowercase is not a name.
+  defp lowercase_words(article) do
+    ~r/(?<![\p{L}\p{N}])\p{Ll}[\p{L}\p{N}]*/u
+    |> Regex.scan("#{article.title} #{article.summary} #{article.body}")
+    |> MapSet.new(fn [word] -> String.downcase(word) end)
   end
 
   # The words an article is about, and how often it uses them. The headline

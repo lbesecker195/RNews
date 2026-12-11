@@ -58,6 +58,13 @@ defmodule RNewsWeb.Site.InterlinksTest do
              ["The chief of state.", "+ The chief of Boise State takes over"]
   end
 
+  test "does not link one short word, unless it is initials" do
+    links = [{article("The deal NASA wants"), ["deal", "nasa"]}]
+
+    assert show(["They want a deal."], links) == ["They want a deal.", "+ The deal NASA wants"]
+    assert show(["It asked NASA."], links) == ["It asked [NASA]."]
+  end
+
   test "an article that is only a little like this one gets a line of its own" do
     links = [{article("Critical infrastructure law passes"), []}]
 

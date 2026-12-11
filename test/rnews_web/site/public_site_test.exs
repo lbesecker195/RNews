@@ -61,7 +61,7 @@ defmodule RNewsWeb.PublicSiteTest do
   test "the Spanish edition translates the menu and chrome, and falls back for untranslated articles",
        %{site: site, article: article} do
     html = site_conn(site) |> get("/es") |> html_response(200)
-    assert html =~ ~s(lang="es" data-theme="light")
+    assert html =~ ~s(lang="es" dir="ltr" data-theme="light")
     assert html =~ "Vehículos eléctricos"
     assert html =~ "Inicio"
     assert html =~ ~s(href="/es/article/#{article.slug}")
@@ -104,7 +104,8 @@ defmodule RNewsWeb.PublicSiteTest do
   test "sitemap lists every language version", %{site: site, article: article} do
     xml = site_conn(site) |> get("/sitemap.xml") |> response(200)
     assert xml =~ "<loc>http://acme.localhost:4031/ja/article/#{article.slug}</loc>"
-    assert xml =~ ~s(hreflang="es")
+    assert xml =~ "<loc>http://acme.localhost:4031/es/article/#{article.slug}</loc>"
+    assert xml =~ "<loc>http://acme.localhost:4031/article/#{article.slug}</loc>"
   end
 
   test "an Italian edition has Italian interface text and translations", %{
@@ -132,6 +133,47 @@ defmodule RNewsWeb.PublicSiteTest do
     assert powered_by_text(html) =~ "Realizzato con:"
   end
 
+  test "Arabic and Persian editions read right to left", %{site: site, article: article} do
+    site
+    |> Ecto.Changeset.change(translation_locales: ["ar", "fa", "es"])
+    |> RNews.Repo.update!()
+
+    {:ok, _} =
+      RNews.News.put_translation(article, "ar", %{title: "عنوان", summary: "ملخص", body: "نص"})
+
+    dir = fn path, selector ->
+      site_conn(site)
+      |> get(path)
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query(selector)
+      |> LazyHTML.attribute("dir")
+    end
+
+    assert dir.("/ar", "html") == ["rtl"]
+    assert dir.("/fa", "html") == ["rtl"]
+    assert dir.("/es", "html") == ["ltr"]
+    assert dir.("/", "html") == ["ltr"]
+
+    # An article still waiting for its translation is English inside the page.
+    assert dir.("/ar/article/#{article.slug}", "main > article") == ["rtl"]
+    assert dir.("/fa/article/#{article.slug}", "main > article") == ["ltr"]
+  end
+
+  test "every language has its own interface text", %{site: site} do
+    site
+    |> Ecto.Changeset.change(translation_locales: RNews.Locales.translations())
+    |> RNews.Repo.update!()
+
+    for locale <- RNews.Locales.translations() do
+      html = site_conn(site) |> get("/#{locale}") |> html_response(200)
+      document = LazyHTML.from_document(html)
+
+      refute powered_by_text(html) =~ "Powered by:", locale
+      assert Enum.count(LazyHTML.query(document, "#language-menu a")) == 18
+    end
+  end
+
   test "a verified custom domain becomes the canonical URL", %{site: site} do
     site
     |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
@@ -142,6 +184,22 @@ defmodule RNewsWeb.PublicSiteTest do
   end
 
   describe "Google AdSense" do
+    test "stays off pages in a language AdSense does not support", %{site: site} do
+      site
+      |> Ecto.Changeset.change(
+        adsense_client: "ca-pub-3179395830180221",
+        translation_locales: ["ar", "fa"]
+      )
+      |> RNews.Repo.update!()
+
+      scripts = fn path ->
+        site_conn(site) |> get(path) |> html_response(200) |> adsense_scripts() |> Enum.count()
+      end
+
+      assert scripts.("/ar") == 1
+      assert scripts.("/fa") == 0
+    end
+
     test "loads with the site's publisher ID on every indexable page", %{
       site: site,
       article: article

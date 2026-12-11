@@ -2,13 +2,13 @@
   <section class="py-10 text-center sm:py-16">
     <p class="text-sm font-semibold uppercase tracking-widest text-primary">Your own newsroom</p>
     <h1 class="mx-auto mt-4 max-w-3xl font-serif text-4xl font-black leading-tight sm:text-6xl">
-      A news site that writes itself, in eight languages.
+      A news site that writes itself, in eighteen languages.
     </h1>
     <p class="mx-auto mt-6 max-w-2xl text-lg text-base-content/70">
       Pick your topics. RNews scans the top Google News stories for each one, picks the
       on-topic story the fewest outlets are covering, reads the original reporting, and writes
-      a brand-new 500-word article from its facts. Then it translates it into Spanish, French,
-      German, Italian, Russian, Japanese and Chinese, and publishes it on your domain.
+      a brand-new 500-word article from its facts. Then it translates it into 17 more languages,
+      from Spanish and Arabic to Japanese and Korean, and publishes it on your domain.
     </p>
     <div class="mt-8 flex justify-center gap-3">
       <.link :if={!@current_scope} navigate={~p"/users/register"} class="btn btn-primary btn-lg">
@@ -29,7 +29,7 @@
          "Of the top 10 stories on your topic, RNews takes the one the fewest newsrooms are running, and checks the article really is on-topic."},
         {"hero-pencil-square", "Original articles",
          "Facts are pulled from the source article, and a separate writer turns them into new prose that credits the source."},
-        {"hero-language", "Eight languages",
+        {"hero-language", "Eighteen languages",
          "Every article and menu is translated automatically, with hreflang tags so search engines find each edition."},
         {"hero-globe-alt", "Your domain",
          "Point a CNAME like news.example.com at RNews. Your site gets your name, colors, logo and menu."},
@@ -51,7 +51,7 @@
     <h2 class="font-serif text-3xl font-black tracking-tight">One plan</h2>
     <p class="mt-2 text-4xl font-black text-primary">{RNews.Billing.price_label()}</p>
     <p class="mx-auto mt-3 max-w-xl text-base-content/70">
-      Up to {RNews.Billing.articles_per_day()} new articles a day across your sections, each in eight languages, on your own domain. Cancel any time.
+      Up to {RNews.Billing.articles_per_day()} new articles a day across your sections, each in eighteen languages, on your own domain. Cancel any time.
     </p>
     <.link
       :if={!@current_scope}

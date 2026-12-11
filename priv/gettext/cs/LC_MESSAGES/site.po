@@ -1,0 +1,114 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: cs\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:74
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "Všechny zprávy"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "Zpět na titulní stránku"
+
+#: lib/rnews_web/site/page_html/article.html.heex:48
+#, elixir-autogen, elixir-format
+msgid "Based on reporting by"
+msgstr "Na základě zpravodajství:"
+
+#: lib/rnews_web/site/page_html/home.html.heex:40
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "Pokračovat ve čtení"
+
+#: lib/rnews_web/components/site_layouts.ex:101
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting and links to its source."
+msgstr "Každý článek vychází z publikovaných zpráv a odkazuje na svůj zdroj."
+
+#: lib/rnews_web/components/site_layouts.ex:75
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "Domů"
+
+#: lib/rnews_web/components/site_layouts.ex:30
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Jazyk"
+
+#: lib/rnews_web/site/page_html/home.html.heex:46
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "Nejnovější"
+
+#: lib/rnews_web/site/page_html/article.html.heex:66
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "Více z rubriky %{category}"
+
+#: lib/rnews_web/site/page_html/home.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "Další zprávy"
+
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "Nové zprávy se zde objeví, jakmile budou napsány."
+
+#: lib/rnews_web/site/page_html/category.html.heex:39
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "Novější"
+
+#: lib/rnews_web/site/page_html/home.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "Zatím žádné články"
+
+#: lib/rnews_web/site/page_html/category.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "Starší"
+
+#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "Stránka nenalezena"
+
+#: lib/rnews_web/components/site_layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "Rubriky"
+
+#: lib/rnews_web/site/page_controller.ex:63
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "Nejnovější zprávy z rubriky %{category} na webu %{site}."
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "Hledaný článek byl přesunut nebo už neexistuje."
+
+#: lib/rnews_web/site/page_html/article.html.heex:22
+#, elixir-autogen, elixir-format
+msgid "This translation is not ready yet, so the original English article is shown."
+msgstr "Tento překlad ještě není hotový, proto se zobrazuje původní článek v angličtině."
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "Běží na:"

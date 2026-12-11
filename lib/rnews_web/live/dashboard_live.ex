@@ -11,7 +11,9 @@ defmodule RNewsWeb.DashboardLive do
       <RNewsWeb.BillingComponents.billing_notice user={@current_scope.user} />
       <.header>
         Your news sites
-        <:subtitle>Each site has its own categories, domain and eight language editions.</:subtitle>
+        <:subtitle>
+          Each site has its own categories, domain and eighteen language editions.
+        </:subtitle>
         <:actions>
           <.button variant="primary" navigate={~p"/sites/new"}>
             <.icon name="hero-plus" /> New site

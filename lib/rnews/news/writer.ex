@@ -339,19 +339,23 @@ defmodule RNews.News.Writer do
     system = """
     You write search phrases for a news site. One is shown in small type above \
     the headline of every article in a section, and links to that section. Each \
-    is a long-tail keyword: what people type into a search engine to find this \
-    kind of news, such as "Best Science News of {year}" or "Latest Space \
-    Discoveries This Week".
+    is a long-tail keyword: what people type into a search engine to find news \
+    about the section's whole topic. For a section about science: "Best Science \
+    News of {year}", "Latest Science News Stories", "Top Science News Headlines", \
+    "Science News and Discoveries", "Important Science News {year}".
 
     Write five different phrases in every language. Each phrase:
 
     - is three to five words long, or about as short in a language written \
     without spaces
-    - names the section's topic, and would fit above any article in the section
+    - is about the section's whole topic, and says it by name. A phrase goes \
+    above any article in the section, so one about a part of the topic, such as \
+    "Climate Change Research" for science, would be wrong above most of them
+    - fits old articles too, so nothing like "today" or "this week"
     - is natural and correct in its language, with that language's usual \
     capitals for a title: what people there search for, not a word for word \
     translation
-    - has no punctuation at the end, and no names of publishers
+    - has no punctuation at the end, and no names of publishers or companies
 
     In every language, put the current year in exactly two of the five phrases. \
     Always write it as {year}, never as a number.

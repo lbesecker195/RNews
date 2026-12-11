@@ -11,7 +11,7 @@ defmodule RNews.Sites do
 
   alias RNews.Repo
   alias RNews.Accounts.Scope
-  alias RNews.Sites.{Category, HostCache, Site}
+  alias RNews.Sites.{Category, HeadlineKeyword, HostCache, Site}
 
   ## Configuration
 
@@ -304,11 +304,61 @@ defmodule RNews.Sites do
     {:ok, category}
   end
 
-  @doc "Stores the search phrases shown above a category's headlines."
-  def put_headline_keywords(%Category{} = category, keywords) when is_map(keywords) do
-    category
-    |> Ecto.Changeset.change(headline_keywords: keywords)
-    |> Repo.update()
+  @doc """
+  Replaces a category's search phrases in `locale`, which are shown above its
+  headlines. Keep them in the same order in every language.
+  """
+  def put_headline_keywords(%Category{id: id}, locale, phrases) when is_list(phrases) do
+    rows =
+      phrases
+      |> Enum.with_index()
+      |> Enum.map(fn {phrase, position} ->
+        %{category_id: id, locale: locale, position: position, phrase: phrase}
+      end)
+
+    Repo.transaction(fn ->
+      Repo.delete_all(headline_keywords_query(id, locale))
+
+      rows
+      |> Enum.chunk_every(1_000)
+      |> Enum.each(&Repo.insert_all(HeadlineKeyword, &1))
+
+      length(rows)
+    end)
+  end
+
+  @doc "A category's search phrases in `locale`, in order."
+  def list_headline_keywords(%Category{id: id}, locale) do
+    headline_keywords_query(id, locale)
+    |> order_by([k], k.position)
+    |> select([k], k.phrase)
+    |> Repo.all()
+  end
+
+  @doc """
+  The search phrase shown above an article's headline, such as "Best Science
+  News of 2026". Articles take turns with the category's phrases, so the same
+  article has the same phrase, translated, in every language once they are
+  all translated. `{year}` in one is the current year. Falls back to the
+  category's name.
+  """
+  def headline_keyword(%Category{id: id} = category, locale, article_id) do
+    count = headline_keywords_query(id, locale) |> select([k], count()) |> Repo.one()
+
+    phrase =
+      count > 0 &&
+        headline_keywords_query(id, locale)
+        |> where([k], k.position == ^rem(article_id, count))
+        |> select([k], k.phrase)
+        |> Repo.one()
+
+    if phrase,
+      do: String.replace(phrase, "{year}", Integer.to_string(Date.utc_today().year)),
+      else: Category.localized_name(category, locale)
+  end
+
+  defp headline_keywords_query(category_id, locale) do
+    from k in HeadlineKeyword, where: k.category_id == ^category_id and k.locale == ^locale
   end
 
   @doc "Records the outcome of a generation run."

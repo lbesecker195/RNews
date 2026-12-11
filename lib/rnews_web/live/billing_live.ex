@@ -172,7 +172,7 @@ defmodule RNewsWeb.BillingLive do
   defp features(limit) do
     [
       "Up to #{limit} new articles a day across your sections",
-      "Every article in English plus six translations",
+      "Every article in English plus 20 translations",
       "Your own domain, with HTTPS",
       "A JSON API for your latest articles"
     ]

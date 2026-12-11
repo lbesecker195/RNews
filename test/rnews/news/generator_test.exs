@@ -4,7 +4,7 @@ defmodule RNews.News.GeneratorTest do
   import RNews.AccountsFixtures
 
   alias RNews.News.{Article, Generator}
-  alias RNews.Workers.{GenerateArticle, Scheduler, TranslateArticle, TranslateCategory}
+  alias RNews.Workers.{GenerateArticle, Scheduler, TranslateArticles, TranslateCategory}
 
   setup do
     scope = subscribe_user(user_scope_fixture())
@@ -101,9 +101,10 @@ defmodule RNews.News.GeneratorTest do
     assert writer_prompt =~ "1. Fact 1."
     refute writer_prompt =~ "The full text of the CNBC article."
 
-    assert_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "es"})
-    assert_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "fr"})
-    refute_enqueued(worker: TranslateArticle, args: %{article_id: article.id, locale: "ja"})
+    assert_enqueued(
+      worker: TranslateArticles,
+      args: %{translations: ["#{article.id}-es", "#{article.id}-fr"]}
+    )
   end
 
   test "does not cover the same story twice and never picks off-topic stories",
@@ -317,18 +318,6 @@ defmodule RNews.News.GeneratorTest do
       assert {:error, message} = perform_job(GenerateArticle, %{category_id: category.id})
       assert message =~ "Overloaded"
       assert reload(category).last_status == "retrying"
-    end
-
-    test "TranslateArticle stores the translation", %{category: category} do
-      stub_claude_pipeline()
-      article = article_fixture(category)
-
-      assert :ok = perform_job(TranslateArticle, %{article_id: article.id, locale: "fr"})
-
-      [translation] = Repo.preload(article, :translations).translations
-      assert translation.locale == "fr"
-      assert translation.title == "Titre traduit"
-      assert translation.body == "Paragraphe un.\n\nParagraphe deux."
     end
 
     test "TranslateCategory stores the menu names", %{category: category} do

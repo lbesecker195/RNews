@@ -3,9 +3,9 @@ defmodule RNews.News.GoogleNews do
   Searches the public Google News RSS feed.
 
   A category's keywords become one OR query restricted to the category's
-  lookback window (`when:12h`, `when:2d`, ...). Each feed item carries the
-  headline, publisher, publisher site and publication time; the window is
-  re-applied on `published_at` because Google's `when:` is approximate.
+  lookback window (`when:12h`, `when:2d`, ...) or to one past day. Each feed
+  item carries the headline, publisher, publisher site and publication time;
+  the window is re-applied on `published_at` because Google's is approximate.
 
   Tests swap the HTTP layer with `config :rnews, :google_news_req_options,
   plug: {Req.Test, RNews.News.GoogleNews}`.
@@ -40,8 +40,24 @@ defmodule RNews.News.GoogleNews do
 
   @doc "Fetches the feed for a category and returns items inside its window."
   def fetch(%Category{} = category, now \\ DateTime.utc_now(:second)) do
-    url = search_url(category.keywords, category.lookback_hours)
+    cutoff = DateTime.add(now, -category.lookback_hours, :hour)
 
+    with {:ok, items} <- search(search_url(category.keywords, category.lookback_hours)) do
+      {:ok,
+       Enum.filter(items, fn item ->
+         is_nil(item.published_at) or DateTime.compare(item.published_at, cutoff) != :lt
+       end)}
+    end
+  end
+
+  @doc "Fetches the feed for a category and returns the items published on `day` (UTC)."
+  def fetch_day(%Category{} = category, %Date{} = day) do
+    with {:ok, items} <- search(search_url(category.keywords, day)) do
+      {:ok, Enum.filter(items, &(&1.published_at && DateTime.to_date(&1.published_at) == day))}
+    end
+  end
+
+  defp search(url) do
     request =
       [
         url: url,
@@ -58,14 +74,7 @@ defmodule RNews.News.GoogleNews do
 
     case Req.get(request) do
       {:ok, %Req.Response{status: 200, body: body}} ->
-        with {:ok, items} <- parse(body) do
-          cutoff = DateTime.add(now, -category.lookback_hours, :hour)
-
-          {:ok,
-           Enum.filter(items, fn item ->
-             is_nil(item.published_at) or DateTime.compare(item.published_at, cutoff) != :lt
-           end)}
-        end
+        parse(body)
 
       {:ok, %Req.Response{status: status}} ->
         {:error, "Google News answered HTTP #{status}"}
@@ -76,13 +85,13 @@ defmodule RNews.News.GoogleNews do
   end
 
   @doc """
-  Builds the RSS search URL.
+  Builds the RSS search URL, for the last `lookback_hours` or for one day.
 
       iex> RNews.News.GoogleNews.search_url(["electric vehicles", "EV"], 24)
       "https://news.google.com/rss/search?q=%28%22electric+vehicles%22+OR+EV%29+when%3A1d&hl=en-US&gl=US&ceid=US%3Aen"
 
   """
-  def search_url(keywords, lookback_hours) do
+  def search_url(keywords, window) do
     terms =
       Enum.map(keywords, fn keyword ->
         keyword = String.replace(keyword, "\"", "")
@@ -98,13 +107,14 @@ defmodule RNews.News.GoogleNews do
     edition =
       Application.get_env(:rnews, :google_news_edition, hl: "en-US", gl: "US", ceid: "US:en")
 
-    params = [q: "#{query} when:#{window(lookback_hours)}"] ++ edition
+    params = [q: "#{query} #{window(window)}"] ++ edition
 
     "https://news.google.com/rss/search?" <> URI.encode_query(params)
   end
 
-  defp window(hours) when rem(hours, 24) == 0, do: "#{div(hours, 24)}d"
-  defp window(hours), do: "#{hours}h"
+  defp window(%Date{} = day), do: "after:#{day} before:#{Date.add(day, 1)}"
+  defp window(hours) when rem(hours, 24) == 0, do: "when:#{div(hours, 24)}d"
+  defp window(hours), do: "when:#{hours}h"
 
   @doc "Parses an RSS document into items, in feed (relevance) order."
   def parse(xml) when is_binary(xml) do

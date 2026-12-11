@@ -82,6 +82,14 @@ translates them into 20 languages, and publishes them on your own domain.
 
 The facts behind each article are stored and shown in the dashboard.
 
+### Past news
+
+`RNews.Workers.BackfillArticles.enqueue(category, 300)` fills a category with
+articles about past news: one per day, going back from yesterday until there
+are 300. Each one carries the date of the story it is based on. It writes two
+articles at a time across all categories, and picks up where it left off after
+a restart.
+
 Some publishers block headless browsers (Reuters, for example) or don't
 redirect in time. The crawler does not try to get around blocks: it moves on
 to the next outlet or story. In a test on the top 10 results for `CEO`, 7 of

@@ -4,7 +4,8 @@ defmodule RNews.FakeArticleReader do
   process with `put/1`:
 
     * a map from URL to a page (a map with any of `:title`, `:text`,
-      `:site_name`) or to an error string, or
+      `:site_name`), to an error string when it cannot be read, or to
+      `{:error, reason}` when the reader itself fails, or
     * a function that takes a URL and returns either.
 
   Processes started from the test (`$callers`) see the same pages.
@@ -26,6 +27,9 @@ defmodule RNews.FakeArticleReader do
 
         reason when is_binary(reason) ->
           {:cont, {:reject, "could not read any outlet: " <> reason}}
+
+        {:error, _reason} = error ->
+          {:halt, error}
       end
     end)
   end

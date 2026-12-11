@@ -85,6 +85,12 @@ defmodule RNews.Workers.TranslateArticlesTest do
       stub_batch("ended", [
         {"#{article.id}-fr", %{"type" => "succeeded", "message" => claude_text(@translation)}},
         {"#{article.id}-de", %{"type" => "expired"}},
+        # One paragraph short.
+        {"#{article.id}-it",
+         %{
+           "type" => "succeeded",
+           "message" => claude_text(%{@translation | "paragraphs" => ["Paragrafo uno."]})
+         }},
         {"#{article.id}-es",
          %{
            "type" => "succeeded",
@@ -103,7 +109,7 @@ defmodule RNews.Workers.TranslateArticlesTest do
       assert [%{args: %{"translations" => names, "round" => 2}}] =
                all_enqueued(worker: TranslateArticles)
 
-      assert Enum.sort(names) == ["#{article.id}-de", "#{article.id}-es"]
+      assert Enum.sort(names) == ["#{article.id}-de", "#{article.id}-es", "#{article.id}-it"]
     end
 
     test "finishes when every translation is saved", %{article: article} do

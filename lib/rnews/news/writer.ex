@@ -9,7 +9,7 @@ defmodule RNews.News.Writer do
     2. `write_article/3` - a separate call writes a new ~500-word article from
        the fact list alone. The writer never sees the source text, so the
        result is new prose rather than a rewrite.
-    3. `translation_request/2` and `read_translation/1` - render the article in
+    3. `translation_request/2` and `read_translation/2` - render the article in
        another language. `RNews.Workers.TranslateArticles` sends these requests
        in batches, which cost half as much.
   """
@@ -257,7 +257,7 @@ defmodule RNews.News.Writer do
 
   @doc """
   The Claude request that translates an article (anything with `title`,
-  `summary` and `body`) into `locale`. `read_translation/1` reads its answer.
+  `summary` and `body`) into `locale`. `read_translation/2` reads its answer.
   """
   def translation_request(article, locale) do
     language = Locales.english_name(locale)
@@ -280,12 +280,22 @@ defmodule RNews.News.Writer do
     LLM.json_request(system, source, @article_schema, effort: "high")
   end
 
-  @doc "Reads Claude's translation. Returns `{:ok, %{title:, summary:, body:}}`."
-  def read_translation(%{"title" => title, "summary" => summary, "paragraphs" => paragraphs}) do
-    to_article(title, summary, paragraphs)
+  @doc """
+  Reads Claude's translation of `article`. Returns
+  `{:ok, %{title:, summary:, body:}}`, or an error when it is cut short.
+  """
+  def read_translation(%{"title" => t, "summary" => s, "paragraphs" => paragraphs}, article) do
+    with {:ok, translated} <- to_article(t, s, paragraphs) do
+      if paragraph_count(translated) < paragraph_count(article),
+        do: read_translation(nil, article),
+        else: {:ok, translated}
+    end
   end
 
-  def read_translation(_answer), do: {:error, "Claude returned an incomplete translation"}
+  def read_translation(_answer, _article),
+    do: {:error, "Claude returned an incomplete translation"}
+
+  defp paragraph_count(article), do: article |> RNews.News.Article.paragraphs() |> length()
 
   @doc "Translates a section name into every translation locale."
   def translate_category_name(name, keywords) do

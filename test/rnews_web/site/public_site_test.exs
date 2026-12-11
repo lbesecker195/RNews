@@ -136,11 +136,23 @@ defmodule RNewsWeb.PublicSiteTest do
     })
   end
 
-  test "sitemap lists every language version", %{site: site, article: article} do
+  test "there is a sitemap for every language", %{site: site, article: article} do
     xml = site_conn(site) |> get("/sitemap.xml") |> response(200)
-    assert xml =~ "<loc>http://acme.localhost:4031/ja/article/#{article.slug}</loc>"
-    assert xml =~ "<loc>http://acme.localhost:4031/es/article/#{article.slug}</loc>"
+
+    for locale <- ~w(en es ja),
+        do: assert(xml =~ "<loc>http://acme.localhost:4031/sitemaps/#{locale}.xml</loc>")
+
+    xml = site_conn(site) |> get("/sitemaps/en.xml") |> response(200)
     assert xml =~ "<loc>http://acme.localhost:4031/article/#{article.slug}</loc>"
+    assert xml =~ "<loc>http://acme.localhost:4031/category/electric-vehicles</loc>"
+    refute xml =~ "/es/"
+
+    xml = site_conn(site) |> get("/sitemaps/ja.xml") |> response(200)
+    assert xml =~ "<loc>http://acme.localhost:4031/ja</loc>"
+    assert xml =~ "<loc>http://acme.localhost:4031/ja/article/#{article.slug}</loc>"
+
+    # The site is not published in French.
+    assert site_conn(site) |> get("/sitemaps/fr.xml") |> response(404)
   end
 
   test "an Italian edition has Italian interface text and translations", %{

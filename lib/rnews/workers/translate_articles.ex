@@ -91,7 +91,7 @@ defmodule RNews.Workers.TranslateArticles do
 
   defp save(article, locale, result) do
     with {:ok, answer} <- result,
-         {:ok, translated} <- Writer.read_translation(answer) do
+         {:ok, translated} <- Writer.read_translation(answer, article) do
       News.put_translation(article, locale, translated)
     end
   end

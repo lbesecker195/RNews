@@ -13,6 +13,9 @@ defmodule RNews.News.GoogleNewsTest do
 
     assert GoogleNews.search_url(["AI", "machine learning"], 168) =~
              "q=%28AI+OR+%22machine+learning%22%29+when%3A7d"
+
+    assert GoogleNews.search_url(["AI"], ~D[2026-02-28]) =~
+             "q=AI+after%3A2026-02-28+before%3A2026-03-01&"
   end
 
   test "fetch/2 parses items and drops ones outside the window" do
@@ -42,6 +45,28 @@ defmodule RNews.News.GoogleNewsTest do
     assert item.id == "a"
     assert item.published_at == ~U[2026-12-09 10:00:00Z]
     assert GoogleNews.Item.domain(item) == "electrek.co"
+  end
+
+  test "fetch_day/2 keeps only the items of that day" do
+    stub_google_news(
+      for {id, time} <- [
+            {"before", ~U[2026-02-09 23:59:59Z]},
+            {"morning", ~U[2026-02-10 00:00:00Z]},
+            {"evening", ~U[2026-02-10 23:59:59Z]},
+            {"after", ~U[2026-02-11 00:00:00Z]}
+          ] do
+        %{
+          id: id,
+          title: "Story #{id}",
+          publisher: "Electrek",
+          publisher_url: "https://electrek.co",
+          published_at: time
+        }
+      end
+    )
+
+    assert {:ok, items} = GoogleNews.fetch_day(%Category{keywords: ["EV"]}, ~D[2026-02-10])
+    assert Enum.map(items, & &1.id) == ["morning", "evening"]
   end
 
   test "fetch/2 reports HTTP errors" do

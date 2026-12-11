@@ -203,7 +203,8 @@ defmodule RNews.News.ArchiveImport do
     [first | rest] = lines = String.split(text, "\n")
 
     cond do
-      heading = Regex.run(~r/^#+\s+(.*)$/, first) ->
+      # Some headings end with an anchor: "## How it works {#how-it-works}".
+      heading = Regex.run(~r/^#+\s+(.*?)(?:\s*\{#[^}]*\})?\s*$/u, first) ->
         ["## " <> plain(List.last(heading)) | block_or_none(rest)]
 
       Regex.match?(~r/^>\s?/, text) ->

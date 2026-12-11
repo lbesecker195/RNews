@@ -7,7 +7,7 @@ defmodule RNews.Locales do
   """
 
   @source "en"
-  @translations ~w(es fr de it ru ja zh)
+  @translations ~w(es fr de it pt cs hu tr ru uk ar fa id vi ja ko zh)
 
   @native_names %{
     "en" => "English",
@@ -15,23 +15,50 @@ defmodule RNews.Locales do
     "fr" => "Français",
     "de" => "Deutsch",
     "it" => "Italiano",
+    "pt" => "Português",
+    "cs" => "Čeština",
+    "hu" => "Magyar",
+    "tr" => "Türkçe",
     "ru" => "Русский",
+    "uk" => "Українська",
+    "ar" => "العربية",
+    "fa" => "فارسی",
+    "id" => "Bahasa Indonesia",
+    "vi" => "Tiếng Việt",
     "ja" => "日本語",
+    "ko" => "한국어",
     "zh" => "中文"
   }
 
+  # Also the names Claude is given, so they say which variety to write.
   @english_names %{
     "en" => "English",
     "es" => "Spanish",
     "fr" => "French",
     "de" => "German",
     "it" => "Italian",
+    "pt" => "Brazilian Portuguese",
+    "cs" => "Czech",
+    "hu" => "Hungarian",
+    "tr" => "Turkish",
     "ru" => "Russian",
+    "uk" => "Ukrainian",
+    "ar" => "Arabic",
+    "fa" => "Persian",
+    "id" => "Indonesian",
+    "vi" => "Vietnamese",
     "ja" => "Japanese",
+    "ko" => "Korean",
     "zh" => "Simplified Chinese"
   }
 
   @html_lang %{"zh" => "zh-Hans"}
+
+  @right_to_left ~w(ar fa)
+
+  # Google does not permit ad code on pages in a language AdSense does not
+  # support: https://support.google.com/adsense/answer/9727
+  @without_adsense ~w(fa)
 
   @doc "The locale articles are written in."
   def source, do: @source
@@ -49,4 +76,11 @@ defmodule RNews.Locales do
 
   @doc "The value for an `<html lang>` or `hreflang` attribute."
   def html_lang(locale), do: Map.get(@html_lang, locale, locale)
+
+  @doc "The value for a `dir` attribute: the direction the language is written in."
+  def dir(locale) when locale in @right_to_left, do: "rtl"
+  def dir(_locale), do: "ltr"
+
+  @doc "Whether pages in the language may load Google AdSense."
+  def adsense?(locale), do: locale not in @without_adsense
 end

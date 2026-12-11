@@ -15,7 +15,12 @@
   </p>
 
   <ol class="divide-y divide-zinc-200">
-    <li :for={article <- @articles} class="py-6" lang={RNews.Locales.html_lang(article.locale)}>
+    <li
+      :for={article <- @articles}
+      class="py-6"
+      lang={RNews.Locales.html_lang(article.locale)}
+      dir={RNews.Locales.dir(article.locale)}
+    >
       <h2 class="font-serif text-2xl font-bold leading-snug">
         <a href={Paths.article_path(@locale, article.slug)} class="hover:underline decoration-2">
           {article.title}
@@ -36,7 +41,7 @@
       href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page - 1}"}
       class="text-(--site-accent) hover:underline"
     >
-      ← {dgettext("site", "Newer")}
+      <.arrow to="start" /> {dgettext("site", "Newer")}
     </a>
     <span :if={@page == 1}></span>
     <a
@@ -44,7 +49,7 @@
       href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page + 1}"}
       class="text-(--site-accent) hover:underline"
     >
-      {dgettext("site", "Older")} →
+      {dgettext("site", "Older")} <.arrow />
     </a>
   </nav>
 </RNewsWeb.SiteLayouts.site>

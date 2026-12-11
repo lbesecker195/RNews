@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang={RNews.Locales.html_lang(@locale)} data-theme="light">
+<html
+  lang={RNews.Locales.html_lang(@locale)}
+  dir={RNews.Locales.dir(@locale)}
+  data-theme="light"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,7 +28,7 @@
     <meta name="twitter:card" content="summary" />
     <link rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script
-      :if={@current_site.adsense_client && !assigns[:noindex]}
+      :if={@current_site.adsense_client && !assigns[:noindex] && RNews.Locales.adsense?(@locale)}
       async
       src={"https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=#{@current_site.adsense_client}"}
       crossorigin="anonymous"

@@ -222,7 +222,7 @@ defmodule RNewsWeb.SiteLive.Show do
                 </ol>
               </details>
             </div>
-            <div class="flex shrink-0 items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1 sm:max-w-64 sm:shrink-0 sm:justify-end">
               <span
                 :for={locale <- @site.translation_locales}
                 title={Locales.english_name(locale)}

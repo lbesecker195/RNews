@@ -33,10 +33,21 @@ defmodule RNewsWeb.SiteComponents do
     ~H"""
     <a
       href={Paths.category_path(@locale, @category.slug)}
-      class="text-xs font-semibold uppercase tracking-wider text-(--site-accent) hover:underline"
+      class="text-xs font-semibold uppercase tracking-wider text-(--site-accent) hover:underline rtl:tracking-normal"
     >
       {Category.localized_name(@category, @locale)}
     </a>
+    """
+  end
+
+  @doc "An arrow along the reading direction, so it points left in Arabic and Persian."
+  attr :to, :string, default: "end", values: ~w(start end)
+
+  def arrow(assigns) do
+    ~H"""
+    <span aria-hidden="true" class="inline-block rtl:-scale-x-100">
+      {if @to == "end", do: "→", else: "←"}
+    </span>
     """
   end
 
@@ -48,7 +59,11 @@ defmodule RNewsWeb.SiteComponents do
 
   def article_card(assigns) do
     ~H"""
-    <article class="group flex flex-col gap-2" lang={RNews.Locales.html_lang(@article.locale)}>
+    <article
+      class="group flex flex-col gap-2"
+      lang={RNews.Locales.html_lang(@article.locale)}
+      dir={RNews.Locales.dir(@article.locale)}
+    >
       <.kicker :if={@show_kicker} category={@article.category} locale={@locale} />
       <h3 class={[
         "font-serif font-bold leading-snug text-zinc-900",

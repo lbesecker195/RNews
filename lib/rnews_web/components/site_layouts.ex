@@ -30,29 +30,39 @@ defmodule RNewsWeb.SiteLayouts do
       <div class="border-b border-zinc-200 bg-zinc-50">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 text-xs text-zinc-600">
           <time data-local="today" data-lang={Locales.html_lang(@locale)}></time>
-          <nav
-            aria-label={dgettext("site", "Language")}
-            class="flex flex-wrap justify-end gap-x-3 gap-y-1"
-          >
-            <a
-              :for={
-                {code, path} <-
-                  Enum.sort_by(@locale_paths, fn {code, _} ->
-                    Enum.find_index(Locales.all(), &(&1 == code))
-                  end)
-              }
-              href={path}
-              hreflang={Locales.html_lang(code)}
-              lang={Locales.html_lang(code)}
-              class={[
-                "hover:text-zinc-900",
-                code == @locale &&
-                  "font-semibold text-zinc-900 underline decoration-(--site-accent) decoration-2 underline-offset-4"
-              ]}
-              aria-current={code == @locale && "true"}
-            >
-              {Locales.native_name(code)}
-            </a>
+          <nav aria-label={dgettext("site", "Language")}>
+            <details id="language-menu" class="group relative">
+              <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded px-2 py-1 font-semibold text-zinc-900 transition-colors hover:bg-zinc-200 [&::-webkit-details-marker]:hidden">
+                <.icon name="hero-language" class="size-4" />
+                {Locales.native_name(@locale)}
+                <.icon
+                  name="hero-chevron-down"
+                  class="size-3 transition-transform group-open:rotate-180"
+                />
+              </summary>
+              <ul class="absolute end-0 z-20 mt-1 grid max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] grid-cols-2 gap-0.5 overflow-y-auto rounded-md border border-zinc-200 bg-white p-2 text-sm shadow-lg">
+                <li :for={
+                  {code, path} <-
+                    Enum.sort_by(@locale_paths, fn {code, _} ->
+                      Enum.find_index(Locales.all(), &(&1 == code))
+                    end)
+                }>
+                  <a
+                    href={path}
+                    hreflang={Locales.html_lang(code)}
+                    lang={Locales.html_lang(code)}
+                    class={[
+                      "block rounded px-3 py-2 transition-colors hover:bg-zinc-100 hover:text-zinc-900",
+                      code == @locale &&
+                        "bg-zinc-100 font-semibold text-zinc-900 underline decoration-(--site-accent) decoration-2 underline-offset-4"
+                    ]}
+                    aria-current={code == @locale && "true"}
+                  >
+                    {Locales.native_name(code)}
+                  </a>
+                </li>
+              </ul>
+            </details>
           </nav>
         </div>
       </div>

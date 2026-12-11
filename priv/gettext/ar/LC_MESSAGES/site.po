@@ -1,0 +1,114 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:74
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "جميع الأخبار"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "العودة إلى الصفحة الرئيسية"
+
+#: lib/rnews_web/site/page_html/article.html.heex:48
+#, elixir-autogen, elixir-format
+msgid "Based on reporting by"
+msgstr "استنادًا إلى تقرير من"
+
+#: lib/rnews_web/site/page_html/home.html.heex:40
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "متابعة القراءة"
+
+#: lib/rnews_web/components/site_layouts.ex:101
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting and links to its source."
+msgstr "كل مقال مكتوب استنادًا إلى تقارير منشورة ويتضمن رابطًا إلى مصدره."
+
+#: lib/rnews_web/components/site_layouts.ex:75
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "الرئيسية"
+
+#: lib/rnews_web/components/site_layouts.ex:30
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "اللغة"
+
+#: lib/rnews_web/site/page_html/home.html.heex:46
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "أحدث الأخبار"
+
+#: lib/rnews_web/site/page_html/article.html.heex:66
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "المزيد في %{category}"
+
+#: lib/rnews_web/site/page_html/home.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "المزيد من الأخبار"
+
+#: lib/rnews_web/site/page_html/category.html.heex:14
+#: lib/rnews_web/site/page_html/home.html.heex:14
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "تظهر الأخبار الجديدة هنا فور كتابتها."
+
+#: lib/rnews_web/site/page_html/category.html.heex:39
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "الأحدث"
+
+#: lib/rnews_web/site/page_html/home.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "لا توجد مقالات بعد"
+
+#: lib/rnews_web/site/page_html/category.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "الأقدم"
+
+#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "الصفحة غير موجودة"
+
+#: lib/rnews_web/components/site_layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "الأقسام"
+
+#: lib/rnews_web/site/page_controller.ex:63
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "آخر أخبار %{category} من %{site}."
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "الخبر الذي تبحث عنه نُقل أو لم يعد موجودًا."
+
+#: lib/rnews_web/site/page_html/article.html.heex:22
+#, elixir-autogen, elixir-format
+msgid "This translation is not ready yet, so the original English article is shown."
+msgstr "هذه الترجمة ليست جاهزة بعد، لذا يُعرض المقال الأصلي باللغة الإنجليزية."
+
+#: lib/rnews_web/components/site_layouts.ex:111
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "مدعوم من:"

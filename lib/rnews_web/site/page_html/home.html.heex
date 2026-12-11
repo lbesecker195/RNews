@@ -17,8 +17,9 @@
     <% [lead | rest] -> %>
       <div class="grid gap-10 lg:grid-cols-3">
         <article
-          class="lg:col-span-2 lg:border-r lg:border-zinc-200 lg:pr-10"
+          class="lg:col-span-2 lg:border-e lg:border-zinc-200 lg:pe-10"
           lang={RNews.Locales.html_lang(lead.locale)}
+          dir={RNews.Locales.dir(lead.locale)}
         >
           <.kicker category={lead.category} locale={@locale} />
           <h1 class="mt-3 font-serif text-3xl font-black leading-tight sm:text-5xl">
@@ -37,12 +38,12 @@
             href={Paths.article_path(@locale, lead.slug)}
             class="mt-4 inline-block text-sm font-semibold text-(--site-accent) hover:underline"
           >
-            {dgettext("site", "Continue reading")} →
+            {dgettext("site", "Continue reading")} <.arrow />
           </a>
         </article>
 
         <aside :if={rest != []} class="flex flex-col divide-y divide-zinc-200">
-          <h2 class="pb-3 text-xs font-bold uppercase tracking-widest text-zinc-500">
+          <h2 class="pb-3 text-xs font-bold uppercase tracking-widest text-zinc-500 rtl:tracking-normal">
             {dgettext("site", "Latest")}
           </h2>
           <div :for={article <- Enum.take(rest, 4)} class="py-4">
@@ -52,7 +53,7 @@
       </div>
 
       <section :if={length(rest) > 4} class="mt-12 border-t-2 border-zinc-900 pt-6">
-        <h2 class="text-xs font-bold uppercase tracking-widest text-zinc-500">
+        <h2 class="text-xs font-bold uppercase tracking-widest text-zinc-500 rtl:tracking-normal">
           {dgettext("site", "More news")}
         </h2>
         <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -71,7 +72,7 @@
             href={Paths.category_path(@locale, category.slug)}
             class="text-sm font-semibold text-(--site-accent) hover:underline"
           >
-            {dgettext("site", "All stories")} →
+            {dgettext("site", "All stories")} <.arrow />
           </a>
         </div>
         <div class="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

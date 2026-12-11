@@ -1,8 +1,14 @@
 defmodule RNewsWeb.Site.SitemapController do
-  @moduledoc "sitemap.xml for a news site, with every language version of each page."
+  @moduledoc """
+  sitemap.xml for a news site, with every language version of each page.
+
+  The `hreflang` alternates are in each page's head instead of here: listing
+  every language under every URL grows with the square of the languages, and
+  would pass the 50 MB a sitemap may be.
+  """
   use RNewsWeb, :controller
 
-  alias RNews.{Locales, News, Sites}
+  alias RNews.{News, Sites}
   alias RNewsWeb.Site.Paths
 
   def index(conn, _params) do
@@ -23,20 +29,15 @@ defmodule RNewsWeb.Site.SitemapController do
 
     urls =
       for {path_fun, updated_at} <- pages, locale <- locales do
-        alternates =
-          Enum.map_join(locales, "", fn l ->
-            ~s(<xhtml:link rel="alternate" hreflang="#{Locales.html_lang(l)}" href="#{escape(base <> path_fun.(l))}"/>)
-          end)
-
         lastmod =
           if updated_at, do: "<lastmod>#{DateTime.to_iso8601(updated_at)}</lastmod>", else: ""
 
-        "<url><loc>#{escape(base <> path_fun.(locale))}</loc>#{lastmod}#{alternates}</url>"
+        "<url><loc>#{escape(base <> path_fun.(locale))}</loc>#{lastmod}</url>"
       end
 
     xml = """
     <?xml version="1.0" encoding="UTF-8"?>
-    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     #{Enum.join(urls, "\n")}
     </urlset>
     """

@@ -153,20 +153,14 @@ defmodule RNewsWeb.Site.PageController do
     end
   end
 
-  @doc """
-  Sends the reader to the category the address names, or to the front page.
-
-  A proxy that has another place to look for the page, as nginx does for
-  www.rnews1.com, sends `x-keep-404` to be told that it is not here.
-  """
+  @doc "Sends the reader to the category the address names, or to the front page."
   def not_found(conn, _params) do
     %{current_site: site, categories: categories} = conn.assigns
 
-    path =
-      if get_req_header(conn, "x-keep-404") == [],
-        do: MissingPage.path(conn.path_info, categories, Sites.locales(site))
-
-    if path, do: moved(conn, path), else: render_not_found(conn)
+    case MissingPage.path(conn.path_info, categories, Sites.locales(site)) do
+      nil -> render_not_found(conn)
+      path -> moved(conn, path)
+    end
   end
 
   defp render_not_found(conn) do

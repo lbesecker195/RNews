@@ -77,8 +77,50 @@ defmodule RNews.News.ArchiveImportTest do
     refute_enqueued(worker: RNews.Workers.TranslateArticles)
 
     # Safe to run again.
-    assert %{articles: 0, skipped: [_, "robots-learn-to-cook: already on the site"]} =
-             ArchiveImport.import_stories(site, stories)
+    assert ArchiveImport.import_stories(site, stories) ==
+             %{articles: 0, translations: 0, skipped: ["sem-ingles: no English version"]}
+  end
+
+  test "a story already on the site gets the languages the site has added", %{site: site} do
+    stories = [
+      story("en"),
+      story("fr", %{"headline" => "Les robots cuisinent"}),
+      story("bn", %{"headline" => "রোবট রান্না শেখে"})
+    ]
+
+    assert %{articles: 1, translations: 1} = ArchiveImport.import_stories(site, stories)
+    article = News.get_public_article(site, "robots-learn-to-cook", "fr")
+    {:ok, _} = News.put_translation(article, "fr", %{title: "Corrigé", summary: "s", body: "b"})
+
+    site =
+      site |> Ecto.Changeset.change(translation_locales: ["fr", "bn"]) |> RNews.Repo.update!()
+
+    assert ArchiveImport.import_stories(site, stories) ==
+             %{articles: 0, translations: 1, skipped: []}
+
+    assert News.get_public_article(site, article.slug, "bn").title == "রোবট রান্না শেখে"
+    assert News.get_public_article(site, article.slug, "fr").title == "Corrigé"
+  end
+
+  test "another article with the story's slug is left alone", %{site: site} do
+    ArchiveImport.import_stories(site, [story("en")])
+
+    assert %{articles: 0, translations: 0, skipped: ["robots-learn-to-cook: already on" <> _]} =
+             ArchiveImport.import_stories(site, [
+               story("en", %{"issue_date" => "2026-09-20"}),
+               story("fr", %{"issue_date" => "2026-09-20"})
+             ])
+  end
+
+  test "a story's category may have been renamed since", %{site: site} do
+    [category] = RNews.Sites.list_public_categories(site)
+    {:ok, _} = RNews.Sites.update_category(category, %{slug: "machine-minds"})
+
+    assert %{articles: 1} = ArchiveImport.import_stories(site, [story("en")])
+    article = News.get_public_article(site, "robots-learn-to-cook", "en")
+
+    assert Paths.article_path("en", article) ==
+             "/en/machine-minds/robots-learn-to-cook/2026-09-05"
   end
 
   test "a story published on another day in UTC keeps its issue date", %{site: site} do

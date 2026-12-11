@@ -126,16 +126,6 @@ defmodule RNewsWeb.PublicSiteTest do
     end
   end
 
-  test "a proxy that looks elsewhere for a page is told that it is missing", %{
-    site: site,
-    article: article
-  } do
-    conn = site_conn(site) |> put_req_header("x-keep-404", "1")
-
-    assert conn |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
-    assert conn |> get(article_path(article)) |> html_response(200)
-  end
-
   test "a missing page's category is the one named most clearly", %{site: site} do
     [_ai, _us, health] =
       for name <- ["AI", "US", "Health"],
@@ -338,7 +328,8 @@ defmodule RNewsWeb.PublicSiteTest do
           {"/article/charging-gets-cheaper?utm_source=x",
            article_path(article) <> "?utm_source=x"},
           {"/es/article/charging-gets-cheaper-abc2345", article_path(article, "es")},
-          {"/es/wrong/charging-gets-cheaper/2020-01-01", article_path(article, "es")}
+          {"/es/wrong/charging-gets-cheaper/2020-01-01", article_path(article, "es")},
+          {"/es/electric-vehicles/charging-gets-cheaper", article_path(article, "es")}
         ] do
       assert site_conn(site) |> get(from) |> redirected_to(301) == to
     end

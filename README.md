@@ -255,7 +255,8 @@ other apps, as the `rnews` service on `127.0.0.1:4031` behind nginx:
 
 | What | Where |
 |---|---|
-| Dashboard | `https://www.rnews1.com` (`PHX_HOST`); `rnews1.com` and `app.rnews1.com` redirect to it |
+| Dashboard | `https://app.rnews1.com` (`PHX_HOST`) |
+| Our own news site | `https://www.rnews1.com` (the site with slug `www`); `rnews1.com` and `news.rnews1.com` redirect to it |
 | Sites | `https://<slug>.rnews1.com` (`SITES_DOMAIN=rnews1.com`) and their custom domains |
 | Source, releases | `/opt/rnews/src`, `/opt/rnews/releases`, `/opt/rnews/current` |
 | Environment | `/etc/rnews.env` (root:rnews 640) |
@@ -268,10 +269,9 @@ soon as it has a certificate, and customers point their own domain at it with a
 CNAME (`news.example.com` to `<slug>.rnews1.com`), which the app verifies.
 
 The older RNews1 (`rnews1.service`, port 4030, database `rnews1`) still runs and
-still serves `fashionshowon.rnews1.com` and `loganbesecker.rnews1.com`. Its
-previous nginx config is `/etc/nginx/sites-available/rnews1.com.old-app-2026-12-09`;
-copying it back over `sites-available/rnews1.com` and reloading nginx hands
-rnews1.com back to it.
+still serves `fashionshowon.rnews1.com`, `loganbesecker.rnews1.com` and the
+4,342 articles it published on `www.rnews1.com` up to October 2026, at their
+original addresses. Do not stop it while Google still sends readers there.
 
 To deploy, run `deploy/deploy.sh` from this checkout. It syncs the source and
 runs `deploy/build.sh` on the server, which builds a release as `rnews` (memory
@@ -293,7 +293,7 @@ limit on failed validations.
 
 The one-time server setup was: a system user `rnews` (home `/var/lib/rnews`),
 the directories above owned by it, the database and role, and `/etc/rnews.env`
-with `PHX_SERVER=true`, `PHX_HOST=www.rnews1.com`, `SITES_DOMAIN=rnews1.com`,
+with `PHX_SERVER=true`, `PHX_HOST=app.rnews1.com`, `SITES_DOMAIN=rnews1.com`,
 `PORT=4031`, `BIND_IP=127.0.0.1`, `DATABASE_URL`, `SECRET_KEY_BASE`,
 `RELEASE_DISTRIBUTION=none` (no Erlang distribution port), `PUPPETEER_CACHE_DIR`,
 `CHROME_NO_SANDBOX=1` and `ANTHROPIC_API_KEY`, then the mail settings (the same

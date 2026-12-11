@@ -77,10 +77,11 @@ translates them into 20 languages, and publishes them on your own domain.
    fail are sent again. Category names are translated right away, once, when a
    category is created or renamed.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
-   words with this one, without calling Claude. Each article page then links
-   up to three phrases it shares with a related headline, in every language,
-   and adds up to two "Read also" lines, to the newest articles in its category
-   if nothing is related. See `RNewsWeb.Site.Interlinks`.
+   words with this one, without calling Claude. Once an article is a day old,
+   its page links up to three phrases it shares with a related headline, in
+   every language, and adds up to two "Read also" lines, to the newest articles
+   in its category if nothing is related. Newer articles come first, so links
+   lead from older articles to newer ones. See `RNewsWeb.Site.Interlinks`.
 
 Above an article's headline is a search phrase about its category, such as
 "Best Science News of 2026", in the reader's language. Claude writes five per

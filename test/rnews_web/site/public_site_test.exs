@@ -115,6 +115,7 @@ defmodule RNewsWeb.PublicSiteTest do
     category: category,
     article: article
   } do
+    article = days_old(article, 2)
     target = article_fixture(category, %{title: "Tesla opens a plant"})
     weak = article_fixture(category, %{title: "A little like it"})
 
@@ -134,6 +135,34 @@ defmodule RNewsWeb.PublicSiteTest do
 
     html = site_conn(site) |> get(article_path(article)) |> html_response(200)
     assert html =~ "Read also"
+  end
+
+  test "an article links to others once it is a day old", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    target = article_fixture(category, %{title: "Tesla opens a plant"})
+    link(article, target.id, ["tesla"])
+    newer = article_fixture(category, %{title: "Something else entirely"})
+
+    links_in_text = fn article ->
+      site_conn(site)
+      |> get(article_path(article))
+      |> html_response(200)
+      |> LazyHTML.from_document()
+      |> LazyHTML.query("main > article p a")
+      |> LazyHTML.attribute("href")
+    end
+
+    assert links_in_text.(article) == []
+
+    # Below it, the newest in its category, as before.
+    html = site_conn(site) |> get(article_path(article)) |> html_response(200)
+    assert html =~ ~s(href="#{article_path(newer)}")
+
+    article = days_old(article, 1)
+    assert article_path(target) in links_in_text.(article)
   end
 
   test "a translated article links to the English one", %{site: site, article: article} do
@@ -201,11 +230,18 @@ defmodule RNewsWeb.PublicSiteTest do
     category: category,
     article: article
   } do
+    article = days_old(article, 2)
     newer = article_fixture(category, %{title: "Something else entirely"})
 
     html = site_conn(site) |> get(article_path(article)) |> html_response(200)
     assert html =~ "Read also"
     assert html =~ newer.slug
+  end
+
+  defp days_old(article, days) do
+    article
+    |> Ecto.Changeset.change(published_at: DateTime.add(DateTime.utc_now(:second), -days, :day))
+    |> RNews.Repo.update!()
   end
 
   defp link(article, target_id, terms) do

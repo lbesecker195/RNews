@@ -211,15 +211,16 @@ defmodule RNews.News do
   end
 
   @doc """
-  The articles `article` should link to, best first, as `{article, terms}`,
-  in the language `article` is shown in. See `RNews.News.Links`.
+  The articles `article` should link to, as `{article, terms}`, in the
+  language `article` is shown in: the newer ones first, so links lead from
+  older articles to newer ones, then the best. See `RNews.News.Links`.
   """
-  def list_links(%Article{id: id, locale: locale}, limit \\ 5) do
+  def list_links(%Article{id: id, locale: locale, published_at: published_at}, limit \\ 5) do
     from(a in Article,
       join: l in ArticleLink,
       on: l.target_id == a.id,
       where: l.article_id == ^id,
-      order_by: [desc: l.score, desc: a.id],
+      order_by: [desc: a.published_at > ^published_at, desc: l.score, desc: a.id],
       preload: [:category],
       select: {a, l.terms}
     )

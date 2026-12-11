@@ -82,6 +82,27 @@ defmodule RNews.News.LinksTest do
     assert titles(new) == []
   end
 
+  test "links to newer articles first, then the most alike", %{category: category} do
+    [older, article, newer] =
+      for days <- [3, 2, 1] do
+        story(category, "Story from #{days} days ago", "pottery")
+        |> Ecto.Changeset.change(
+          published_at: DateTime.add(DateTime.utc_now(:second), -days, :day)
+        )
+        |> RNews.Repo.update!()
+      end
+
+    for {target, score} <- [{older, 0.9}, {newer, 0.1}] do
+      RNews.Repo.insert!(%RNews.News.ArticleLink{
+        article_id: article.id,
+        target_id: target.id,
+        score: score
+      })
+    end
+
+    assert titles(article) == [newer.title, older.title]
+  end
+
   test "links only to articles in the language being read", %{site: site, category: category} do
     old = story(category, "HubSpot names a new chief", "hubspot")
     new = story(category, "HubSpot doubles its prices", "hubspot")

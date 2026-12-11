@@ -59,7 +59,6 @@ defmodule RNews.Sites.Category do
     |> put_default_slug()
     |> update_change(:slug, &RNews.Slug.slugify(&1, 60))
     |> validate_required([:slug])
-    |> validate_exclusion(:slug, RNews.Locales.all(), message: "is reserved")
     |> unique_constraint(:slug, name: :categories_site_id_slug_index)
     |> cast_keywords()
     |> validate_keyword_count()

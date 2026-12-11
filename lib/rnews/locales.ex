@@ -7,13 +7,14 @@ defmodule RNews.Locales do
   """
 
   @source "en"
-  @translations ~w(es fr de ru ja zh)
+  @translations ~w(es fr de it ru ja zh)
 
   @native_names %{
     "en" => "English",
     "es" => "Español",
     "fr" => "Français",
     "de" => "Deutsch",
+    "it" => "Italiano",
     "ru" => "Русский",
     "ja" => "日本語",
     "zh" => "中文"
@@ -24,6 +25,7 @@ defmodule RNews.Locales do
     "es" => "Spanish",
     "fr" => "French",
     "de" => "German",
+    "it" => "Italian",
     "ru" => "Russian",
     "ja" => "Japanese",
     "zh" => "Simplified Chinese"

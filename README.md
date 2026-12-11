@@ -2,7 +2,7 @@
 
 RNews is a SaaS that runs a news site for you. You pick the topics, and it
 writes original articles about the top stories on Google News,
-translates them into six languages, and publishes them on your own domain.
+translates them into seven languages, and publishes them on your own domain.
 
 - **Login and dashboard.** Email magic-link login (with optional password),
   plus a LiveView dashboard that updates live as articles are written.
@@ -21,8 +21,8 @@ translates them into six languages, and publishes them on your own domain.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
   add.
-- **Seven languages.** English plus Spanish, French, German, Russian, Japanese
-  and Chinese. Article text, category names and the site's own interface are
+- **Eight languages.** English plus Spanish, French, German, Italian, Russian,
+  Japanese and Chinese. Article text, category names and the site's own interface are
   all translated, and pages carry `hreflang` alternates and a multilingual
   sitemap.
 

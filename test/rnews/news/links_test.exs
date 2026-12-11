@@ -5,6 +5,7 @@ defmodule RNews.News.LinksTest do
   import RNews.SitesFixtures
 
   alias RNews.News
+  alias RNews.News.Links
   alias RNews.Workers.LinkArticle
 
   @topics ~w(football chess gardening volcano orchestra submarine pottery glacier)
@@ -41,6 +42,35 @@ defmodule RNews.News.LinksTest do
     # Running it again changes nothing.
     assert :ok = perform_job(LinkArticle, %{article_id: new.id})
     assert titles(new) == ["HubSpot names a new chief"]
+  end
+
+  test "two articles that are a little alike share only names worth a link" do
+    one = %{
+      id: 1,
+      title: "HubSpot Moves Its Framework",
+      summary: "",
+      body: "A framework for #{words("a")}."
+    }
+
+    two = %{
+      id: 2,
+      title: "HubSpot Framework in January",
+      summary: "",
+      body: "One framework and #{words("b")}."
+    }
+
+    rest = for id <- 3..12, do: %{id: id, title: "Story", summary: "", body: words("c#{id}x")}
+
+    assert [{2, score, ["hubspot"]}] = Links.related(one, [two | rest])
+    assert score > 0.05 and score < 0.15
+  end
+
+  # Words that no other text has, each used often enough to count.
+  defp words(prefix) do
+    for(n <- 1..18, do: "#{prefix}word#{n}")
+    |> List.duplicate(3)
+    |> List.flatten()
+    |> Enum.join(" ")
   end
 
   test "does not link articles on another site", %{category: category} do

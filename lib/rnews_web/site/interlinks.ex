@@ -133,7 +133,7 @@ defmodule RNewsWeb.Site.Interlinks do
     words = for {word, _at, _size} <- window, do: word
 
     edge?(hd(window), text) and edge?(List.last(window), text) and
-      (Enum.any?(words, &term?(&1, terms)) or
+      ((Enum.any?(words, &term?(&1, terms)) and not short_word?(window, text)) or
          (uses[phrase(window)] == 1 and
             (Enum.count(words, &(String.length(&1) >= 5)) >= 2 or
                Enum.any?(words, &(&1 =~ ~r/^[\p{Katakana}ー]{4,}$/u)))))
@@ -142,6 +142,14 @@ defmodule RNewsWeb.Site.Interlinks do
   defp term?(word, terms) do
     word |> String.split(~r/[^\p{L}\p{N}]+/u, trim: true) |> Enum.any?(&(&1 in terms))
   end
+
+  # One word under five letters, such as "Mark" or "deal", says too little.
+  defp short_word?([{word, at, size}], text) do
+    String.length(word) < 5 and
+      not (binary_part(text, at, size) =~ ~r/^(\p{Lu}[\p{Lu}\p{N}]+|.*\p{Ll}\p{Lu}.*)$/u)
+  end
+
+  defp short_word?(_window, _text), do: false
 
   # A phrase starts and ends with a longer word or initials, not "of" or "The".
   defp edge?({word, at, size}, text) do

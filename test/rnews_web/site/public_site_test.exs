@@ -136,6 +136,18 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ "Read also"
   end
 
+  test "an article with nothing related links to the newest in its category", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    newer = article_fixture(category, %{title: "Something else entirely"})
+
+    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    assert html =~ "Read also"
+    assert html =~ newer.slug
+  end
+
   defp link(article, target_id, terms) do
     RNews.Repo.insert!(%RNews.News.ArticleLink{
       article_id: article.id,

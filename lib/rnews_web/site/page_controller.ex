@@ -7,6 +7,7 @@ defmodule RNewsWeb.Site.PageController do
   alias RNewsWeb.Site.{Interlinks, Paths}
 
   @per_page 20
+  @min_links 3
 
   plug :put_locale
   plug :load_menu
@@ -86,11 +87,7 @@ defmodule RNewsWeb.Site.PageController do
         not_found(conn, params)
 
       article ->
-        related =
-          site
-          |> News.list_recent(category: article.category, locale: locale, limit: 5)
-          |> Enum.reject(&(&1.id == article.id))
-          |> Enum.take(4)
+        {links, related} = links(site, article, locale)
 
         conn
         |> put_seo(
@@ -102,10 +99,30 @@ defmodule RNewsWeb.Site.PageController do
         |> assign(:current_category, article.category)
         |> render(:article,
           article: article,
-          blocks: Interlinks.blocks(Article.paragraphs(article), News.list_links(article)),
+          blocks: Interlinks.blocks(Article.paragraphs(article), links),
           related: related
         )
     end
+  end
+
+  # The articles this one links to in its text, and those shown below it. An
+  # article with few related ones also links to the newest in its category.
+  defp links(site, article, locale) do
+    links = News.list_links(article)
+    linked = [article.id | Enum.map(links, fn {target, _terms} -> target.id end)]
+
+    recent =
+      site
+      |> News.list_recent(category: article.category, locale: locale, limit: 10)
+      |> Enum.reject(&(&1.id in linked))
+
+    # Not one that is still waiting for its translation.
+    extra =
+      recent
+      |> Enum.filter(&(&1.locale == article.locale))
+      |> Enum.take(max(@min_links - length(links), 0))
+
+    {links ++ Enum.map(extra, &{&1, []}), Enum.take(recent -- extra, 4)}
   end
 
   def not_found(conn, _params) do

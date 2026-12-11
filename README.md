@@ -79,7 +79,8 @@ translates them into 20 languages, and publishes them on your own domain.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
    words with this one, without calling Claude. Each article page then links
    up to three phrases it shares with a related headline, in every language,
-   and adds up to two "Read also" lines. See `RNewsWeb.Site.Interlinks`.
+   and adds up to two "Read also" lines, to the newest articles in its category
+   if nothing is related. See `RNewsWeb.Site.Interlinks`.
 
 The facts behind each article are stored and shown in the dashboard.
 

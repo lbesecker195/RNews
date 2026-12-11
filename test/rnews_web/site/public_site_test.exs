@@ -293,6 +293,14 @@ defmodule RNewsWeb.PublicSiteTest do
     assert site_conn(site) |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
   end
 
+  test "robots.txt names the site's sitemap", %{site: site} do
+    assert site_conn(site) |> get("/robots.txt") |> response(200) ==
+             "User-agent: *\nAllow: /\n\nSitemap: http://acme.localhost:4031/sitemap.xml\n"
+
+    # The dashboard's has none.
+    assert build_conn() |> get("/robots.txt") |> response(200) == "User-agent: *\nAllow: /\n"
+  end
+
   test "there is a sitemap for every language", %{site: site, article: article} do
     xml = site_conn(site) |> get("/sitemap.xml") |> response(200)
 

@@ -24,6 +24,9 @@ defmodule RNewsWeb.Router do
     get "/", PageController, :home
   end
 
+  # Not a file in priv/static: each news site has its own, naming its sitemap.
+  get "/robots.txt", RNewsWeb.PageController, :robots
+
   # Stripe's signed events (no session or CSRF: the signature is the check).
   scope "/webhooks", RNewsWeb do
     post "/stripe", StripeWebhookController, :create

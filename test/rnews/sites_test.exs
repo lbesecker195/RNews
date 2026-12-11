@@ -133,6 +133,27 @@ defmodule RNews.SitesTest do
     end
   end
 
+  test "analytics IDs are taken from a pasted tag", %{scope: scope} do
+    {:ok, site} =
+      Sites.create_site(scope, %{
+        name: "Counted",
+        ga4_id: ~s|<script async src="https://www.googletagmanager.com/gtag/js?id=G-test123456">|,
+        ssa_id:
+          ~s|<script src="https://seriouslysimpleanalytics.com/wa.js" data-site="acct_abc123">|
+      })
+
+    assert {site.ga4_id, site.ssa_id} == {"G-TEST123456", "acct_abc123"}
+
+    {:ok, site} = Sites.update_site(scope, site, %{ga4_id: "", ssa_id: ""})
+    assert {site.ga4_id, site.ssa_id} == {nil, nil}
+
+    assert {:error, changeset} =
+             Sites.create_site(scope, %{name: "Bad", ga4_id: "UA-12345", ssa_id: "abc"})
+
+    assert [_] = errors_on(changeset).ga4_id
+    assert [_] = errors_on(changeset).ssa_id
+  end
+
   describe "categories" do
     test "parse keywords, schedule the first run and queue name translation", %{scope: scope} do
       site = site_fixture(scope)

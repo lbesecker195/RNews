@@ -82,7 +82,7 @@ msgstr "Δεν υπάρχουν ακόμη άρθρα"
 msgid "Older"
 msgstr "Παλαιότερα"
 
-#: lib/rnews_web/site/page_controller.ex:110
+#: lib/rnews_web/site/page_controller.ex:115
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -93,7 +93,7 @@ msgstr "Η σελίδα δεν βρέθηκε"
 msgid "Sections"
 msgstr "Ενότητες"
 
-#: lib/rnews_web/site/page_controller.ex:63
+#: lib/rnews_web/site/page_controller.ex:64
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Οι τελευταίες ειδήσεις της ενότητας %{category} από το %{site}."
@@ -112,3 +112,8 @@ msgstr "Αυτή η μετάφραση δεν είναι ακόμη έτοιμη
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Με τεχνολογία από:"
+
+#: lib/rnews_web/site/page_html.ex:30
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "Διαβάστε επίσης"

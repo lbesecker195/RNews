@@ -83,7 +83,7 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ "Charging gets cheaper"
 
     html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
-    assert html =~ "<p>Para one.</p>"
+    assert html =~ ~r{<p[^>]*>Para one.</p>}
     assert html =~ "Example News"
     assert html =~ article.source_url
   end
@@ -99,6 +99,41 @@ defmodule RNewsWeb.PublicSiteTest do
         ] do
       assert site_conn(site) |> get(path) |> html_response(404) =~ "Page not found", path
     end
+  end
+
+  test "an article links to related ones in its own language", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    target = article_fixture(category, %{title: "Tesla opens a plant"})
+    weak = article_fixture(category, %{title: "A little like it"})
+
+    for id <- [target.id, weak.id],
+        do: link(article, id, if(id == target.id, do: ["tesla"], else: []))
+
+    translation_fixture(article, "es", %{body: "Primero.\n\nCrece Tesla, dicen."})
+    translation_fixture(target, "es", %{title: "Tesla abre una planta"})
+
+    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+
+    assert html =~
+             ~r{<p[^>]*>Crece <a[^>]* href="/es/article/#{target.slug}"[^>]*>Tesla</a>, dicen.</p>}
+
+    # Its Spanish is not ready, so the Spanish page does not link to it.
+    refute html =~ "Lea también"
+
+    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    assert html =~ "Read also"
+  end
+
+  defp link(article, target_id, terms) do
+    RNews.Repo.insert!(%RNews.News.ArticleLink{
+      article_id: article.id,
+      target_id: target_id,
+      score: 0.2,
+      terms: terms
+    })
   end
 
   test "sitemap lists every language version", %{site: site, article: article} do

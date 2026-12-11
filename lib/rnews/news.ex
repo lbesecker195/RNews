@@ -7,7 +7,7 @@ defmodule RNews.News do
 
   alias RNews.Repo
   alias RNews.Locales
-  alias RNews.News.{Article, ArticleTranslation, StoryRejection}
+  alias RNews.News.{Article, ArticleLink, ArticleTranslation, StoryRejection}
   alias RNews.Sites
   alias RNews.Sites.{Category, Site}
 
@@ -17,7 +17,10 @@ defmodule RNews.News do
 
   ## Writing
 
-  @doc "Saves a freshly written English article and queues its translations."
+  @doc """
+  Saves a freshly written English article and queues its translations and its
+  links to related articles.
+  """
   def create_article(%Category{} = category, attrs) do
     result =
       %Article{site_id: category.site_id, category_id: category.id}
@@ -27,6 +30,7 @@ defmodule RNews.News do
     with {:ok, article} <- result do
       site = Repo.get!(Site, category.site_id)
       RNews.Workers.TranslateArticles.enqueue(article, site.translation_locales)
+      RNews.Workers.LinkArticle.enqueue(article)
       Sites.broadcast_site(category.site_id, {:article_created, article})
       {:ok, article}
     end
@@ -192,6 +196,25 @@ defmodule RNews.News do
       nil -> nil
       article -> localize(article, locale)
     end
+  end
+
+  @doc """
+  The articles `article` should link to, best first, as `{article, terms}`,
+  in the language `article` is shown in. See `RNews.News.Links`.
+  """
+  def list_links(%Article{id: id, locale: locale}, limit \\ 5) do
+    from(a in Article,
+      join: l in ArticleLink,
+      on: l.target_id == a.id,
+      where: l.article_id == ^id,
+      order_by: [desc: l.score, desc: a.id],
+      select: {a, l.terms}
+    )
+    |> preload_translation(locale)
+    |> Repo.all()
+    |> Enum.map(fn {target, terms} -> {localize(target, locale), terms} end)
+    |> Enum.filter(fn {target, _terms} -> target.locale == locale end)
+    |> Enum.take(limit)
   end
 
   @doc "Every article of a site for the sitemap, newest first."

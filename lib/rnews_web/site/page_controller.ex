@@ -2,8 +2,9 @@ defmodule RNewsWeb.Site.PageController do
   use RNewsWeb, :controller
 
   alias RNews.{Locales, News, Sites}
+  alias RNews.News.Article
   alias RNews.Sites.Category
-  alias RNewsWeb.Site.Paths
+  alias RNewsWeb.Site.{Interlinks, Paths}
 
   @per_page 20
 
@@ -99,7 +100,11 @@ defmodule RNewsWeb.Site.PageController do
           type: "article"
         )
         |> assign(:current_category, article.category)
-        |> render(:article, article: article, related: related)
+        |> render(:article,
+          article: article,
+          blocks: Interlinks.blocks(Article.paragraphs(article), News.list_links(article)),
+          related: related
+        )
     end
   end
 

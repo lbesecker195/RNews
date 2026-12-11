@@ -38,7 +38,7 @@ defmodule RNews.News.ArchiveImportTest do
     Robots **learn** to *cook*, says `MIT`.
     It [works](https://example.org/a).
 
-    ## What *next*
+    ## What *next* {#what-next}
     Kitchens.
 
     - one

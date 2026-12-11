@@ -123,23 +123,29 @@ defmodule RNewsWeb.Site.PageController do
   end
 
   # The articles this one links to in its text, and those shown below it. An
-  # article with few related ones also links to the newest in its category.
+  # article links to others once it is a day old, to newer ones first. One
+  # with few related ones also links to the newest in its category.
   defp links(site, article, locale) do
-    links = News.list_links(article)
-    linked = [article.id | Enum.map(links, fn {target, _terms} -> target.id end)]
-
     recent =
       site
       |> News.list_recent(category: article.category, locale: locale, limit: 10)
-      |> Enum.reject(&(&1.id in linked))
+      |> Enum.reject(&(&1.id == article.id))
 
-    # Not one that is still waiting for its translation.
-    extra =
-      recent
-      |> Enum.filter(&(&1.locale == article.locale))
-      |> Enum.take(max(@min_links - length(links), 0))
+    if DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now()) do
+      {[], Enum.take(recent, 4)}
+    else
+      links = News.list_links(article)
+      linked = Enum.map(links, fn {target, _terms} -> target.id end)
+      recent = Enum.reject(recent, &(&1.id in linked))
 
-    {links ++ Enum.map(extra, &{&1, []}), Enum.take(recent -- extra, 4)}
+      # Not one that is still waiting for its translation.
+      extra =
+        recent
+        |> Enum.filter(&(&1.locale == article.locale))
+        |> Enum.take(max(@min_links - length(links), 0))
+
+      {links ++ Enum.map(extra, &{&1, []}), Enum.take(recent -- extra, 4)}
+    end
   end
 
   def not_found(conn, _params) do

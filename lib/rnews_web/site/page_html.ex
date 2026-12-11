@@ -22,6 +22,34 @@ defmodule RNewsWeb.Site.PageHTML do
     """
   end
 
+  def body_block(%{block: {:heading, text}} = assigns) do
+    assigns = assign(assigns, :text, text)
+
+    ~H"""
+    <h2 class="pt-4 font-sans text-2xl font-bold leading-snug text-zinc-900">{@text}</h2>
+    """
+  end
+
+  def body_block(%{block: {:list, :ul, items}} = assigns) do
+    assigns = assign(assigns, :items, items)
+
+    ~H"""
+    <ul class="list-disc space-y-2 ps-6 marker:text-(--site-accent)">
+      <li :for={item <- @items}>{item}</li>
+    </ul>
+    """
+  end
+
+  def body_block(%{block: {:list, :ol, items}} = assigns) do
+    assigns = assign(assigns, :items, items)
+
+    ~H"""
+    <ol class="list-decimal space-y-2 ps-6 marker:font-sans marker:text-zinc-500">
+      <li :for={item <- @items}>{item}</li>
+    </ol>
+    """
+  end
+
   def body_block(%{block: {:read_also, article}} = assigns) do
     assigns = assign(assigns, :article, article)
 

@@ -7,6 +7,10 @@ defmodule RNewsWeb.Site.Interlinks do
   it compares the translated text with the translated headline. A related
   article that shares no good phrase, or is only a little like this one, gets
   a "Read also" line instead.
+
+  A paragraph that starts with `## ` is a heading, and one whose lines all
+  start with `- ` or `1. ` is a list. Neither gets links. Articles brought
+  over from the older RNews1 have them (see `RNews.News.ArchiveImport`).
   """
 
   @max_inline 10
@@ -18,7 +22,9 @@ defmodule RNewsWeb.Site.Interlinks do
   Splits an article into blocks to show in order:
 
     * `{:paragraph, parts}`, where each part is text or a `{text, article}` link
-    * `{:read_also, article}`
+    * `{:heading, text}`
+    * `{:list, :ul | :ol, items}`
+    * `{:read_also, article}`, after the third and the sixth paragraph
 
   `links` are the related articles, best first, as `{article, terms}`.
   """
@@ -31,7 +37,7 @@ defmodule RNewsWeb.Site.Interlinks do
     {paragraphs, rest} =
       links
       |> Enum.zip(phrases)
-      |> Enum.reduce({Enum.map(paragraphs, &[&1]), []}, fn {{article, terms}, phrases}, acc ->
+      |> Enum.reduce({Enum.map(paragraphs, &block/1), []}, fn {{article, terms}, phrases}, acc ->
         {paragraphs, rest} = acc
         free = MapSet.difference(phrases, linked_phrases(paragraphs))
         anchor? = &good_anchor?(&1, &2, terms, uses)
@@ -44,19 +50,44 @@ defmodule RNewsWeb.Site.Interlinks do
       end)
 
     read_also = rest |> Enum.reverse() |> Enum.take(@max_read_also)
+    texts = for {parts, index} <- Enum.with_index(paragraphs), is_list(parts), do: index
 
     paragraphs
-    |> Enum.with_index(fn parts, index -> {index, {:paragraph, parts}} end)
+    |> Enum.with_index(fn
+      parts, index when is_list(parts) -> {index, {:paragraph, parts}}
+      block, index -> {index, block}
+    end)
     |> Enum.concat(
-      for {article, index} <- Enum.zip(read_also, @read_also_after),
-          do: {min(index, length(paragraphs) - 1), {:read_also, article}}
+      for {article, nth} <- Enum.zip(read_also, @read_also_after),
+          do:
+            {Enum.at(texts, nth) || List.last(texts, length(paragraphs) - 1),
+             {:read_also, article}}
     )
     |> Enum.sort_by(fn {index, _block} -> index end)
     |> Enum.map(fn {_index, block} -> block end)
   end
 
+  # A paragraph is a list of parts, the text alone until it gets a link.
+  defp block(text) do
+    lines = String.split(text, "\n", trim: true)
+
+    cond do
+      heading = Regex.run(~r/^#+\s+(.+)$/s, text) ->
+        {:heading, heading |> List.last() |> String.trim()}
+
+      lines != [] and Enum.all?(lines, &(&1 =~ ~r/^\s*[-*]\s+/)) ->
+        {:list, :ul, Enum.map(lines, &String.replace(&1, ~r/^\s*[-*]\s+/, ""))}
+
+      lines != [] and Enum.all?(lines, &(&1 =~ ~r/^\s*\d+[.)]\s+/)) ->
+        {:list, :ol, Enum.map(lines, &String.replace(&1, ~r/^\s*\d+[.)]\s+/, ""))}
+
+      true ->
+        [text]
+    end
+  end
+
   defp linked_phrases(paragraphs) do
-    for parts <- paragraphs, {text, _article} <- parts, into: MapSet.new() do
+    for parts when is_list(parts) <- paragraphs, {text, _article} <- parts, into: MapSet.new() do
       text |> words() |> phrase()
     end
   end

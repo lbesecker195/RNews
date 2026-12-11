@@ -12,6 +12,12 @@ defmodule RNewsWeb.Site.SitemapController do
   alias RNews.{News, Sites}
   alias RNewsWeb.Site.Paths
 
+  @doc "Allows everything and names the sitemap, so search engines find it."
+  def robots(conn, _params) do
+    sitemap = Sites.public_url(conn.assigns.current_site) <> "/sitemap.xml"
+    text(conn, "User-agent: *\nAllow: /\n\nSitemap: #{sitemap}\n")
+  end
+
   def index(conn, _params) do
     site = conn.assigns.current_site
 

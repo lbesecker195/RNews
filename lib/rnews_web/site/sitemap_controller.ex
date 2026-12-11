@@ -40,7 +40,7 @@ defmodule RNewsWeb.Site.SitemapController do
         Enum.map(categories, &{Paths.category_path(locale, &1.slug), nil}) ++
         Enum.map(
           News.list_for_sitemap(site),
-          &{Paths.article_path(locale, &1.slug), &1.updated_at}
+          &{Paths.article_path(locale, &1), &1.updated_at}
         )
 
     for {path, updated_at} <- pages do

@@ -34,7 +34,8 @@ defmodule RNewsWeb.ArticleAPITest do
     assert Enum.map(body["articles"], & &1["id"]) == [a3.id, a2.id]
 
     [first | _] = body["articles"]
-    assert first["url"] == "http://acme.localhost:4031/article/#{a3.slug}"
+    assert first["url"] == "http://acme.localhost:4031/en/politics/story-3/2026-12-01"
+    assert a3.slug == "story-3"
     assert ["First paragraph " <> _, "Second paragraph."] = first["paragraphs"]
     assert first["source"]["name"] == "Example News"
     assert first["locale"] == "en"
@@ -52,7 +53,7 @@ defmodule RNewsWeb.ArticleAPITest do
 
     assert by_id[a1.id]["title"] == "Historia 1"
     assert by_id[a1.id]["translated"] == true
-    assert by_id[a1.id]["url"] =~ "/es/article/"
+    assert by_id[a1.id]["url"] =~ "/es/politics/story-1/2026-12-01"
     assert Enum.count(body["articles"], &(&1["translated"] == false)) == 2
   end
 

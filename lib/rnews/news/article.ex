@@ -11,6 +11,8 @@ defmodule RNews.News.Article do
 
   schema "articles" do
     field :slug, :string
+    # Its slug until December 2026, which redirects.
+    field :old_slug, :string
     field :title, :string
     field :summary, :string
     field :body, :string
@@ -63,6 +65,11 @@ defmodule RNews.News.Article do
     |> unique_constraint(:google_news_id, name: :articles_category_id_google_news_id_index)
   end
 
+  @doc "Adds a random ending to the slug, for when another article has the same headline."
+  def put_unique_slug(changeset) do
+    update_change(changeset, :slug, &"#{&1}-#{random()}")
+  end
+
   @doc "The body split into paragraphs."
   def paragraphs(%{body: body}) when is_binary(body) do
     body |> String.split(~r/\n\s*\n/, trim: true) |> Enum.map(&String.trim/1)
@@ -80,12 +87,13 @@ defmodule RNews.News.Article do
   defp put_slug(changeset) do
     case {get_field(changeset, :slug), get_change(changeset, :title)} do
       {nil, title} when is_binary(title) ->
-        suffix = :crypto.strong_rand_bytes(4) |> Base.encode32(case: :lower, padding: false)
-        base = RNews.Slug.slugify(title, 80)
-        put_change(changeset, :slug, if(base == "", do: suffix, else: base <> "-" <> suffix))
+        slug = RNews.Slug.slugify(title, 80)
+        put_change(changeset, :slug, if(slug == "", do: random(), else: slug))
 
       _ ->
         changeset
     end
   end
+
+  defp random, do: :crypto.strong_rand_bytes(4) |> Base.encode32(case: :lower, padding: false)
 end

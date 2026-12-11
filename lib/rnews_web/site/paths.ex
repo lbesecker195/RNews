@@ -10,8 +10,11 @@ defmodule RNewsWeb.Site.Paths do
   def category_path(@source, slug), do: ~p"/category/#{slug}"
   def category_path(locale, slug), do: ~p"/#{locale}/category/#{slug}"
 
-  def article_path(@source, slug), do: ~p"/article/#{slug}"
-  def article_path(locale, slug), do: ~p"/#{locale}/article/#{slug}"
+  @doc "An article's address: `/en/crypto/<headline>/2026-12-11`. Its category must be loaded."
+  def article_path(locale, %{slug: slug, category: %{slug: category}, published_at: time}) do
+    date = time |> DateTime.to_date() |> Date.to_iso8601()
+    ~p"/#{locale}/#{category}/#{slug}/#{date}"
+  end
 
   def sitemap_path(locale), do: ~p"/sitemaps/#{locale <> ".xml"}"
 

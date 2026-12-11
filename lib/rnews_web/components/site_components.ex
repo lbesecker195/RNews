@@ -79,7 +79,7 @@ defmodule RNewsWeb.SiteComponents do
         @size == "sm" && "text-base"
       ]}>
         <a
-          href={Paths.article_path(@locale, @article.slug)}
+          href={Paths.article_path(@locale, @article)}
           class="group-hover:underline decoration-2"
         >
           {@article.title}

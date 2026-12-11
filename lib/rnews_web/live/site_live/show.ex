@@ -190,7 +190,7 @@ defmodule RNewsWeb.SiteLive.Show do
           >
             <div class="min-w-0">
               <a
-                href={Sites.subdomain_url(@site) <> Paths.article_path("en", article.slug)}
+                href={Sites.subdomain_url(@site) <> Paths.article_path("en", article)}
                 target="_blank"
                 class="font-serif font-semibold hover:underline"
               >

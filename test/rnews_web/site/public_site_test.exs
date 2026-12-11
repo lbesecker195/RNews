@@ -35,7 +35,7 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ "--site-accent: #0055aa"
     assert html =~ ~s(href="/category/electric-vehicles")
     assert html =~ "https://shop.acme.com"
-    assert html =~ ~s(href="/article/#{article.slug}")
+    assert html =~ ~s(href="#{article_path(article)}")
     assert html =~ ~s(href="/es")
     assert html =~ ~s(href="/ja")
     refute html =~ ~s(href="/fr")
@@ -64,14 +64,14 @@ defmodule RNewsWeb.PublicSiteTest do
     assert html =~ ~s(lang="es" dir="ltr" data-theme="light")
     assert html =~ "Vehículos eléctricos"
     assert html =~ "Inicio"
-    assert html =~ ~s(href="/es/article/#{article.slug}")
+    assert html =~ ~s(href="#{article_path(article, "es")}")
 
-    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
     assert html =~ "Esta traducción aún no está lista"
     assert html =~ "Charging gets cheaper"
 
     translation_fixture(article, "es", %{title: "La carga se abarata", body: "Uno.\n\nDos."})
-    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
     assert html =~ "La carga se abarata"
     refute html =~ "Esta traducción aún no está lista"
     assert html =~ "Cada artículo se redacta a partir de información publicada."
@@ -82,7 +82,7 @@ defmodule RNewsWeb.PublicSiteTest do
     html = site_conn(site) |> get("/category/electric-vehicles") |> html_response(200)
     assert html =~ "Charging gets cheaper"
 
-    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article)) |> html_response(200)
     assert html =~ ~r{<p[^>]*>Para one.</p>}
     refute html =~ "Example News"
 
@@ -124,15 +124,15 @@ defmodule RNewsWeb.PublicSiteTest do
     translation_fixture(article, "es", %{body: "Primero.\n\nCrece Tesla, dicen."})
     translation_fixture(target, "es", %{title: "Tesla abre una planta"})
 
-    html = site_conn(site) |> get("/es/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
 
     assert html =~
-             ~r{<p[^>]*>Crece <a[^>]* href="/es/article/#{target.slug}"[^>]*>Tesla</a>, dicen.</p>}
+             ~r{<p[^>]*>Crece <a[^>]* href="#{article_path(target, "es")}"[^>]*>Tesla</a>, dicen.</p>}
 
     # Its Spanish is not ready, so the Spanish page does not link to it.
     refute html =~ "Lea también"
 
-    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article)) |> html_response(200)
     assert html =~ "Read also"
   end
 
@@ -148,14 +148,14 @@ defmodule RNewsWeb.PublicSiteTest do
     end
 
     # Whether or not its translation is ready.
-    for path <- ["/es/article/#{article.slug}", "/ja/article/#{article.slug}"] do
+    for path <- [article_path(article, "es"), article_path(article, "ja")] do
       link = link.(path)
-      assert LazyHTML.attribute(link, "href") == ["/article/#{article.slug}"]
+      assert LazyHTML.attribute(link, "href") == [article_path(article)]
       assert LazyHTML.attribute(link, "hreflang") == ["en"]
       assert LazyHTML.text(link) =~ "Charging gets cheaper"
     end
 
-    assert Enum.empty?(link.("/article/#{article.slug}"))
+    assert Enum.empty?(link.(article_path(article)))
   end
 
   test "a search phrase with the current year is above an article's headline", %{
@@ -174,15 +174,15 @@ defmodule RNewsWeb.PublicSiteTest do
     end
 
     # Until there are phrases, it is the category's name.
-    assert kicker.("/article/#{article.slug}") == "Electric Vehicles"
+    assert kicker.(article_path(article)) == "Electric Vehicles"
 
     {:ok, _} =
       RNews.Sites.put_headline_keywords(category, %{"en" => ["Best Electric Cars of {year}"]})
 
-    assert kicker.("/article/#{article.slug}") ==
+    assert kicker.(article_path(article)) ==
              "Best Electric Cars of #{Date.utc_today().year}"
 
-    assert kicker.("/es/article/#{article.slug}") == "Vehículos eléctricos"
+    assert kicker.(article_path(article, "es")) == "Vehículos eléctricos"
   end
 
   test "the header is last in the HTML and shown first", %{site: site} do
@@ -203,7 +203,7 @@ defmodule RNewsWeb.PublicSiteTest do
   } do
     newer = article_fixture(category, %{title: "Something else entirely"})
 
-    html = site_conn(site) |> get("/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article)) |> html_response(200)
     assert html =~ "Read also"
     assert html =~ newer.slug
   end
@@ -217,6 +217,46 @@ defmodule RNewsWeb.PublicSiteTest do
     })
   end
 
+  test "an article is at its language, category, headline and date", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    article =
+      article
+      |> Ecto.Changeset.change(published_at: ~U[2026-12-11 23:30:00Z])
+      |> RNews.Repo.update!()
+
+    path = "/en/electric-vehicles/charging-gets-cheaper/2026-12-11"
+
+    assert article_path(article) == path
+    html = site_conn(site) |> get(path) |> html_response(200)
+    assert html =~ ~s(rel="canonical" href="http://acme.localhost:4031#{path}")
+    assert html =~ ~s(hreflang="es" href="http://acme.localhost:4031/es/electric-vehicles/)
+
+    # The same headline again.
+    again = article_fixture(category, %{title: "Charging gets cheaper"})
+    assert again.slug =~ ~r/^charging-gets-cheaper-[a-z2-7]{7}$/
+  end
+
+  test "an article's other addresses redirect to it", %{site: site, article: article} do
+    article
+    |> Ecto.Changeset.change(old_slug: "charging-gets-cheaper-abc2345")
+    |> RNews.Repo.update!()
+
+    for {from, to} <- [
+          {"/article/charging-gets-cheaper-abc2345", article_path(article)},
+          {"/article/charging-gets-cheaper?utm_source=x",
+           article_path(article) <> "?utm_source=x"},
+          {"/es/article/charging-gets-cheaper-abc2345", article_path(article, "es")},
+          {"/es/wrong/charging-gets-cheaper/2020-01-01", article_path(article, "es")}
+        ] do
+      assert site_conn(site) |> get(from) |> redirected_to(301) == to
+    end
+
+    assert site_conn(site) |> get("/en/electric-vehicles/nope/2026-12-11") |> html_response(404)
+  end
+
   test "there is a sitemap for every language", %{site: site, article: article} do
     xml = site_conn(site) |> get("/sitemap.xml") |> response(200)
 
@@ -224,13 +264,13 @@ defmodule RNewsWeb.PublicSiteTest do
         do: assert(xml =~ "<loc>http://acme.localhost:4031/sitemaps/#{locale}.xml</loc>")
 
     xml = site_conn(site) |> get("/sitemaps/en.xml") |> response(200)
-    assert xml =~ "<loc>http://acme.localhost:4031/article/#{article.slug}</loc>"
+    assert xml =~ "<loc>http://acme.localhost:4031#{article_path(article)}</loc>"
     assert xml =~ "<loc>http://acme.localhost:4031/category/electric-vehicles</loc>"
     refute xml =~ "/es/"
 
     xml = site_conn(site) |> get("/sitemaps/ja.xml") |> response(200)
     assert xml =~ "<loc>http://acme.localhost:4031/ja</loc>"
-    assert xml =~ "<loc>http://acme.localhost:4031/ja/article/#{article.slug}</loc>"
+    assert xml =~ "<loc>http://acme.localhost:4031#{article_path(article, "ja")}</loc>"
 
     # The site is not published in French.
     assert site_conn(site) |> get("/sitemaps/fr.xml") |> response(404)
@@ -251,7 +291,7 @@ defmodule RNewsWeb.PublicSiteTest do
         body: "Primo paragrafo."
       })
 
-    html = site_conn(site) |> get("/it/article/#{article.slug}") |> html_response(200)
+    html = site_conn(site) |> get(article_path(article, "it")) |> html_response(200)
     document = LazyHTML.from_document(html)
 
     assert LazyHTML.attribute(LazyHTML.query(document, "html"), "lang") == ["it"]
@@ -285,8 +325,8 @@ defmodule RNewsWeb.PublicSiteTest do
     assert dir.("/", "html") == ["ltr"]
 
     # An article still waiting for its translation is English inside the page.
-    assert dir.("/ar/article/#{article.slug}", "main > article") == ["rtl"]
-    assert dir.("/fa/article/#{article.slug}", "main > article") == ["ltr"]
+    assert dir.(article_path(article, "ar"), "main > article") == ["rtl"]
+    assert dir.(article_path(article, "fa"), "main > article") == ["ltr"]
   end
 
   test "every language has its own interface text", %{site: site} do
@@ -320,7 +360,7 @@ defmodule RNewsWeb.PublicSiteTest do
       |> Ecto.Changeset.change(ga4_id: "G-TEST123456", ssa_id: "acct_test123456")
       |> RNews.Repo.update!()
 
-      for path <- ["/", "/es", "/article/#{article.slug}"] do
+      for path <- ["/", "/es", article_path(article)] do
         document = site_conn(site) |> get(path) |> html_response(200) |> LazyHTML.from_document()
 
         tag = LazyHTML.query(document, "script[src*='googletagmanager.com']")
@@ -370,7 +410,7 @@ defmodule RNewsWeb.PublicSiteTest do
       |> Ecto.Changeset.change(adsense_client: "ca-pub-3179395830180221")
       |> RNews.Repo.update!()
 
-      for path <- ["/", "/es", "/category/electric-vehicles", "/article/#{article.slug}"] do
+      for path <- ["/", "/es", "/category/electric-vehicles", article_path(article)] do
         script = adsense_scripts(site_conn(site) |> get(path) |> html_response(200))
         assert Enum.count(script) == 1, path
 
@@ -402,7 +442,7 @@ defmodule RNewsWeb.PublicSiteTest do
     alias RNewsWeb.Site.PoweredBy
 
     test "links to RNews with the page's own keyword", %{site: site, article: article} do
-      for path <- ["/", "/category/electric-vehicles", "/article/#{article.slug}", "/es"] do
+      for path <- ["/", "/category/electric-vehicles", article_path(article), "/es"] do
         link = powered_by_link(site_conn(site) |> get(path) |> html_response(200))
 
         assert LazyHTML.attribute(link, "href") == [RNewsWeb.Endpoint.url() <> "/"], path
@@ -446,4 +486,7 @@ defmodule RNewsWeb.PublicSiteTest do
   test "the dashboard host is not a news site" do
     assert build_conn() |> get("/") |> html_response(200) =~ "A news site that writes itself"
   end
+
+  defp article_path(article, locale \\ "en"),
+    do: RNewsWeb.Site.Paths.article_path(locale, RNews.Repo.preload(article, :category))
 end

@@ -147,6 +147,11 @@ defmodule RNews.SitesTest do
       assert category.slug == "evs"
       assert category.next_run_at
       assert_enqueued(worker: TranslateCategory, args: %{category_id: category.id})
+
+      assert_enqueued(
+        worker: RNews.Workers.WriteHeadlineKeywords,
+        args: %{category_id: category.id}
+      )
     end
 
     test "may be named like a language code", %{scope: scope} do

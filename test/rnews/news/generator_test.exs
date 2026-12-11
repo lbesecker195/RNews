@@ -4,7 +4,14 @@ defmodule RNews.News.GeneratorTest do
   import RNews.AccountsFixtures
 
   alias RNews.News.{Article, Generator}
-  alias RNews.Workers.{GenerateArticle, Scheduler, TranslateArticles, TranslateCategory}
+
+  alias RNews.Workers.{
+    GenerateArticle,
+    Scheduler,
+    TranslateArticles,
+    TranslateCategory,
+    WriteHeadlineKeywords
+  }
 
   setup do
     scope = subscribe_user(user_scope_fixture())
@@ -327,6 +334,29 @@ defmodule RNews.News.GeneratorTest do
                perform_job(TranslateCategory, %{category_id: category.id, name: category.name})
 
       assert reload(category).name_translations["ja"] == "Name-ja"
+    end
+
+    test "WriteHeadlineKeywords stores the phrases above headlines", %{category: category} do
+      stub_claude(fn request ->
+        assert request["system"] =~ "long-tail keyword"
+        assert hd(request["messages"])["content"] =~ category.name
+
+        claude_text(%{
+          "en" => [
+            "Best EV News of 2026",
+            " Electric Car Charging {year} ",
+            "Bad {placeholder} Phrase Here",
+            "A phrase that goes on for far too many words"
+          ],
+          "es" => []
+        })
+      end)
+
+      assert :ok = perform_job(WriteHeadlineKeywords, %{category_id: category.id})
+
+      assert reload(category).headline_keywords == %{
+               "en" => ["Best EV News of {year}", "Electric Car Charging {year}"]
+             }
     end
   end
 end

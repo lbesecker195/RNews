@@ -26,12 +26,12 @@ msgstr "Vissza a címlapra"
 msgid "Continue reading"
 msgstr "Tovább olvasom"
 
-#: lib/rnews_web/components/site_layouts.ex:89
+#: lib/rnews_web/components/site_layouts.ex:118
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Kezdőlap"
 
-#: lib/rnews_web/components/site_layouts.ex:33
+#: lib/rnews_web/components/site_layouts.ex:62
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Nyelv"
@@ -41,7 +41,7 @@ msgstr "Nyelv"
 msgid "Latest"
 msgstr "Legfrissebb"
 
-#: lib/rnews_web/site/page_html/article.html.heex:52
+#: lib/rnews_web/site/page_html/article.html.heex:70
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "További cikkek: %{category}"
@@ -72,18 +72,18 @@ msgstr "Még nincsenek cikkek"
 msgid "Older"
 msgstr "Régebbiek"
 
-#: lib/rnews_web/site/page_controller.ex:115
+#: lib/rnews_web/site/page_controller.ex:132
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Az oldal nem található"
 
-#: lib/rnews_web/components/site_layouts.ex:82
+#: lib/rnews_web/components/site_layouts.ex:111
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Rovatok"
 
-#: lib/rnews_web/site/page_controller.ex:64
+#: lib/rnews_web/site/page_controller.ex:65
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{category}: a legfrissebb hírek a(z) %{site} oldalán."
@@ -98,7 +98,7 @@ msgstr "A keresett cikket áthelyezték, vagy már nem létezik."
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "Ez a fordítás még nem készült el, ezért az eredeti angol cikk látható."
 
-#: lib/rnews_web/components/site_layouts.ex:122
+#: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Működteti:"
@@ -108,7 +108,12 @@ msgstr "Működteti:"
 msgid "Read also"
 msgstr "Olvassa el ezt is"
 
-#: lib/rnews_web/components/site_layouts.ex:115
+#: lib/rnews_web/components/site_layouts.ex:38
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "Minden cikk már megjelent híradásokon alapul."
+
+#: lib/rnews_web/site/page_html/article.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "Olvassa el ezt a cikket angolul:"

@@ -25,9 +25,13 @@ defmodule RNewsWeb.SiteComponents do
     """
   end
 
-  @doc "The small uppercase section label above a headline."
+  @doc """
+  The small uppercase section label above a headline. `keyword_for` is the
+  article whose search phrase to show instead of the section's name.
+  """
   attr :category, Category, required: true
   attr :locale, :string, required: true
+  attr :keyword_for, :any, default: nil
 
   def kicker(assigns) do
     ~H"""
@@ -35,7 +39,11 @@ defmodule RNewsWeb.SiteComponents do
       href={Paths.category_path(@locale, @category.slug)}
       class="text-xs font-semibold uppercase tracking-wider text-(--site-accent) hover:underline rtl:tracking-normal"
     >
-      {Category.localized_name(@category, @locale)}
+      <%= if @keyword_for do %>
+        {Category.headline_keyword(@category, @locale, @keyword_for.id)}
+      <% else %>
+        {Category.localized_name(@category, @locale)}
+      <% end %>
     </a>
     """
   end

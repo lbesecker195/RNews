@@ -322,6 +322,82 @@ defmodule RNews.News.Writer do
     end
   end
 
+  @doc """
+  Writes the search phrases shown above a category's headlines, as a map of
+  language code to list. `{year}` in a phrase stands for the current year.
+  """
+  def headline_keywords(category) do
+    locales = Locales.all()
+
+    schema = %{
+      type: "object",
+      additionalProperties: false,
+      required: locales,
+      properties: Map.new(locales, &{&1, %{type: "array", items: %{type: "string"}}})
+    }
+
+    system = """
+    You write search phrases for a news site. One is shown in small type above \
+    the headline of every article in a section, and links to that section. Each \
+    is a long-tail keyword: what people type into a search engine to find this \
+    kind of news, such as "Best Science News of {year}" or "Latest Space \
+    Discoveries This Week".
+
+    Write five different phrases in every language. Each phrase:
+
+    - is three to five words long, or about as short in a language written \
+    without spaces
+    - names the section's topic, and would fit above any article in the section
+    - is natural and correct in its language, with that language's usual \
+    capitals for a title: what people there search for, not a word for word \
+    translation
+    - has no punctuation at the end, and no names of publishers
+
+    In every language, put the current year in exactly two of the five phrases. \
+    Always write it as {year}, never as a number.
+
+    Keys are language codes: \
+    #{Enum.map_join(locales, ", ", &"#{&1} = #{Locales.english_name(&1)}")}.
+    """
+
+    prompt =
+      [
+        "Section name: #{category.name}",
+        category.description && "Description: #{category.description}",
+        "What the section covers: #{Enum.join(category.keywords, ", ")}"
+      ]
+      |> Enum.filter(& &1)
+      |> Enum.join("\n")
+
+    with {:ok, answer} <- LLM.json(system, prompt, schema, effort: "medium", max_tokens: 16_000) do
+      keywords =
+        for locale <- locales,
+            phrases = clean_phrases(answer[locale]),
+            phrases != [],
+            into: %{},
+            do: {locale, phrases}
+
+      if keywords["en"], do: {:ok, keywords}, else: {:error, "Claude returned no phrases"}
+    end
+  end
+
+  # Short phrases only, with any year written out as a number made `{year}`.
+  defp clean_phrases(phrases) when is_list(phrases) do
+    phrases
+    |> Enum.map(fn phrase ->
+      phrase |> String.trim() |> String.replace(~r/(?<!\d)20\d\d(?!\d)/, "{year}")
+    end)
+    |> Enum.filter(fn phrase ->
+      rest = String.replace(phrase, "{year}", "")
+
+      String.trim(rest) != "" and not String.contains?(rest, ["{", "}"]) and
+        String.length(phrase) <= 60 and length(String.split(phrase)) <= 7
+    end)
+    |> Enum.uniq()
+  end
+
+  defp clean_phrases(_), do: []
+
   defp to_article(title, summary, paragraphs) do
     paragraphs = paragraphs |> Enum.map(&String.trim/1) |> Enum.reject(&(&1 == ""))
 

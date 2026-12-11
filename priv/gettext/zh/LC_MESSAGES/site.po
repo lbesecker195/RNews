@@ -26,12 +26,12 @@ msgstr "返回首页"
 msgid "Continue reading"
 msgstr "继续阅读"
 
-#: lib/rnews_web/components/site_layouts.ex:89
+#: lib/rnews_web/components/site_layouts.ex:118
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "首页"
 
-#: lib/rnews_web/components/site_layouts.ex:33
+#: lib/rnews_web/components/site_layouts.ex:62
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "语言"
@@ -41,7 +41,7 @@ msgstr "语言"
 msgid "Latest"
 msgstr "最新"
 
-#: lib/rnews_web/site/page_html/article.html.heex:52
+#: lib/rnews_web/site/page_html/article.html.heex:70
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "更多%{category}新闻"
@@ -72,18 +72,18 @@ msgstr "暂无文章"
 msgid "Older"
 msgstr "较早"
 
-#: lib/rnews_web/site/page_controller.ex:115
+#: lib/rnews_web/site/page_controller.ex:132
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "页面未找到"
 
-#: lib/rnews_web/components/site_layouts.ex:82
+#: lib/rnews_web/components/site_layouts.ex:111
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "栏目"
 
-#: lib/rnews_web/site/page_controller.ex:64
+#: lib/rnews_web/site/page_controller.ex:65
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}的最新%{category}新闻。"
@@ -98,7 +98,7 @@ msgstr "您要查找的文章已被移动或不存在。"
 msgid "This translation is not ready yet, so the original English article is shown."
 msgstr "该译文尚未完成，因此显示英文原文。"
 
-#: lib/rnews_web/components/site_layouts.ex:122
+#: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "技术支持："
@@ -108,7 +108,12 @@ msgstr "技术支持："
 msgid "Read also"
 msgstr "延伸阅读"
 
-#: lib/rnews_web/components/site_layouts.ex:115
+#: lib/rnews_web/components/site_layouts.ex:38
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "每篇文章均依据已发表的报道撰写。"
+
+#: lib/rnews_web/site/page_html/article.html.heex:56
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "阅读本文英文版："

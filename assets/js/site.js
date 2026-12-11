@@ -6,6 +6,8 @@
 //   dwell_time    `seconds` the page was on screen. Time in a background tab
 //                 does not count. Sent each time the page is left or hidden,
 //                 with only the seconds since the last one, so add them up.
+//                 Every page view sends one, with 0 for a reader who left
+//                 within half a second.
 //   scroll_depth  `percent_scrolled`: 10, 20 ... 100, each once per page.
 //
 // SeriouslySimpleAnalytics measures both by itself.
@@ -37,6 +39,7 @@ gtag("config", ga4)
 const onScreen = () => document.visibilityState === "visible"
 let shownAt = onScreen() ? performance.now() : null
 let unsent = 0
+let sent = false
 
 function shown() {
   if (shownAt === null && onScreen()) shownAt = performance.now()
@@ -46,9 +49,10 @@ function hidden() {
   if (shownAt !== null) unsent += performance.now() - shownAt
   shownAt = null
 
-  const seconds = Math.floor(unsent / 1000)
-  if (seconds === 0) return
+  const seconds = Math.round(unsent / 1000)
+  if (seconds === 0 && sent) return
   unsent -= seconds * 1000
+  sent = true
   gtag("event", "dwell_time", {seconds, transport_type: "beacon"})
 }
 

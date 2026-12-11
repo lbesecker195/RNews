@@ -109,7 +109,7 @@ defmodule RNewsWeb.SiteLive.Form do
           placeholder="acct_abc123def4"
         />
         <p class="-mt-1 mb-4 text-sm text-base-content/70">
-          Free analytics without cookies, from <a
+          Free website analytics, from <a
             href="https://seriouslysimpleanalytics.com/"
             target="_blank"
             class="underline"

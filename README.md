@@ -69,8 +69,12 @@ translates them into 20 languages, and publishes them on your own domain.
    the actual count, and the version closer to 500 words is kept. The writer
    never sees the source text, so the result is new
    prose. It credits the original outlet, and the article page links to it.
-6. **Translate.** One `TranslateArticle` job per enabled language. Category
-   names are translated once, when a category is created or renamed.
+6. **Translate.** `RNews.Workers.TranslateArticles` sends all of an article's
+   translations to Claude as one [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
+   at half the normal price. Most batches finish within an hour (24 at most);
+   until then the other editions show the article in English. Translations that
+   fail are sent again. Category names are translated right away, once, when a
+   category is created or renamed.
 
 The facts behind each article are stored and shown in the dashboard.
 
@@ -320,7 +324,8 @@ English with `"translated": false`.
 
 RNews uses `claude-haiku-5-5` at `high` effort for the facts, the article
 and its translations ($0.10 / $0.50 per million input / output tokens). An
-article in all 21 languages costs about **$0.06**. Reading the article costs nothing in
+article in all 21 languages costs about **$0.03**, because translations go
+through the half-price Batch API. Reading the article costs nothing in
 API fees, because the crawler fetches it:
 
 | Step | Tokens in / out | Cost |
@@ -328,11 +333,11 @@ API fees, because the crawler fetches it:
 | Extract facts | 2.3k / 2.3k | $0.001 |
 | Write | 1.7k / 4.5k–7.9k | $0.002–0.004 |
 | Revise to length (only when needed) | 2.9k / 6.8k | $0.004 |
-| 20 translations | 1.5k / 3.5k–5.5k each | $0.04–0.06 in all |
+| 20 translations, batched | 1.5k / 3.5k–5.5k each | $0.02–0.03 in all |
 
 High effort means more thinking, which is billed as output: most of the
 output tokens above are thinking, not article text. Four daily sections come
-to about 120 articles a month, roughly $6–7. Each story the on-topic check
+to about 120 articles a month, roughly $4. Each story the on-topic check
 turns down along the way adds about $0.001.
 
 Haiku 5.5 bills a whole request at $0.50 / $2.50 once its prompt passes 100K

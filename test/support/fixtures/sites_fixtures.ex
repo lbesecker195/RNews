@@ -142,13 +142,6 @@ defmodule RNews.SitesFixtures do
             "paragraphs" => ["Paragraph one about the news.", "Paragraph two with context."]
           })
 
-        system =~ "news translator" ->
-          claude_text(%{
-            "title" => "Titre traduit",
-            "summary" => "Résumé traduit.",
-            "paragraphs" => ["Paragraphe un.", "Paragraphe deux."]
-          })
-
         system =~ "section" ->
           claude_text(Map.new(RNews.Locales.translations(), &{&1, "Name-#{&1}"}))
       end

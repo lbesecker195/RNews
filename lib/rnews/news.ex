@@ -26,7 +26,7 @@ defmodule RNews.News do
 
     with {:ok, article} <- result do
       site = Repo.get!(Site, category.site_id)
-      RNews.Workers.TranslateArticle.enqueue(article, site.translation_locales)
+      RNews.Workers.TranslateArticles.enqueue(article, site.translation_locales)
       Sites.broadcast_site(category.site_id, {:article_created, article})
       {:ok, article}
     end

@@ -9,7 +9,9 @@ defmodule RNews.News.Writer do
     2. `write_article/3` - a separate call writes a new ~500-word article from
        the fact list alone. The writer never sees the source text, so the
        result is new prose rather than a rewrite.
-    3. `translate_article/2` - renders the article in another language.
+    3. `translation_request/2` and `read_translation/1` - render the article in
+       another language. `RNews.Workers.TranslateArticles` sends these requests
+       in batches, which cost half as much.
   """
 
   alias RNews.LLM
@@ -254,10 +256,10 @@ defmodule RNews.News.Writer do
   ## 3. Translation
 
   @doc """
-  Translates an article (anything with `title`, `summary` and `body`) into
-  `locale`. Returns `{:ok, %{title:, summary:, body:}}`.
+  The Claude request that translates an article (anything with `title`,
+  `summary` and `body`) into `locale`. `read_translation/1` reads its answer.
   """
-  def translate_article(article, locale) do
+  def translation_request(article, locale) do
     language = Locales.english_name(locale)
     paragraphs = RNews.News.Article.paragraphs(article)
 
@@ -275,11 +277,15 @@ defmodule RNews.News.Writer do
     source =
       Jason.encode!(%{title: article.title, summary: article.summary, paragraphs: paragraphs})
 
-    with {:ok, %{"title" => title, "summary" => summary, "paragraphs" => translated}} <-
-           LLM.json(system, source, @article_schema, effort: "high") do
-      to_article(title, summary, translated)
-    end
+    LLM.json_request(system, source, @article_schema, effort: "high")
   end
+
+  @doc "Reads Claude's translation. Returns `{:ok, %{title:, summary:, body:}}`."
+  def read_translation(%{"title" => title, "summary" => summary, "paragraphs" => paragraphs}) do
+    to_article(title, summary, paragraphs)
+  end
+
+  def read_translation(_answer), do: {:error, "Claude returned an incomplete translation"}
 
   @doc "Translates a section name into every translation locale."
   def translate_category_name(name, keywords) do

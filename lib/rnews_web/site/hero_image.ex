@@ -1,8 +1,8 @@
 defmodule RNewsWeb.Site.HeroImage do
   @moduledoc """
   The picture at the top of an article. Each category below has five in
-  `priv/static/images/heroes`, and the address of the page picks one, so it
-  looks random but stays the same.
+  `priv/static/images/heroes`, and the address of the English page picks one, so
+  it looks random but stays the same, in every language.
   """
 
   @categories ~w(ai business compliance cosmic crypto entertainment health
@@ -10,8 +10,8 @@ defmodule RNewsWeb.Site.HeroImage do
   @per_category 5
 
   @doc """
-  The image for the page at `path`, as the paths of its files, or nil when the
-  category has none.
+  The image for the article whose English page is at `path`, as the paths of its
+  files, or nil when the category has none.
   """
   def for_path(%{slug: category}, path) when category in @categories do
     name = "#{category}-#{:erlang.phash2(path, @per_category) + 1}"

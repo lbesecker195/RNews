@@ -32,20 +32,26 @@ defmodule RNewsWeb.Site.HeroImageTest do
   end
 
   describe "on an article's page" do
+    @translations ["es", "fr", "de", "ja", "ar"]
+
     setup do
       site =
-        site_fixture(user_scope_fixture(), %{slug: "acme", translation_locales: ["es"]})
+        site_fixture(user_scope_fixture(), %{slug: "acme", translation_locales: @translations})
 
       %{site: site}
     end
 
-    test "the image shows, and shared links and search engines get it", %{site: site} do
+    test "the same image shows in every language, and shared links and search engines get it", %{
+      site: site
+    } do
       category = category_fixture(site, %{name: "Crypto"})
       article = %{article_fixture(category) | category: category}
-      translation_fixture(article, "es")
+      for locale <- @translations, do: translation_fixture(article, locale)
 
-      for path <- [Paths.article_path("en", article), Paths.article_path("es", article)] do
-        hero = HeroImage.for_path(category, path)
+      hero = HeroImage.for_path(category, Paths.article_path("en", article))
+
+      for locale <- ["en" | @translations] do
+        path = Paths.article_path(locale, article)
         html = site_conn(site) |> get(path) |> html_response(200)
         document = LazyHTML.from_document(html)
         image = LazyHTML.query(document, "article img#hero")

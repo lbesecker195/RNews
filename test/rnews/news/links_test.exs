@@ -36,7 +36,7 @@ defmodule RNews.News.LinksTest do
     assert_enqueued(worker: LinkArticle, args: %{article_id: new.id})
     assert :ok = perform_job(LinkArticle, %{article_id: new.id})
 
-    assert [%{article: target, score: score, newer?: _}] = News.list_links(old)
+    assert [%{article: target, score: score}] = News.list_links(old)
     assert target.title == "HubSpot doubles its prices" and target.slug == new.slug
     assert score > 0 and score <= 1
     assert titles(new) == ["HubSpot names a new chief"]
@@ -77,7 +77,7 @@ defmodule RNews.News.LinksTest do
     assert titles(new) == []
   end
 
-  test "links to newer articles first, then the most alike", %{category: category} do
+  test "lists older and newer articles, the most alike first", %{category: category} do
     [older, article, newer] =
       for days <- [3, 2, 1] do
         story(category, "Story from #{days} days ago", "pottery")
@@ -87,7 +87,7 @@ defmodule RNews.News.LinksTest do
         |> RNews.Repo.update!()
       end
 
-    for {target, score} <- [{older, 0.9}, {newer, 0.1}] do
+    for {target, score} <- [{newer, 0.1}, {older, 0.9}] do
       RNews.Repo.insert!(%RNews.News.ArticleLink{
         article_id: article.id,
         target_id: target.id,
@@ -95,8 +95,9 @@ defmodule RNews.News.LinksTest do
       })
     end
 
-    assert titles(article) == [newer.title, older.title]
-    assert [%{newer?: true}, %{newer?: false}] = News.list_links(article)
+    assert titles(article) == [older.title, newer.title]
+    assert [%{article: %{published_at: date}} | _] = News.list_links(article)
+    assert date == older.published_at
   end
 
   test "links only to articles in the language being read", %{site: site, category: category} do

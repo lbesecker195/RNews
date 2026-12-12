@@ -153,7 +153,7 @@ defmodule RNewsWeb.Site.PageController do
   end
 
   # The articles this one links to in its text, and those shown below it. An
-  # article links to others once it is a day old, to newer ones first. One
+  # article links to others once it is a day old, to the newest ones first. One
   # with few related ones also links to the newest in its category.
   defp links(site, article, locale) do
     recent =
@@ -168,7 +168,7 @@ defmodule RNewsWeb.Site.PageController do
       linked = Enum.map(links, & &1.article.id)
       recent = Enum.reject(recent, &(&1.id in linked))
       extra = Enum.take(recent, max(@min_links - length(links), 0))
-      extra_links = Enum.map(extra, &%{article: &1, score: 0.0, newer?: true})
+      extra_links = Enum.map(extra, &%{article: &1, score: 0.0})
 
       {links ++ extra_links, Enum.take(recent -- extra, 4)}
     end

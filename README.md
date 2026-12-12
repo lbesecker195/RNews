@@ -88,8 +88,9 @@ translates them into 23 languages, and publishes them on your own domain.
    its page links about ten phrases of three to five words, in every language,
    each around something it shares with a related headline. With fewer than ten
    it adds up to two "Read also" lines, to the newest articles in its category
-   if nothing is related. Newer articles come first, so links lead from older
-   articles to newer ones. The links are not random: they stay the same until
+   if nothing is related. The newer a related article, the sooner it gets a
+   link, but being new does not make up for being about something else. The
+   links are not random: they stay the same until
    there is a new related article, or the site's common words are counted again
    (weekly, `RNews.News.CommonWords`). See `RNewsWeb.Site.Interlinks`.
 

@@ -8,6 +8,8 @@ defmodule RNewsWeb.Site.Interlinks do
   the translated text with the translated headline. Related articles without a
   link in the text can get a "Read also" line instead.
 
+  The newest of the related articles come first. How new one is counts by its
+  place among them, not by its age, so the links do not change from day to day.
   The same text, related articles and common words always give the same links.
 
   A paragraph that starts with `## ` is a heading, and one whose lines all
@@ -38,9 +40,10 @@ defmodule RNewsWeb.Site.Interlinks do
   # plain word in common is worth a link, and when one name is.
   @alike 0.1
   @a_little_alike 0.04
-  # What being alike, and being the newer one, adds to a link's score.
+  # What being alike, and being the newest of the related articles, adds to a
+  # link's score. The others get less, the older they are.
   @alike_worth 40
-  @newer_worth 4
+  @newest_worth 24
 
   @doc """
   Splits an article into blocks to show in order:
@@ -56,6 +59,7 @@ defmodule RNewsWeb.Site.Interlinks do
   def blocks(paragraphs, related, common \\ %{words: %{}, pairs: MapSet.new()}) do
     blocks = paragraphs |> Enum.map(&block/1) |> Enum.with_index()
     texts = for {{:paragraph, text}, index} <- blocks, do: {index, text}
+    related = rank(related)
     links = links(texts, related, common)
     linked = MapSet.new(links, & &1.article)
 
@@ -124,6 +128,29 @@ defmodule RNewsWeb.Site.Interlinks do
 
   ## Choosing links
 
+  # Puts the related articles in order: the more alike and the newer, the
+  # better. Being new counts in full only for one that is enough alike, so a
+  # new story about something else does not take the place of a related one.
+  defp rank(related) do
+    dates =
+      related
+      |> Enum.map(& &1.article.published_at)
+      |> Enum.uniq()
+      |> Enum.sort({:asc, DateTime})
+
+    # From 0 for the oldest to 1 for the newest.
+    newness =
+      for {date, place} <- Enum.with_index(dates, 1), into: %{}, do: {date, place / length(dates)}
+
+    related
+    |> Enum.map(fn %{article: article, score: score} = link ->
+      new = newness[article.published_at] * min(score / @alike, 1)
+      worth = @alike_worth * min(score, 0.3) + @newest_worth * new
+      Map.put(link, :worth, worth)
+    end)
+    |> Enum.sort_by(&(-&1.worth))
+  end
+
   # Takes the best phrases first, one per paragraph, then a second and a third
   # in the paragraphs that have more, until there are enough.
   defp links(texts, related, common) do
@@ -133,8 +160,7 @@ defmodule RNewsWeb.Site.Interlinks do
       related
       |> Enum.flat_map(fn link ->
         for phrase <- phrases(text.headlines[link.article.title], link.score, text) do
-          newer = if link.newer?, do: @newer_worth, else: 0
-          Map.merge(phrase, %{article: link.article, score: phrase.score + newer})
+          Map.merge(phrase, %{article: link.article, score: phrase.score + link.worth})
         end
       end)
       |> Enum.sort_by(&{-&1.score, &1.first})
@@ -220,9 +246,7 @@ defmodule RNewsWeb.Site.Interlinks do
         size: last.at + last.size - first.at,
         seed: key,
         words: for(i <- phrase.first..phrase.last, do: elem(text.words, i).key),
-        score:
-          phrase.score + weight + @alike_worth * min(score, 0.3) -
-            4 * max(needed - phrase.shared, 0)
+        score: phrase.score + weight - 4 * max(needed - phrase.shared, 0)
       })
     end
   end

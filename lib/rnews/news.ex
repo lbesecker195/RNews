@@ -219,22 +219,20 @@ defmodule RNews.News do
 
   @doc """
   The articles `article` could link to, in the language it is shown in, as
-  `%{article: article, score: score, newer?: newer?}`. The newer ones come
-  first, so links lead from older articles to newer ones, then the most alike
-  (see `RNews.News.Links`). The articles have no body or facts.
+  `%{article: article, score: score}`, the most alike first (see
+  `RNews.News.Links`). The articles have no body or facts.
   """
-  def list_links(%Article{id: id, locale: locale, published_at: published_at}, limit \\ 40) do
+  def list_links(%Article{id: id, locale: locale}, limit \\ 60) do
     from(a in Article,
       join: l in ArticleLink,
       on: l.target_id == a.id,
       where: l.article_id == ^id,
-      order_by: [desc: a.published_at > ^published_at, desc: l.score, desc: a.id],
+      order_by: [desc: l.score, desc: a.id],
       limit: ^limit,
       preload: [:category],
       select: %{
         article: struct(a, [:id, :slug, :title, :summary, :published_at, :site_id, :category_id]),
-        score: l.score,
-        newer?: a.published_at > ^published_at
+        score: l.score
       }
     )
     |> only_translated(locale)

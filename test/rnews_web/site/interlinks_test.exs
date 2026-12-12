@@ -10,7 +10,10 @@ defmodule RNewsWeb.Site.InterlinksTest do
     do: %{words: words |> Enum.with_index() |> Map.new(), pairs: MapSet.new(pairs)}
 
   defp links(titles, score \\ 0.2),
-    do: for(title <- titles, do: %{article: %{title: title}, score: score, newer?: false})
+    do: for(title <- titles, do: link(title, score, ~U[2026-12-01 00:00:00Z]))
+
+  defp link(title, score, date),
+    do: %{article: %{title: title, published_at: date}, score: score}
 
   # Shows links as [text] and "Read also" lines as + title.
   defp show(paragraphs, links, common \\ common()) do
@@ -94,13 +97,40 @@ defmodule RNewsWeb.Site.InterlinksTest do
     assert Enum.all?(Interlinks.blocks(text, links, common()), &match?({:paragraph, _}, &1))
   end
 
-  test "prefers the more alike article, and the newer one" do
-    text = ["It is the Acme robot factory that grew."]
-    [one, other] = links(["Acme Robots Dance", "Acme Robots Sing"])
+  # Which of these articles gets the only link there is room for.
+  defp linked(links) do
+    blocks = Interlinks.blocks(["It is the Acme robot factory that grew."], links, common())
+    [title] = for {:paragraph, parts} <- blocks, {_text, article} <- parts, do: article.title
+    title
+  end
 
-    assert show(text, [one, %{other | score: 0.3}]) |> List.last() == "+ Acme Robots Dance"
-    assert show(text, [one, %{other | newer?: true}]) |> List.last() == "+ Acme Robots Dance"
-    assert show(text, [%{one | newer?: true}, other]) |> List.last() == "+ Acme Robots Sing"
+  test "prefers the newest article, then the next newest" do
+    [old, newer, newest] =
+      for {name, day} <- [{"Dance", 1}, {"Sing", 2}, {"Jump", 3}],
+          do:
+            link(
+              "Acme Robots #{name}",
+              0.2,
+              DateTime.new!(Date.new!(2026, 12, day), ~T[00:00:00])
+            )
+
+    for links <- [[old, newer, newest], [newest, old, newer]] do
+      assert linked(links) == "Acme Robots Jump"
+      assert linked(links -- [newest]) == "Acme Robots Sing"
+      # The lines go to the newest of the others.
+      assert show(["It is the Acme robot factory that grew.", "b", "c"], links) |> List.last() ==
+               "+ Acme Robots Dance"
+    end
+
+    # Of two from the same time, the more alike.
+    assert linked([old, %{old | article: %{old.article | title: "Acme Sings"}, score: 0.3}]) ==
+             "Acme Sings"
+  end
+
+  test "a newer article does not replace a much closer one" do
+    close = link("Acme Robots Dance", 0.3, ~U[2026-11-01 00:00:00Z])
+    loose = link("Acme Robots Sing", 0.02, ~U[2026-12-01 00:00:00Z])
+    assert linked([loose, close]) == "Acme Robots Dance"
   end
 
   test "one plain word is not enough for articles that are hardly alike" do

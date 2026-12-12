@@ -54,7 +54,8 @@ config :rnews, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"*/5 * * * *", RNews.Workers.Scheduler},
-       {"*/15 * * * *", RNews.Workers.SubmitIndexNow}
+       {"*/15 * * * *", RNews.Workers.SubmitIndexNow},
+       {"20 4 * * *", RNews.Workers.CountCommonWords}
      ]},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}
   ]

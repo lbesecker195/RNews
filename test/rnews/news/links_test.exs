@@ -27,7 +27,7 @@ defmodule RNews.News.LinksTest do
     })
   end
 
-  defp titles(article), do: for({target, _terms} <- News.list_links(article), do: target.title)
+  defp titles(article), do: Enum.map(News.list_links(article), & &1.article.title)
 
   test "links articles that share rare words, in both directions", %{category: category} do
     old = story(category, "HubSpot names a new chief", "hubspot")
@@ -36,7 +36,9 @@ defmodule RNews.News.LinksTest do
     assert_enqueued(worker: LinkArticle, args: %{article_id: new.id})
     assert :ok = perform_job(LinkArticle, %{article_id: new.id})
 
-    assert [{%{title: "HubSpot doubles its prices"}, ["hubspot" | _]}] = News.list_links(old)
+    assert [%{article: target, score: score, newer?: _}] = News.list_links(old)
+    assert target.title == "HubSpot doubles its prices" and target.slug == new.slug
+    assert score > 0 and score <= 1
     assert titles(new) == ["HubSpot names a new chief"]
 
     # Running it again changes nothing.
@@ -44,33 +46,26 @@ defmodule RNews.News.LinksTest do
     assert titles(new) == ["HubSpot names a new chief"]
   end
 
-  test "two articles that are a little alike share only names worth a link" do
-    one = %{
-      id: 1,
-      title: "HubSpot Moves Its Framework",
-      summary: "",
-      body: "A framework for #{words("a")}."
-    }
+  test "articles are more alike the more rare words they share" do
+    one = %{id: 1, title: "HubSpot Moves Its Framework", summary: "", body: ""}
+    two = %{id: 2, title: "HubSpot Framework in January", summary: "", body: ""}
+    three = %{id: 3, title: "HubSpot Hires", summary: "", body: ""}
+    rest = for id <- 4..12, do: %{id: id, title: "Story about #{id}x", summary: "", body: ""}
 
-    two = %{
-      id: 2,
-      title: "HubSpot Framework in January",
-      summary: "",
-      body: "One framework and #{words("b")}."
-    }
-
-    rest = for id <- 3..12, do: %{id: id, title: "Story", summary: "", body: words("c#{id}x")}
-
-    assert [{2, score, ["hubspot"]}] = Links.related(one, [two | rest])
-    assert score > 0.05 and score < 0.15
+    assert [{2, high}, {3, low}] = Links.related(one, [two, three | rest])
+    assert 1 > high and high > low and low > 0
   end
 
-  # Words that no other text has, each used often enough to count.
-  defp words(prefix) do
-    for(n <- 1..18, do: "#{prefix}word#{n}")
-    |> List.duplicate(3)
-    |> List.flatten()
-    |> Enum.join(" ")
+  test "links a whole site anew", %{site: site, category: category} do
+    old = story(category, "HubSpot names a new chief", "hubspot")
+    new = story(category, "HubSpot doubles its prices", "hubspot")
+    [chess] = for a <- RNews.Repo.all(News.Article), a.title == "News about chess", do: a
+
+    RNews.Repo.insert!(%News.ArticleLink{article_id: old.id, target_id: chess.id, score: 0.9})
+
+    assert :ok = Links.refresh_site(site.id)
+    assert titles(old) == ["HubSpot doubles its prices"]
+    assert titles(new) == ["HubSpot names a new chief"]
   end
 
   test "does not link articles on another site", %{category: category} do
@@ -101,6 +96,7 @@ defmodule RNews.News.LinksTest do
     end
 
     assert titles(article) == [newer.title, older.title]
+    assert [%{newer?: true}, %{newer?: false}] = News.list_links(article)
   end
 
   test "links only to articles in the language being read", %{site: site, category: category} do
@@ -113,7 +109,9 @@ defmodule RNews.News.LinksTest do
     assert titles(spanish) == []
 
     translation_fixture(old, "es", %{title: "HubSpot nombra a su jefe"})
-    assert titles(spanish) == ["HubSpot nombra a su jefe"]
+    assert [%{article: target}] = News.list_links(spanish)
+    assert %{title: "HubSpot nombra a su jefe", locale: "es", summary: "Resumen."} = target
+    assert target.category.slug == category.slug
   end
 
   test "gives up on an article that was deleted" do

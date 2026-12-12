@@ -5,6 +5,13 @@ writes original articles about the top stories on Google News,
 translates them into the languages you choose, out of 23, and publishes them on
 your own domain.
 
+- **Get one:** [build your own AI news site](https://app.rnews1.com/), from $29 a
+  month, or [see both plans](https://app.rnews1.com/#pricing).
+- **See one:** [www.rnews1.com](https://www.rnews1.com/) is our own, with daily
+  news and guides in 24 languages.
+
+## What it does
+
 - **Login and dashboard.** Email magic-link login (with optional password),
   plus a LiveView dashboard that updates live as articles are written.
 - **Your categories.** Each section of a site is a set of keywords, an
@@ -35,6 +42,35 @@ your own domain.
 - **No dead ends.** An address without a page redirects (301) to the category it
   names (`/es/science/old-story` to `/es/category/science`), or to the front
   page. Only files, hidden paths and the API answer 404.
+
+## Directories
+
+Each has a README of its own, down to the smallest.
+
+| Directory | What is in it |
+|---|---|
+| `lib/rnews` | accounts, billing, sites, and writing and translating the news |
+| `lib/rnews_web` | the dashboard, the JSON API and the public news sites |
+| `assets` | CSS and JavaScript |
+| `config` | settings for each environment |
+| `priv` | the crawler, interface translations, database migrations and images |
+| `test` | the tests |
+| `deploy`, `rel` | what puts RNews on the server |
+| `www` | the categories of [our own news site](https://www.rnews1.com/) |
+
+The categories in `www`, live:
+[artificial intelligence](https://www.rnews1.com/category/ai),
+[business and markets](https://www.rnews1.com/category/business),
+[compliance and privacy](https://www.rnews1.com/category/compliance),
+[space and astronomy](https://www.rnews1.com/category/cosmic),
+[crypto and blockchain](https://www.rnews1.com/category/crypto),
+[film, TV and music](https://www.rnews1.com/category/entertainment),
+[health and medicine](https://www.rnews1.com/category/health),
+[world affairs](https://www.rnews1.com/category/international),
+[science and research](https://www.rnews1.com/category/science),
+[sports and leagues](https://www.rnews1.com/category/sports),
+[technology and gadgets](https://www.rnews1.com/category/technology) and
+[US politics and courts](https://www.rnews1.com/category/usa).
 
 ## How an article is made
 

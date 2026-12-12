@@ -1,0 +1,27 @@
+# `lib/rnews_web/site`
+
+The public news sites. These pages have no session, no forms and no `app.js`, so
+they load fast and work on any domain.
+
+- `api_controller.ex`: The article API on a news site's own host.
+- `hero_image.ex`: The picture at the top of an article, or of the guide on a
+  tag's page.
+- `interlinks.ex`: Places links in an article's text, about ten of them: half to
+  related articles, and half to the guides on the pages of tags.
+- `missing_page.ex`: Where a reader goes from an address the site has no page
+  for: the category the address names, or the front page when it names none.
+- `page_controller.ex`: The pages of a news site.
+- `page_html.ex`: Templates for the public news sites.
+- `paths.ex`: Locale-aware paths for the public news sites (checked against
+  `RNewsWeb.SiteRouter`).
+- `powered_by.ex`: The anchor text of the "Powered by" link in every news site's
+  footer.
+- `sitemap_controller.ex`: What a news site has for search engines: robots.txt,
+  its sitemaps, and the key that lets `RNews.IndexNow` send its new pages.
+
+## See it live
+
+- [international news today](https://www.rnews1.com/category/international): a category page
+- [how Bitcoin gets its value](https://www.rnews1.com/how-bitcoin-gets-its-value): a guide with its stories
+- [news sitemap](https://www.rnews1.com/sitemap.xml): every page, for search engines
+- [news site on your domain](https://app.rnews1.com/): get one

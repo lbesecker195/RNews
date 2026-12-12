@@ -10,6 +10,25 @@ defmodule RNewsWeb.Site.PageHTML do
 
   embed_templates "page_html/*"
 
+  @doc "The picture at the top of an article or guide. See `RNewsWeb.Site.HeroImage`."
+  attr :hero, :map, required: true
+
+  def hero_image(assigns) do
+    ~H"""
+    <img
+      id="hero"
+      src={@hero.large}
+      srcset={"#{@hero.small} 800w, #{@hero.large} 1600w"}
+      sizes="(min-width: 48rem) 48rem, 100vw"
+      width="1600"
+      height="900"
+      alt=""
+      fetchpriority="high"
+      class="mt-6 aspect-video w-full rounded-lg bg-zinc-100 object-cover"
+    />
+    """
+  end
+
   @doc "One block of an article's text. See `RNewsWeb.Site.Interlinks`."
   attr :block, :any, required: true
   attr :locale, :string, required: true
@@ -109,27 +128,29 @@ defmodule RNewsWeb.Site.PageHTML do
         "publisher" => publisher(site)
       }
 
-    data = if assigns.image, do: Map.put(data, "image", [assigns.image]), else: data
-    json_ld(%{data: data})
+    json_ld(%{data: put_image(data, assigns.image)})
   end
 
   @doc "schema.org Article markup for the guide on a tag's page."
-  def guide_json_ld(%{guide: guide, site: site, canonical_url: url}) do
-    json_ld(%{
-      data: %{
-        "@context" => "https://schema.org",
-        "@type" => "Article",
-        "headline" => guide.title,
-        "description" => guide.summary,
-        "inLanguage" => RNews.Locales.html_lang(guide.locale),
-        "datePublished" => DateTime.to_iso8601(guide.inserted_at),
-        "dateModified" => DateTime.to_iso8601(guide.updated_at),
-        "mainEntityOfPage" => url,
-        "author" => %{"@type" => "Organization", "name" => site.name},
-        "publisher" => publisher(site)
-      }
-    })
+  def guide_json_ld(%{guide: guide, site: site, canonical_url: url, image: image}) do
+    data = %{
+      "@context" => "https://schema.org",
+      "@type" => "Article",
+      "headline" => guide.title,
+      "description" => guide.summary,
+      "inLanguage" => RNews.Locales.html_lang(guide.locale),
+      "datePublished" => DateTime.to_iso8601(guide.inserted_at),
+      "dateModified" => DateTime.to_iso8601(guide.updated_at),
+      "mainEntityOfPage" => url,
+      "author" => %{"@type" => "Organization", "name" => site.name},
+      "publisher" => publisher(site)
+    }
+
+    json_ld(%{data: put_image(data, image)})
   end
+
+  defp put_image(data, nil), do: data
+  defp put_image(data, url), do: Map.put(data, "image", [url])
 
   defp publisher(%{name: name, logo_url: nil}), do: %{"@type" => "Organization", "name" => name}
   defp publisher(site), do: Map.put(publisher(%{site | logo_url: nil}), "logo", site.logo_url)

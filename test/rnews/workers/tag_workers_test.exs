@@ -233,10 +233,11 @@ defmodule RNews.Workers.TagWorkersTest do
       assert request["system"] =~ "into Spanish"
 
       # The heading stays one, whatever the translation makes of it.
-      answer = %{"title" => "T", "summary" => "S", "paragraphs" => ["Uno.", "Dentro", "palabra"]}
+      text = String.duplicate("palabra ", 1_900) |> String.trim()
+      answer = %{"title" => "T", "summary" => "S", "paragraphs" => ["Uno.", "Dentro", text]}
       stub_results([{spanish, succeeded(answer)}])
       assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_2"})
-      assert Tags.get_guide(tag.id, "es").body == "Uno.\n\n## Dentro\n\npalabra"
+      assert Tags.get_guide(tag.id, "es").body == "Uno.\n\n## Dentro\n\n" <> text
       assert [{%{name: "Coinbase"}, "en"}] = Tags.list_without_guide(10)
     end
 

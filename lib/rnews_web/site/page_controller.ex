@@ -1,4 +1,9 @@
 defmodule RNewsWeb.Site.PageController do
+  @moduledoc """
+  The pages of a news site. A translated edition only has the articles that
+  are translated: the address of any other leads to its category until then,
+  so search engines never find the English text twice.
+  """
   use RNewsWeb, :controller
 
   alias RNews.{Locales, News, Sites}
@@ -15,12 +20,12 @@ defmodule RNewsWeb.Site.PageController do
   def home(conn, _params) do
     site = conn.assigns.current_site
     locale = conn.assigns.locale
-    articles = News.list_recent(site, locale: locale, limit: 13)
+    articles = list_recent(site, locale, limit: 13)
 
     sections =
       if length(conn.assigns.categories) > 1 do
         for category <- conn.assigns.categories,
-            items = News.list_recent(site, category: category, locale: locale, limit: 4),
+            items = list_recent(site, locale, category: category, limit: 4),
             items != [],
             do: {category, items}
       else
@@ -49,12 +54,11 @@ defmodule RNewsWeb.Site.PageController do
 
       category ->
         page = params |> Map.get("page", "1") |> parse_page()
-        total = News.count_articles(site, category)
+        total = News.count_articles(category, locale)
 
         articles =
-          News.list_recent(site,
+          list_recent(site, locale,
             category: category,
-            locale: locale,
             limit: @per_page,
             offset: (page - 1) * @per_page
           )
@@ -89,6 +93,10 @@ defmodule RNewsWeb.Site.PageController do
       nil ->
         not_found(conn, params)
 
+      article when article.locale != locale ->
+        # It will be there once it is translated, so this redirect is temporary.
+        redirect(conn, to: with_query(conn, Paths.category_path(locale, article.category.slug)))
+
       article ->
         path = Paths.article_path(locale, article)
 
@@ -101,12 +109,19 @@ defmodule RNewsWeb.Site.PageController do
   defp show_article(conn, article) do
     site = conn.assigns.current_site
     {links, related} = links(site, article, conn.assigns.locale)
+    locales = News.article_locales(article)
 
     conn
     |> put_seo(
       title: "#{article.title} · #{site.name}",
       description: article.summary,
-      path_fun: &Paths.article_path(&1, article),
+      # In the language menu, the others lead to the category.
+      path_fun:
+        &if(&1 in locales,
+          do: Paths.article_path(&1, article),
+          else: Paths.category_path(&1, article.category.slug)
+        ),
+      locales: locales,
       type: "article"
     )
     |> assign(:current_category, article.category)
@@ -119,12 +134,16 @@ defmodule RNewsWeb.Site.PageController do
   end
 
   defp moved(conn, path) do
-    query = if conn.query_string == "", do: "", else: "?" <> conn.query_string
-
     conn
     |> put_status(:moved_permanently)
-    |> redirect(to: path <> query)
+    |> redirect(to: with_query(conn, path))
   end
+
+  defp with_query(%{query_string: ""}, path), do: path
+  defp with_query(%{query_string: query}, path), do: path <> "?" <> query
+
+  defp list_recent(site, locale, opts),
+    do: News.list_recent(site, [locale: locale, translated_only: true] ++ opts)
 
   # The articles this one links to in its text, and those shown below it. An
   # article links to others once it is a day old, to newer ones first. One
@@ -132,7 +151,7 @@ defmodule RNewsWeb.Site.PageController do
   defp links(site, article, locale) do
     recent =
       site
-      |> News.list_recent(category: article.category, locale: locale, limit: 10)
+      |> list_recent(locale, category: article.category, limit: 10)
       |> Enum.reject(&(&1.id == article.id))
 
     if DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now()) do
@@ -142,12 +161,7 @@ defmodule RNewsWeb.Site.PageController do
       links = News.list_links(article, Interlinks.max_inline() + 2)
       linked = Enum.map(links, fn {target, _terms} -> target.id end)
       recent = Enum.reject(recent, &(&1.id in linked))
-
-      # Not one that is still waiting for its translation.
-      extra =
-        recent
-        |> Enum.filter(&(&1.locale == article.locale))
-        |> Enum.take(max(@min_links - length(links), 0))
+      extra = Enum.take(recent, max(@min_links - length(links), 0))
 
       {links ++ Enum.map(extra, &{&1, []}), Enum.take(recent -- extra, 4)}
     end
@@ -204,12 +218,13 @@ defmodule RNewsWeb.Site.PageController do
   end
 
   # Title, description, canonical URL and the hreflang alternates of the
-  # same page in every language the site publishes.
+  # same page in every language the site publishes, or those in `:locales`.
   defp put_seo(conn, opts) do
     site = conn.assigns.current_site
     base = Sites.public_url(site)
     path_fun = Keyword.fetch!(opts, :path_fun)
     locales = Sites.locales(site)
+    alternates = Enum.filter(locales, &(&1 in Keyword.get(opts, :locales, locales)))
 
     conn
     |> assign(:page_title, opts[:title])
@@ -218,7 +233,7 @@ defmodule RNewsWeb.Site.PageController do
     |> assign(:page_path, path_fun.(conn.assigns.locale))
     |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale))
     |> assign(:locale_paths, Map.new(locales, &{&1, path_fun.(&1)}))
-    |> assign(:alternates, Enum.map(locales, &{Locales.html_lang(&1), base <> path_fun.(&1)}))
+    |> assign(:alternates, Enum.map(alternates, &{Locales.html_lang(&1), base <> path_fun.(&1)}))
     |> assign(:x_default_url, base <> path_fun.(Locales.source()))
   end
 

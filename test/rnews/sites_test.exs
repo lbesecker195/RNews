@@ -268,13 +268,21 @@ defmodule RNews.SitesTest do
 
   describe "verify_domain/2" do
     test "accepts a CNAME to the site's own subdomain", %{scope: scope} do
-      site = site_fixture(scope, %{slug: "acme", custom_domain: "news.acme.com"})
+      site =
+        scope
+        |> site_fixture(%{slug: "acme", custom_domain: "news.acme.com"})
+        |> Ecto.Changeset.change(indexnow_at: DateTime.utc_now(:second))
+        |> RNews.Repo.update!()
+
       assert Sites.cname_target(site) == "acme.localhost"
 
       RNews.FakeDNS.put(%{{"news.acme.com", :cname} => ["Acme.Localhost."]})
       assert {:ok, verified} = Sites.verify_domain(scope, site)
       assert verified.domain_verified_at
       assert Sites.site_for_host("news.acme.com").id == site.id
+
+      # Its pages have new addresses, so search engines get them all again.
+      assert verified.indexnow_at == nil
     after
       RNews.FakeDNS.reset()
     end

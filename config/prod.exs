@@ -23,6 +23,10 @@ config :rnews, RNewsWeb.Endpoint,
     ]
   ]
 
+# Tell search engines about new pages. Only here, so a development copy never
+# sends them its addresses.
+config :rnews, RNews.IndexNow, enabled: true
+
 # Configure Swoosh API Client
 config :swoosh, api_client: Swoosh.ApiClient.Req
 

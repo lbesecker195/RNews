@@ -58,6 +58,10 @@ config :rnews, RNews.LLM,
   api_key: "test-key",
   req_options: [plug: {Req.Test, RNews.LLM}, retry: false]
 
+config :rnews, RNews.IndexNow,
+  enabled: true,
+  req_options: [plug: {Req.Test, RNews.IndexNow}, retry: false]
+
 config :rnews, :google_news_req_options, plug: {Req.Test, RNews.News.GoogleNews}, retry: false
 config :rnews, :dns_resolver, RNews.FakeDNS
 config :rnews, :article_reader, RNews.FakeArticleReader

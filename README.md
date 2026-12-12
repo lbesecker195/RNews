@@ -27,6 +27,9 @@ translates them into 23 languages, and publishes them on your own domain.
   Japanese, Korean and Chinese. Article text, category names and the site's own
   interface are all translated, and pages carry `hreflang` alternates and a
   multilingual sitemap.
+- **Found by search engines.** New and changed articles go to Bing, Yandex,
+  Naver, Seznam and Yep through [IndexNow](https://www.indexnow.org) every 15
+  minutes (`RNews.IndexNow`). Google does not take part; it reads the sitemap.
 - **No dead ends.** An address without a page redirects (301) to the category it
   names (`/es/science/old-story` to `/es/category/science`), or to the front
   page. Only files, hidden paths and the API answer 404.
@@ -76,8 +79,8 @@ translates them into 23 languages, and publishes them on your own domain.
 6. **Translate.** `RNews.Workers.TranslateArticles` sends all of an article's
    translations to Claude as one [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
    at half the normal price. Most batches finish within an hour (24 at most);
-   until then the other editions show the article in English. Translations that
-   fail are sent again. Category names are translated right away, once, when a
+   until then the other editions leave the article out, and its address there
+   redirects (302) to its category. Translations that fail are sent again. Category names are translated right away, once, when a
    category is created or renamed. A category whose URL slug changes keeps the
    old one, and its old pages redirect (301) to the new ones.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare

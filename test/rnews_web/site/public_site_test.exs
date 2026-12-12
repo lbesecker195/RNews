@@ -58,24 +58,68 @@ defmodule RNewsWeb.PublicSiteTest do
     assert get_resp_cookies(conn) == %{}
   end
 
-  test "the Spanish edition translates the menu and chrome, and falls back for untranslated articles",
+  test "the Spanish edition has translated menus and chrome, and only translated articles",
        %{site: site, article: article} do
     html = site_conn(site) |> get("/es") |> html_response(200)
     assert html =~ ~s(lang="es" dir="ltr" data-theme="light")
     assert html =~ "Vehículos eléctricos"
     assert html =~ "Inicio"
-    assert html =~ ~s(href="#{article_path(article, "es")}")
+    refute html =~ article.slug
 
-    html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
-    assert html =~ "Esta traducción aún no está lista"
-    assert html =~ "Charging gets cheaper"
+    html = site_conn(site) |> get("/es/category/electric-vehicles") |> html_response(200)
+    refute html =~ article.slug
 
     translation_fixture(article, "es", %{title: "La carga se abarata", body: "Uno.\n\nDos."})
+
+    for path <- ["/es", "/es/category/electric-vehicles"] do
+      html = site_conn(site) |> get(path) |> html_response(200)
+      assert html =~ ~s(href="#{article_path(article, "es")}"), path
+    end
+
     html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
     assert html =~ "La carga se abarata"
-    refute html =~ "Esta traducción aún no está lista"
     assert html =~ "Cada artículo se redacta a partir de información publicada."
     assert html =~ ~s("@type":"NewsArticle")
+  end
+
+  test "an article leads to its category until it is translated", %{site: site, article: article} do
+    category = "/es/category/electric-vehicles"
+
+    for path <- [article_path(article, "es"), "/es/article/#{article.slug}"] do
+      assert site_conn(site) |> get(path) |> redirected_to(302) == category
+    end
+
+    assert site_conn(site)
+           |> get(article_path(article, "es") <> "?utm_source=x")
+           |> redirected_to() ==
+             category <> "?utm_source=x"
+
+    # Search engines only learn of the languages it has. Readers can switch to
+    # its category in the others.
+    translation_fixture(article, "ja", %{title: "充電が安くなる"})
+    html = site_conn(site) |> get(article_path(article)) |> html_response(200)
+    document = LazyHTML.from_document(html)
+
+    assert document |> LazyHTML.query("link[rel='alternate']") |> LazyHTML.attribute("hreflang") ==
+             ["en", "ja", "x-default"]
+
+    assert document |> LazyHTML.query("#language-menu a") |> LazyHTML.attribute("href") ==
+             [article_path(article), category, article_path(article, "ja")]
+  end
+
+  test "a translated category counts only its translated articles", %{
+    site: site,
+    category: category,
+    article: article
+  } do
+    translation_fixture(article, "es")
+    for n <- 1..20, do: article_fixture(category, %{title: "Story number #{n}"})
+
+    assert site_conn(site) |> get("/category/electric-vehicles") |> html_response(200) =~
+             "?page=2"
+
+    refute site_conn(site) |> get("/es/category/electric-vehicles") |> html_response(200) =~
+             "?page="
   end
 
   test "category and article pages", %{site: site, article: article} do
@@ -211,13 +255,10 @@ defmodule RNewsWeb.PublicSiteTest do
       |> LazyHTML.query("#english-version a")
     end
 
-    # Whether or not its translation is ready.
-    for path <- [article_path(article, "es"), article_path(article, "ja")] do
-      link = link.(path)
-      assert LazyHTML.attribute(link, "href") == [article_path(article)]
-      assert LazyHTML.attribute(link, "hreflang") == ["en"]
-      assert LazyHTML.text(link) =~ "Charging gets cheaper"
-    end
+    english = link.(article_path(article, "es"))
+    assert LazyHTML.attribute(english, "href") == [article_path(article)]
+    assert LazyHTML.attribute(english, "hreflang") == ["en"]
+    assert LazyHTML.text(english) =~ "Charging gets cheaper"
 
     assert Enum.empty?(link.(article_path(article)))
   end
@@ -227,6 +268,8 @@ defmodule RNewsWeb.PublicSiteTest do
     category: category,
     article: article
   } do
+    translation_fixture(article, "es")
+
     kicker = fn path ->
       site_conn(site)
       |> get(path)
@@ -306,6 +349,7 @@ defmodule RNewsWeb.PublicSiteTest do
       |> Ecto.Changeset.change(published_at: ~U[2026-12-11 23:30:00Z])
       |> RNews.Repo.update!()
 
+    translation_fixture(article, "es")
     path = "/en/electric-vehicles/charging-gets-cheaper/2026-12-11"
 
     assert article_path(article) == path
@@ -322,6 +366,8 @@ defmodule RNewsWeb.PublicSiteTest do
     article
     |> Ecto.Changeset.change(old_slug: "charging-gets-cheaper-abc2345")
     |> RNews.Repo.update!()
+
+    translation_fixture(article, "es")
 
     for {from, to} <- [
           {"/article/charging-gets-cheaper-abc2345", article_path(article)},
@@ -407,7 +453,19 @@ defmodule RNewsWeb.PublicSiteTest do
 
     xml = site_conn(site) |> get("/sitemaps/ja.xml") |> response(200)
     assert xml =~ "<loc>http://acme.localhost:4031/ja</loc>"
-    assert xml =~ "<loc>http://acme.localhost:4031#{article_path(article, "ja")}</loc>"
+    # Not until it is translated, with the time of its translation.
+    refute xml =~ article.slug
+
+    article
+    |> translation_fixture("ja")
+    |> Ecto.Changeset.change(updated_at: ~U[2027-01-02 03:04:05Z])
+    |> RNews.Repo.update!()
+
+    xml = site_conn(site) |> get("/sitemaps/ja.xml") |> response(200)
+
+    assert xml =~
+             "<loc>http://acme.localhost:4031#{article_path(article, "ja")}</loc>" <>
+               "<lastmod>2027-01-02T03:04:05Z</lastmod>"
 
     # The site is not published in French.
     assert site_conn(site) |> get("/sitemaps/fr.xml") |> response(404)
@@ -461,9 +519,7 @@ defmodule RNewsWeb.PublicSiteTest do
     assert dir.("/es", "html") == ["ltr"]
     assert dir.("/", "html") == ["ltr"]
 
-    # An article still waiting for its translation is English inside the page.
     assert dir.(article_path(article, "ar"), "main > article") == ["rtl"]
-    assert dir.(article_path(article, "fa"), "main > article") == ["ltr"]
   end
 
   test "every language has its own interface text", %{site: site} do

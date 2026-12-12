@@ -41,7 +41,7 @@ msgstr "ভাষা"
 msgid "Latest"
 msgstr "সর্বশেষ"
 
-#: lib/rnews_web/site/page_html/article.html.heex:70
+#: lib/rnews_web/site/page_html/article.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} বিভাগের আরও খবর"
@@ -72,7 +72,7 @@ msgstr "এখনও কোনো খবর নেই"
 msgid "Older"
 msgstr "পুরোনো"
 
-#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_controller.ex:184
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -83,7 +83,7 @@ msgstr "পাতাটি পাওয়া যায়নি"
 msgid "Sections"
 msgstr "বিভাগ"
 
-#: lib/rnews_web/site/page_controller.ex:65
+#: lib/rnews_web/site/page_controller.ex:72
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site} থেকে %{category} বিভাগের সর্বশেষ খবর।"
@@ -93,17 +93,12 @@ msgstr "%{site} থেকে %{category} বিভাগের সর্বশ�
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "আপনি যে খবরটি খুঁজছেন তা সরানো হয়েছে বা আর নেই।"
 
-#: lib/rnews_web/site/page_html/article.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "This translation is not ready yet, so the original English article is shown."
-msgstr "এই অনুবাদ এখনও প্রস্তুত নয়, তাই মূল ইংরেজি প্রতিবেদনটি দেখানো হচ্ছে।"
-
 #: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "সহযোগিতায়:"
 
-#: lib/rnews_web/site/page_html.ex:31
+#: lib/rnews_web/site/page_html.ex:59
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "আরও পড়ুন"
@@ -113,7 +108,7 @@ msgstr "আরও পড়ুন"
 msgid "Every article is written from published reporting."
 msgstr "প্রতিটি প্রতিবেদন প্রকাশিত সংবাদের ভিত্তিতে লেখা।"
 
-#: lib/rnews_web/site/page_html/article.html.heex:56
+#: lib/rnews_web/site/page_html/article.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "এই প্রতিবেদনটি ইংরেজিতে পড়ুন:"

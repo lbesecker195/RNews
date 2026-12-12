@@ -18,18 +18,6 @@
     lang={RNews.Locales.html_lang(@article.locale)}
     dir={RNews.Locales.dir(@article.locale)}
   >
-    <p
-      :if={@locale != RNews.Locales.source() and not @article.translated?}
-      lang={RNews.Locales.html_lang(@locale)}
-      dir={RNews.Locales.dir(@locale)}
-      class="mb-6 rounded border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-    >
-      {dgettext(
-        "site",
-        "This translation is not ready yet, so the original English article is shown."
-      )}
-    </p>
-
     <.kicker category={@article.category} locale={@locale} keyword={@keyword} />
     <h1 class="mt-3 font-serif text-3xl font-black leading-tight sm:text-5xl">
       {@article.title}

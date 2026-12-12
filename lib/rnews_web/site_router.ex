@@ -35,6 +35,7 @@ defmodule RNewsWeb.SiteRouter do
     get "/robots.txt", SitemapController, :robots
     get "/sitemap.xml", SitemapController, :index
     get "/sitemaps/:file", SitemapController, :show
+    get "/indexnow-:key", SitemapController, :indexnow_key
   end
 
   scope "/", RNewsWeb.Site do

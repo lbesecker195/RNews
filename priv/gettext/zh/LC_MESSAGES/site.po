@@ -41,7 +41,7 @@ msgstr "语言"
 msgid "Latest"
 msgstr "最新"
 
-#: lib/rnews_web/site/page_html/article.html.heex:70
+#: lib/rnews_web/site/page_html/article.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "更多%{category}新闻"
@@ -72,7 +72,7 @@ msgstr "暂无文章"
 msgid "Older"
 msgstr "较早"
 
-#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_controller.ex:184
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -83,7 +83,7 @@ msgstr "页面未找到"
 msgid "Sections"
 msgstr "栏目"
 
-#: lib/rnews_web/site/page_controller.ex:65
+#: lib/rnews_web/site/page_controller.ex:72
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}的最新%{category}新闻。"
@@ -93,17 +93,12 @@ msgstr "%{site}的最新%{category}新闻。"
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "您要查找的文章已被移动或不存在。"
 
-#: lib/rnews_web/site/page_html/article.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "This translation is not ready yet, so the original English article is shown."
-msgstr "该译文尚未完成，因此显示英文原文。"
-
 #: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "技术支持："
 
-#: lib/rnews_web/site/page_html.ex:31
+#: lib/rnews_web/site/page_html.ex:59
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "延伸阅读"
@@ -113,7 +108,7 @@ msgstr "延伸阅读"
 msgid "Every article is written from published reporting."
 msgstr "每篇文章均依据已发表的报道撰写。"
 
-#: lib/rnews_web/site/page_html/article.html.heex:56
+#: lib/rnews_web/site/page_html/article.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "阅读本文英文版："

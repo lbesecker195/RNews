@@ -212,8 +212,9 @@ defmodule RNews.Sites do
 
   defp check_domain(%Site{custom_domain: domain} = site) do
     with :ok <- RNews.Sites.DomainCheck.check(domain, cname_target(site)) do
+      # Every page has a new address, so search engines need all of them again.
       site
-      |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
+      |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second), indexnow_at: nil)
       |> Ecto.Changeset.unique_constraint(:custom_domain,
         name: :sites_verified_custom_domain_index,
         message: "is already connected to another site"

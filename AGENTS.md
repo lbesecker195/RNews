@@ -7,7 +7,7 @@ This is RNews, a Phoenix SaaS that writes, translates and hosts news sites. See 
 - Claude is called over raw HTTP in `RNews.LLM`. Elixir has no official SDK. Tests stub it, Google News, DNS and the article reader (`Req.Test`, `RNews.FakeDNS`, `RNews.FakeArticleReader`). Never let tests reach the network.
 - Articles are read by `priv/crawler/extract.mjs` (Puppeteer + Mozilla Readability, Node), called from `RNews.News.ArticleReader.Puppeteer`. `mix crawler.setup` installs it. Its tests drive real Chrome on local files and are tagged `:crawler`, which `mix test` excludes; run them with `mix test --only crawler` after changing the script.
 - Every directory has a README with a line for each file, and links to https://app.rnews1.com and https://www.rnews1.com. Update it when you add, rename or remove a file. `www/` has one directory for each category of www.rnews1.com, and no code. `deploy/deploy.sh` leaves all READMEs but the main one off the server.
-- www.rnews1.com (our own news site, slug `www`) and app.rnews1.com (the dashboard and landing page) are kept separate: no page or redirect of one leads to the other or names it.
+- www.rnews1.com (our own news site, slug `www`) and app.rnews1.com (the dashboard and landing page) are kept separate: no page or redirect of one leads to the other or names it. They also have different SeriouslySimpleAnalytics IDs.
 - The dev server runs on port 4031 (`.claude/launch.json`). Its Oban cron generates real articles for due categories, which costs Claude API money, so stop it when you are done.
 
 ## Project guidelines

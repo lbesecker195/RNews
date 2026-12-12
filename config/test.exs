@@ -67,3 +67,4 @@ config :rnews, :google_news_req_options, plug: {Req.Test, RNews.News.GoogleNews}
 config :rnews, :dns_resolver, RNews.FakeDNS
 config :rnews, :article_reader, RNews.FakeArticleReader
 config :rnews, :host_cache_ttl, 0
+config :rnews, :ssa_id, "acct_dashboard1"

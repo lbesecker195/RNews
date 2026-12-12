@@ -301,6 +301,7 @@ namespaces it needs.
 | `RNEWS_ARTICLES_PER_DAY` | the standard plan's scheduled articles a day per account (default 10) |
 | `RNEWS_ENTERPRISE_ARTICLES_PER_DAY` | the same for Enterprise (default 100) |
 | `RNEWS_ENTERPRISE_CONTACT` | email address for people asking about Enterprise; without it the site shows no contact link |
+| `RNEWS_SSA_ID` | SeriouslySimpleAnalytics site ID for the dashboard's host, not for news sites, which have their own; without it nothing is counted |
 
 ### Billing
 

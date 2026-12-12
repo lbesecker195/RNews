@@ -63,6 +63,32 @@ defmodule RNewsWeb.PageControllerTest do
     refute html =~ ~r/www\.rnews1|rnews1/i
   end
 
+  describe "analytics" do
+    defp ssa(page), do: LazyHTML.query(page, ~s(script[src*="seriouslysimpleanalytics.com"]))
+
+    test "counts visits without recording what is typed into forms", %{conn: conn} do
+      for path <- [~p"/", ~p"/users/register", ~p"/users/log-in"] do
+        script = conn |> get(path) |> html_response(200) |> LazyHTML.from_document() |> ssa()
+
+        assert LazyHTML.attribute(script, "data-site") == ["acct_dashboard1"], path
+        assert LazyHTML.attribute(script, "data-forms") == ["false"], path
+      end
+    end
+
+    test "is not given an address that signs someone in", %{conn: conn} do
+      user = user_fixture()
+
+      token =
+        extract_user_token(&RNews.Accounts.deliver_login_instructions(user, &1))
+
+      page =
+        conn |> get(~p"/users/log-in/#{token}") |> html_response(200) |> LazyHTML.from_document()
+
+      assert page |> ssa() |> Enum.count() == 0
+      assert attribute(page, ~s(meta[name="referrer"]), "content") == ["origin"]
+    end
+  end
+
   test "signed in, the buttons lead to the dashboard and billing", %{conn: conn} do
     page = conn |> log_in_user(user_fixture()) |> home()
 

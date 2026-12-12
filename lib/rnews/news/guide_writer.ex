@@ -118,8 +118,8 @@ defmodule RNews.News.GuideWriter do
     guide = %{title: one_line(title), summary: one_line(summary), body: body}
 
     cond do
-      guide.title == "" ->
-        {:error, "Claude returned a guide without a title"}
+      String.length(guide.title) < 10 or String.length(guide.summary) < 40 ->
+        {:error, "Claude returned a guide without a title or summary"}
 
       word_count(guide) < @least_words ->
         {:error, "only #{word_count(guide)} words"}

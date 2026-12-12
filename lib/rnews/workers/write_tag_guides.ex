@@ -112,7 +112,7 @@ defmodule RNews.Workers.WriteTagGuides do
       end
 
     translations =
-      for {tag, locale} <- translations do
+      for {tag, locale} <- translations, guides[tag.id] do
         {"#{tag.id}-#{locale}",
          Writer.translation_request(guides[tag.id], locale, effort: "medium")}
       end
@@ -147,9 +147,11 @@ defmodule RNews.Workers.WriteTagGuides do
   defp read({:error, reason}, _locale, _english), do: {:error, reason}
 
   defp read({:ok, answer}, locale, english) do
-    if locale == Locales.source(),
-      do: GuideWriter.read(answer),
-      else: Writer.read_translation(answer, english)
+    cond do
+      locale == Locales.source() -> GuideWriter.read(answer)
+      is_nil(english) -> {:error, "its English guide is gone"}
+      true -> Writer.read_translation(answer, english)
+    end
   end
 
   defp parse(name) do

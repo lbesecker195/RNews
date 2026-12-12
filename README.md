@@ -257,7 +257,7 @@ namespaces it needs.
 | `STRIPE_WEBHOOK_SECRET` | signing secret of the webhook endpoint |
 | `STRIPE_PORTAL_CONFIGURATION` | optional customer portal configuration (`bpc_...`); Stripe's default otherwise |
 | `STRIPE_TRIAL_DAYS` | optional free trial on new subscriptions |
-| `RNEWS_PRICE_LABEL` | the price as shown on the site, e.g. `$29 a month` |
+| `RNEWS_PRICE_LABEL` | the price as shown on the site, e.g. `$50,000 a month` |
 | `RNEWS_ARTICLES_PER_DAY` | the plan's scheduled articles a day per account (default 10) |
 
 ### Billing
@@ -298,7 +298,7 @@ the account must likewise skip RNews's events; CSuiteFinder does, since
 lbesecker195/CSuiteFinder#109.
 
 Production's Stripe objects: product `prod_VmT1wnhmabizQR`, price
-`price_1Uku5rHv04Xkm48NmJ3ynbZq` ($29 a month, lookup key `rnews_monthly`),
+`price_1UlwCZHv04Xkm48NPWrS68o4` ($50,000 a month, lookup key `rnews_monthly`),
 webhook `we_1Uku5sHv04Xkm48NQ80xnh4J`, portal configuration
 `bpc_1Uku5sHv04Xkm48NqYN2uIsb` (also the account's default).
 

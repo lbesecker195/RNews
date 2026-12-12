@@ -22,7 +22,7 @@ defmodule RNewsWeb.BillingLiveTest do
 
       {:ok, lv, _html} = live(conn, ~p"/billing")
       assert lv |> element("#billing-status") |> render() =~ "Not subscribed"
-      assert lv |> element("#billing-price") |> render() =~ "$29 a month"
+      assert lv |> element("#billing-price") |> render() =~ "$50,000 a month"
       assert lv |> element("#billing-usage") |> render() =~ "4 of 10"
 
       assert {:error, {:redirect, %{to: "https://stripe.test/v1/checkout/sessions"}}} =

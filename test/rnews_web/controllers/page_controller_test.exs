@@ -6,6 +6,6 @@ defmodule RNewsWeb.PageControllerTest do
     html = html_response(conn, 200)
     assert html =~ ~s(<a href="">A news site that writes itself)
     assert html =~ ~s(id="pricing")
-    assert html =~ "$29 a month"
+    assert html =~ "$50,000 a month"
   end
 end

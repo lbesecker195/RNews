@@ -49,6 +49,13 @@ defmodule RNewsWeb.Site.InterlinksTest do
              ["It was the [former mayor Anna Lee Smith] who said it."]
   end
 
+  test "prefers what is said to who said it" do
+    text = ["Rutte said NATO is a defensive alliance that will not cower."]
+
+    assert show(text, links(["Washington Floats NATO Pathway"])) ==
+             ["Rutte said [NATO is a defensive alliance] that will not cower."]
+  end
+
   test "a phrase does not split a pair of words that belong together" do
     text = ["Judges of a lower supreme court ruling"]
     links = links(["Ruling on Judges Expected"])

@@ -40,14 +40,23 @@ defmodule RNews.News.CommonWords do
   @doc """
   The common words of a site in a language, as
   `%{words: %{word => place}, pairs: pairs}`, where the commonest word has
-  place 0. Counts them if that was never done.
+  place 0. Until they are counted it has another site's, or none: counting takes
+  seconds, too long for a page.
   """
   def get(site_id, locale) do
     HostCache.fetch({__MODULE__, site_id, locale}, fn ->
-      saved = Repo.get_by(__MODULE__, site_id: site_id, locale: locale)
-      %{words: words, pairs: pairs} = saved || refresh(site_id, locale)
+      %{words: words, pairs: pairs} = saved(site_id, locale) || %{words: [], pairs: []}
       %{words: words |> Enum.with_index() |> Map.new(), pairs: MapSet.new(pairs)}
     end)
+  end
+
+  defp saved(site_id, locale) do
+    Repo.one(
+      from w in __MODULE__,
+        where: w.locale == ^locale,
+        order_by: [desc: w.site_id == ^site_id, asc: w.site_id],
+        limit: 1
+    )
   end
 
   @doc "Counts the common words of a site in a language, and saves them."

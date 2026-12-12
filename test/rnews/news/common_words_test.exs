@@ -43,9 +43,16 @@ defmodule RNews.News.CommonWordsTest do
       translation_fixture(article, "es", %{body: "El final."})
     end
 
+    # A page never counts them itself.
+    assert CommonWords.get(site.id, "en") == %{words: %{}, pairs: MapSet.new()}
+
+    for locale <- ~w(en es), do: CommonWords.refresh(site.id, locale)
     assert %{words: %{"the" => _}} = CommonWords.get(site.id, "en")
     assert %{words: %{"el" => _} = spanish} = CommonWords.get(site.id, "es")
     refute spanish["the"]
+
+    # A site without its own uses another's.
+    assert CommonWords.get(other.site_id, "es").words == spanish
 
     # They stay the same until they are counted again.
     for _ <- 1..6, do: story(category, "Another word.")

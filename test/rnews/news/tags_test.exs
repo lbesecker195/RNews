@@ -27,6 +27,24 @@ defmodule RNews.News.TagsTest do
              ["bitcoin", "interest-rates", "us-economy", "ethereum"]
   end
 
+  test "a tag's main category is the one most of its articles are in", %{
+    site: site,
+    category: crypto
+  } do
+    health = category_fixture(site, %{name: "Health"})
+    [first | rest] = for c <- [crypto, health, health], do: article_fixture(c)
+
+    Tags.put_tags(first, ["Bitcoin"])
+    tag = Tags.get_tag(site, "bitcoin")
+    assert Tags.main_category(tag).id == crypto.id
+
+    Enum.each(rest, &Tags.put_tags(&1, ["Bitcoin"]))
+    assert Tags.main_category(tag).id == health.id
+
+    Enum.each([first | rest], &Tags.put_tags(&1, []))
+    assert Tags.main_category(tag) == nil
+  end
+
   test "tagging an article does not make it look changed", %{site: site, category: category} do
     [one, two] = [article_fixture(category), article_fixture(category)]
     Tags.put_tags(one, ["Bitcoin"])

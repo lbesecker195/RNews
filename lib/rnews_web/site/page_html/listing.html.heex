@@ -14,12 +14,21 @@
     lang={RNews.Locales.html_lang(@guide.locale)}
     dir={RNews.Locales.dir(@guide.locale)}
   >
-    <.guide_json_ld guide={@guide} site={@current_site} canonical_url={@canonical_url} />
+    <.guide_json_ld
+      guide={@guide}
+      site={@current_site}
+      canonical_url={@canonical_url}
+      image={@og_image}
+    />
     <h1 class="font-serif text-3xl font-black leading-tight sm:text-5xl">
       <a href="" class="hover:underline decoration-4">{@guide.title}</a>
     </h1>
     <p class="mt-4 text-xl leading-relaxed text-zinc-600">{@guide.summary}</p>
-    <div class="mt-8 space-y-5 border-t border-zinc-200 pt-8 font-serif text-lg leading-8 text-zinc-800">
+    <.hero_image :if={@hero} hero={@hero} />
+    <div class={[
+      "mt-8 space-y-5 font-serif text-lg leading-8 text-zinc-800",
+      is_nil(@hero) && "border-t border-zinc-200 pt-8"
+    ]}>
       <.body_block :for={block <- @guide_blocks} block={block} locale={@locale} />
     </div>
   </article>

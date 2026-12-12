@@ -30,7 +30,7 @@ defmodule RNews.News.Tags do
     TagNames
   }
 
-  alias RNews.Sites.Site
+  alias RNews.Sites.{Category, Site}
 
   # A page with fewer articles would have little to read.
   @min_articles 3
@@ -202,6 +202,21 @@ defmodule RNews.News.Tags do
       limit: ^limit
     )
     |> Repo.all()
+  end
+
+  @doc "The category that most of a tag's articles are in, or nil when it has none."
+  def main_category(%Tag{id: id}) do
+    Repo.one(
+      from c in Category,
+        join: a in Article,
+        on: a.category_id == c.id,
+        join: at in ArticleTag,
+        on: at.article_id == a.id,
+        where: at.tag_id == ^id,
+        group_by: c.id,
+        order_by: [desc: count(a.id), asc: c.id],
+        limit: 1
+    )
   end
 
   @doc "The guide on a tag's page, or nil while it is not written."

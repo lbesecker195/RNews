@@ -79,6 +79,7 @@ defmodule RNewsWeb.Site.PageController do
         |> render(:listing,
           heading: name,
           guide: nil,
+          hero: nil,
           list_path: Paths.category_path(locale, category.slug),
           articles: articles,
           page: page,
@@ -115,6 +116,7 @@ defmodule RNewsWeb.Site.PageController do
       true ->
         page = params |> Map.get("page", "1") |> parse_page()
         guide = if page == 1, do: Tags.get_guide(tag.id, locale)
+        hero = if guide, do: guide_hero(tag)
         offset = (page - 1) * @per_page
         # One more than the page shows, to see if there is a next page.
         articles = list_recent(site, locale, tag: tag, limit: @per_page + 1, offset: offset)
@@ -133,11 +135,13 @@ defmodule RNewsWeb.Site.PageController do
             ),
           type: if(guide, do: "article"),
           path_fun: &if(names[&1], do: Paths.tag_path(&1, tag.slug), else: Paths.home_path(&1)),
-          locales: Map.keys(names)
+          locales: Map.keys(names),
+          image: hero && hero.share
         )
         |> render(:listing,
           heading: names[locale],
           guide: guide,
+          hero: hero,
           # Without related articles, its text gets no links.
           guide_blocks: if(guide, do: Interlinks.blocks(Article.paragraphs(guide), []), else: []),
           list_path: Paths.tag_path(locale, tag.slug),
@@ -147,6 +151,9 @@ defmodule RNewsWeb.Site.PageController do
         )
     end
   end
+
+  defp guide_hero(tag),
+    do: HeroImage.for_path(Tags.main_category(tag), Paths.tag_path(Locales.source(), tag.slug))
 
   def article(conn, %{"slug" => slug} = params) do
     site = conn.assigns.current_site
@@ -173,7 +180,6 @@ defmodule RNewsWeb.Site.PageController do
     site = conn.assigns.current_site
     {links, related} = links(site, article, conn.assigns.locale)
     locales = News.article_locales(article)
-    # The original's address, so that every translation shows the same image.
     hero = HeroImage.for_path(article.category, Paths.article_path(Locales.source(), article))
 
     conn

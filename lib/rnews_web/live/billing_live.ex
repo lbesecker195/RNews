@@ -9,23 +9,32 @@ defmodule RNewsWeb.BillingLive do
   alias RNews.{Billing, Repo}
   alias RNews.Accounts.User
 
+  import RNewsWeb.BillingComponents, only: [plan_features: 1, enterprise_link: 1]
+
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
       <.header>
         Billing
-        <:subtitle>One plan, billed monthly. Cancel any time from Stripe's billing page.</:subtitle>
+        <:subtitle>Billed monthly. Cancel any time from Stripe's billing page.</:subtitle>
       </.header>
 
       <section id="billing-plan" class="card border border-base-300 bg-base-100">
         <div class="card-body gap-6">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
-                RNews
+              <p
+                id="billing-plan-name"
+                class="text-xs font-semibold uppercase tracking-wide text-base-content/60"
+              >
+                {if(@plan == "enterprise", do: "Enterprise", else: "RNews")}
               </p>
-              <p :if={@price_label} id="billing-price" class="mt-1 font-serif text-3xl font-black">
+              <p
+                :if={@price_label && @plan == "standard"}
+                id="billing-price"
+                class="mt-1 font-serif text-3xl font-black"
+              >
                 {@price_label}
               </p>
               <p id="billing-status-text" class="mt-2 text-sm text-base-content/70">
@@ -40,15 +49,15 @@ defmodule RNewsWeb.BillingLive do
           <div id="billing-usage">
             <div class="flex justify-between text-sm">
               <span class="font-medium">Scheduled articles a day</span>
-              <span :if={!@user.billing_exempt} class="tabular-nums text-base-content/70">
+              <span :if={@limit} class="tabular-nums text-base-content/70">
                 {Billing.format_count(@used)} of {@limit}
               </span>
-              <span :if={@user.billing_exempt} class="tabular-nums text-base-content/70">
+              <span :if={!@limit} class="tabular-nums text-base-content/70">
                 {Billing.format_count(@used)}, no limit
               </span>
             </div>
             <progress
-              :if={!@user.billing_exempt}
+              :if={@limit}
               class="progress progress-primary mt-2 w-full"
               value={min(@used, @limit)}
               max={@limit}
@@ -58,12 +67,7 @@ defmodule RNewsWeb.BillingLive do
             </p>
           </div>
 
-          <ul class="grid gap-2 text-sm sm:grid-cols-2">
-            <li :for={feature <- features(@limit)} class="flex items-start gap-2">
-              <.icon name="hero-check" class="mt-0.5 size-4 shrink-0 text-success" />
-              <span>{feature}</span>
-            </li>
-          </ul>
+          <.plan_features plan={@plan} class="sm:grid-cols-2" />
 
           <div class="flex flex-wrap items-center gap-3">
             <%= cond do %>
@@ -101,6 +105,23 @@ defmodule RNewsWeb.BillingLive do
           </div>
         </div>
       </section>
+
+      <section
+        :if={@plan == "standard"}
+        id="billing-enterprise"
+        class="card border border-base-300 bg-base-100"
+      >
+        <div class="card-body gap-4">
+          <div>
+            <h2 class="font-serif text-xl font-black">Enterprise</h2>
+            <p class="mt-1 text-sm text-base-content/70">
+              For newsrooms that need more articles, longer ones, or more languages.
+            </p>
+          </div>
+          <.plan_features plan="enterprise" class="sm:grid-cols-2" />
+          <div><.enterprise_link id="billing-enterprise-contact" /></div>
+        </div>
+      </section>
     </Layouts.app>
     """
   end
@@ -114,7 +135,6 @@ defmodule RNewsWeb.BillingLive do
      socket
      |> assign(:configured, Billing.configured?())
      |> assign(:price_label, Billing.price_label())
-     |> assign(:limit, Billing.articles_per_day())
      |> assign_user(user)}
   end
 
@@ -166,16 +186,9 @@ defmodule RNewsWeb.BillingLive do
   defp assign_user(socket, user) do
     socket
     |> assign(:user, user)
+    |> assign(:plan, if(Billing.enterprise?(user), do: "enterprise", else: "standard"))
+    |> assign(:limit, Billing.limits(user).articles_per_day)
     |> assign(:used, Billing.scheduled_per_day(user.id))
-  end
-
-  defp features(limit) do
-    [
-      "Up to #{limit} new articles a day across your sections",
-      "Every article in English plus 20 translations",
-      "Your own domain, with HTTPS",
-      "A JSON API for your latest articles"
-    ]
   end
 
   defp status_label(%{billing_exempt: true}), do: "Included"

@@ -50,7 +50,8 @@ config :rnews, RNews.Billing,
   secret_key: "sk_test_rnews",
   webhook_secret: "whsec_rnews_test",
   price_id: "price_rnews_test",
-  price_label: "$50,000 a month",
+  price_label: "$29 a month",
+  enterprise_contact: "enterprise@example.com",
   articles_per_day: 10,
   req_options: [plug: {Req.Test, RNews.Billing.Stripe}, retry: false]
 

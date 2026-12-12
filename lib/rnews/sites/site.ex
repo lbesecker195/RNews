@@ -22,7 +22,7 @@ defmodule RNews.Sites.Site do
     field :domain_verified_at, :utc_datetime
     field :accent_color, :string, default: "#b91c1c"
     field :logo_url, :string
-    field :translation_locales, {:array, :string}, default: Locales.translations()
+    field :translation_locales, {:array, :string}, default: []
     field :adsense_client, :string
     field :ga4_id, :string
     field :ssa_id, :string

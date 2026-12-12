@@ -16,6 +16,8 @@ defmodule RNews.Sites.Category do
 
   @lookback_options [1, 3, 6, 12, 24, 48, 72, 168]
   @interval_options [1, 2, 3, 6, 12, 24, 48, 168]
+  # Longer than the first needs the Enterprise plan (RNews.Billing).
+  @article_words_options [500, 750, 1_000]
   @max_keywords 10
 
   schema "categories" do
@@ -27,6 +29,7 @@ defmodule RNews.Sites.Category do
     field :keywords_text, :string, virtual: true
     field :lookback_hours, :integer, default: 24
     field :interval_hours, :integer, default: 6
+    field :article_words, :integer, default: 500
     field :enabled, :boolean, default: true
     field :position, :integer, default: 0
     field :name_translations, :map, default: %{}
@@ -42,6 +45,7 @@ defmodule RNews.Sites.Category do
 
   def lookback_options, do: @lookback_options
   def interval_options, do: @interval_options
+  def article_words_options, do: @article_words_options
 
   @doc false
   def changeset(category, attrs) do
@@ -53,6 +57,7 @@ defmodule RNews.Sites.Category do
       :keywords_text,
       :lookback_hours,
       :interval_hours,
+      :article_words,
       :enabled,
       :position
     ])
@@ -69,6 +74,7 @@ defmodule RNews.Sites.Category do
     |> validate_keyword_count()
     |> validate_inclusion(:lookback_hours, @lookback_options)
     |> validate_inclusion(:interval_hours, @interval_options)
+    |> validate_inclusion(:article_words, @article_words_options)
   end
 
   @doc "The keywords as editable text, comma separated."

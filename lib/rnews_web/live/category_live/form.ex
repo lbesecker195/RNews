@@ -2,7 +2,7 @@ defmodule RNewsWeb.CategoryLive.Form do
   @moduledoc "Create or edit a category: its keywords, search window and schedule."
   use RNewsWeb, :live_view
 
-  alias RNews.Sites
+  alias RNews.{Billing, Sites}
   alias RNews.Sites.Category
 
   @impl true
@@ -56,7 +56,20 @@ defmodule RNewsWeb.CategoryLive.Form do
             label="Write a new article every"
             options={Enum.map(Category.interval_options(), &{hours_label(&1), &1})}
           />
+          <.input
+            field={@form[:article_words]}
+            type="select"
+            label="Article length"
+            options={Enum.map(@article_words, &{"About #{&1} words", &1})}
+          />
         </div>
+        <p class="-mt-1 mb-3 text-sm text-base-content/70">
+          <%= if length(@article_words) == 1 do %>
+            Longer articles come with <.link navigate={~p"/billing"} class="underline">Enterprise</.link>.
+          <% else %>
+            When a story has too few facts for a long article, RNews writes a shorter one.
+          <% end %>
+        </p>
 
         <.input field={@form[:slug]} type="text" label="URL slug" />
         <.input field={@form[:enabled]} type="checkbox" label="Publish on schedule" />
@@ -82,7 +95,13 @@ defmodule RNewsWeb.CategoryLive.Form do
   @impl true
   def mount(%{"site_id" => site_id} = params, _session, socket) do
     site = Sites.get_site!(socket.assigns.current_scope, site_id)
-    {:ok, socket |> assign(:site, site) |> apply_action(socket.assigns.live_action, params)}
+    most = Billing.limits(Billing.owner(%Category{site_id: site.id})).article_words
+
+    {:ok,
+     socket
+     |> assign(:site, site)
+     |> assign(:article_words, Enum.filter(Category.article_words_options(), &(&1 <= most)))
+     |> apply_action(socket.assigns.live_action, params)}
   end
 
   defp apply_action(socket, :new, _params) do

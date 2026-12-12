@@ -2,12 +2,12 @@
   <section class="py-10 text-center sm:py-16">
     <p class="text-sm font-semibold uppercase tracking-widest text-primary">Your own newsroom</p>
     <h1 class="mx-auto mt-4 max-w-3xl font-serif text-4xl font-black leading-tight sm:text-6xl">
-      <a href="">A news site that writes itself, in twenty-four languages.</a>
+      <a href="">A news site that writes itself, in up to twenty-four languages.</a>
     </h1>
     <p class="mx-auto mt-6 max-w-2xl text-lg text-base-content/70">
       Pick your topics. RNews scans the top Google News stories for each one, picks the
       on-topic story the fewest outlets are covering, reads the original reporting, and writes
-      a brand-new 500-word article from its facts. Then it translates it into 23 more languages,
+      a brand-new 500-word article from its facts. Then it translates it into the languages you pick,
       from Spanish and Arabic to Japanese and Korean, and publishes it on your domain.
     </p>
     <div class="mt-8 flex justify-center gap-3">
@@ -29,8 +29,8 @@
          "Of the top 10 stories on your topic, RNews takes the one the fewest newsrooms are running, and checks the article really is on-topic."},
         {"hero-pencil-square", "Original articles",
          "Facts are pulled from the source article, and a separate writer turns them into new prose that credits the source."},
-        {"hero-language", "Twenty-four languages",
-         "Every article and menu is translated automatically, with hreflang tags so search engines find each edition."},
+        {"hero-language", "Up to twenty-four languages",
+         "Every article and menu is translated automatically into the languages you choose, with hreflang tags so search engines find each edition."},
         {"hero-globe-alt", "Your domain",
          "Point a CNAME like news.example.com at RNews. Your site gets your name, colors, logo and menu."},
         {"hero-code-bracket", "JSON API",
@@ -46,19 +46,44 @@
   <section
     :if={RNews.Billing.price_label()}
     id="pricing"
-    class="border-t border-base-300 py-12 text-center"
+    class="border-t border-base-300 py-12"
   >
-    <h2 class="font-serif text-3xl font-black tracking-tight">One plan</h2>
-    <p class="mt-2 text-4xl font-black text-primary">{RNews.Billing.price_label()}</p>
-    <p class="mx-auto mt-3 max-w-xl text-base-content/70">
-      Up to {RNews.Billing.articles_per_day()} new articles a day across your sections, each in twenty-four languages, on your own domain. Cancel any time.
-    </p>
-    <.link
-      :if={!@current_scope}
-      navigate={~p"/users/register"}
-      class="btn btn-primary mt-6 transition hover:-translate-y-0.5"
-    >
-      Start a site
-    </.link>
+    <h2 class="text-center font-serif text-3xl font-black tracking-tight">Two plans</h2>
+    <div class="mx-auto mt-8 grid max-w-4xl gap-6 md:grid-cols-2">
+      <div
+        id="plan-standard"
+        class="flex flex-col rounded-box border border-primary/50 p-6 sm:p-8"
+      >
+        <h3 class="text-sm font-semibold uppercase tracking-widest text-base-content/60">
+          RNews
+        </h3>
+        <p class="mt-2 text-3xl font-black text-primary">{RNews.Billing.price_label()}</p>
+        <p class="mt-2 text-sm text-base-content/70">Cancel any time.</p>
+        <RNewsWeb.BillingComponents.plan_features plan="standard" class="mb-8 mt-6" />
+        <.link
+          navigate={if(@current_scope, do: ~p"/billing", else: ~p"/users/register")}
+          class="btn btn-primary mt-auto transition hover:-translate-y-0.5"
+        >
+          {if(@current_scope, do: "See your plan", else: "Start a site")}
+        </.link>
+      </div>
+      <div
+        id="plan-enterprise"
+        class="flex flex-col rounded-box border border-base-300 p-6 sm:p-8"
+      >
+        <h3 class="text-sm font-semibold uppercase tracking-widest text-base-content/60">
+          Enterprise
+        </h3>
+        <p class="mt-2 text-3xl font-black">Priced to fit</p>
+        <p class="mt-2 text-sm text-base-content/70">
+          More articles, longer ones, and more languages.
+        </p>
+        <RNewsWeb.BillingComponents.plan_features plan="enterprise" class="mb-8 mt-6" />
+        <RNewsWeb.BillingComponents.enterprise_link
+          id="enterprise-contact"
+          class="btn btn-outline mt-auto transition hover:-translate-y-0.5"
+        />
+      </div>
+    </div>
   </section>
 </Layouts.app>

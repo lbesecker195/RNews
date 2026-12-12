@@ -44,7 +44,9 @@ if config_env() != :test do
     portal_configuration: System.get_env("STRIPE_PORTAL_CONFIGURATION"),
     trial_days: optional_int.("STRIPE_TRIAL_DAYS"),
     price_label: System.get_env("RNEWS_PRICE_LABEL"),
-    articles_per_day: optional_int.("RNEWS_ARTICLES_PER_DAY") || 10
+    articles_per_day: optional_int.("RNEWS_ARTICLES_PER_DAY") || 10,
+    enterprise_articles_per_day: optional_int.("RNEWS_ENTERPRISE_ARTICLES_PER_DAY") || 100,
+    enterprise_contact: System.get_env("RNEWS_ENTERPRISE_CONTACT")
 end
 
 if config_env() == :prod do

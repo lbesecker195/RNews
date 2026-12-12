@@ -1,13 +1,19 @@
 defmodule RNews.Billing do
   @moduledoc """
-  Subscriptions. There is one plan, billed monthly through Stripe
-  (`RNews.Billing.Stripe`). An active subscription lets an account's sections
-  publish, up to `articles_per_day/0` scheduled articles a day across all of
-  its sections.
+  Subscriptions, billed monthly through Stripe (`RNews.Billing.Stripe`). An
+  active one lets an account's sections publish, within its plan's `limits/1`:
 
-  Without one nothing is written, so nothing is spent on Claude: the scheduler
-  skips the account's sections and "Generate now" is refused. Accounts marked
-  `billing_exempt` (the owner's own) publish with no subscription and no limit.
+    * **standard**, which people buy themselves: English and two more
+      languages, articles of about 500 words, and 10 scheduled articles a day
+      across all sections.
+    * **enterprise**, agreed with each customer: every language, articles of
+      up to 1,000 words, and more of them a day. Stripe says who has it: their
+      subscription is tagged `metadata.plan = "enterprise"`.
+
+  Without a subscription nothing is written, so nothing is spent on Claude: the
+  scheduler skips the account's sections and "Generate now" is refused. Accounts
+  marked `billing_exempt` (the owner's own) publish without one, with
+  Enterprise's languages and lengths and any number of articles.
 
   Stripe is the source of truth. The webhook (`handle_event/1`) re-reads the
   subscription from Stripe rather than trusting the event body, so events that
@@ -27,7 +33,7 @@ defmodule RNews.Billing do
   alias RNews.Accounts.User
   alias RNews.Billing.Stripe
   alias RNews.Repo
-  alias RNews.Sites.{Category, Site}
+  alias RNews.Sites.{Category, HostCache, Site}
 
   # past_due keeps publishing while Stripe retries the card; Stripe moves the
   # subscription to canceled or unpaid if the retries fail.
@@ -35,8 +41,36 @@ defmodule RNews.Billing do
 
   def configured?, do: Stripe.configured?()
   def price_label, do: config(:price_label)
-  def articles_per_day, do: config(:articles_per_day) || 10
   def publishing_statuses, do: @publishing
+
+  @doc "Where people ask for Enterprise: an email address, or nil."
+  def enterprise_contact, do: config(:enterprise_contact)
+
+  def enterprise?(%User{billing_exempt: exempt, plan: plan}), do: exempt or plan == "enterprise"
+
+  @doc """
+  What a plan, or a user's plan, includes: scheduled articles a day across all
+  sections (nil for any number), languages besides English on each site, and
+  words in an article.
+  """
+  def limits(%User{billing_exempt: true}), do: %{limits("enterprise") | articles_per_day: nil}
+  def limits(%User{plan: plan}), do: limits(plan)
+
+  def limits("enterprise") do
+    %{
+      articles_per_day: config(:enterprise_articles_per_day) || 100,
+      translations: length(RNews.Locales.translations()),
+      article_words: Enum.max(Category.article_words_options())
+    }
+  end
+
+  def limits(_standard) do
+    %{
+      articles_per_day: config(:articles_per_day) || 10,
+      translations: 2,
+      article_words: Enum.min(Category.article_words_options())
+    }
+  end
 
   @doc "Whether the account's sections may publish."
   def publishing?(%User{billing_exempt: true}), do: true
@@ -71,40 +105,78 @@ defmodule RNews.Billing do
   end
 
   @doc """
-  Adds an error to a category changeset whose schedule would take the account
-  past its plan's articles a day. Checked only when a section is added, turned
+  Adds an error to a category changeset that asks for longer articles than the
+  account's plan has, or whose schedule would take the account past its plan's
+  articles a day. The schedule is checked only when a section is added, turned
   on or made more frequent, so an account over a lowered limit can still edit
   everything else.
   """
   def validate_allowance(%Ecto.Changeset{valid?: true} = changeset, user_id) do
+    limits = limits(Repo.get!(User, user_id))
+    changeset |> validate_words(limits) |> validate_schedule(limits, user_id)
+  end
+
+  def validate_allowance(changeset, _user_id), do: changeset
+
+  defp validate_words(changeset, %{article_words: most}) do
+    if get_field(changeset, :article_words) > most do
+      add_error(
+        changeset,
+        :article_words,
+        "can be up to %{limit} on your plan. Longer articles need Enterprise",
+        limit: most
+      )
+    else
+      changeset
+    end
+  end
+
+  defp validate_schedule(changeset, %{articles_per_day: limit}, user_id) do
     adds_load? =
       get_field(changeset, :enabled) &&
         (is_nil(changeset.data.id) or changed?(changeset, :enabled) or
            changed?(changeset, :interval_hours))
 
-    with true <- adds_load?,
-         %User{billing_exempt: false} <- Repo.get(User, user_id) do
+    if limit && adds_load? do
       total =
         scheduled_per_day(user_id, changeset.data.id) +
           24 / get_field(changeset, :interval_hours)
 
-      if total > articles_per_day() + 0.001 do
+      if total > limit + 0.001 do
         add_error(
           changeset,
           :interval_hours,
           "would make %{total} articles a day across your sections, and your plan includes %{limit}. Write less often or pause another section",
           total: format_count(total),
-          limit: articles_per_day()
+          limit: limit
         )
       else
         changeset
       end
     else
-      _ -> changeset
+      changeset
     end
   end
 
-  def validate_allowance(changeset, _user_id), do: changeset
+  @doc """
+  Adds an error to a site changeset that picks more languages than its owner's
+  plan has.
+  """
+  def validate_languages(%Ecto.Changeset{} = changeset) do
+    most = limits(Repo.get!(User, get_field(changeset, :user_id))).translations
+
+    if changed?(changeset, :translation_locales) and
+         length(get_field(changeset, :translation_locales)) > most do
+      add_error(
+        changeset,
+        :translation_locales,
+        "pick up to %{limit} on your plan. More languages need Enterprise",
+        limit: most
+      )
+    else
+      changeset
+    end
+  end
 
   def format_count(n) when is_float(n) do
     if n == Float.round(n), do: trunc(n), else: Float.round(n, 1)
@@ -227,21 +299,22 @@ defmodule RNews.Billing do
       end
   end
 
-  # A user can have an old, canceled subscription next to a new one. An event
-  # for the old one must not overwrite the live one.
   defp apply_subscription(user, %{"id" => id, "status" => status} = subscription) do
-    if user.subscription_id in [nil, id] or status in @publishing or
-         user.subscription_status not in @publishing do
+    plan = plan_of(subscription)
+
+    if replaces?(user, id, status, plan) do
       user
       |> Ecto.Changeset.change(
         subscription_id: id,
         subscription_status: status,
-        current_period_end: period_end(subscription)
+        current_period_end: period_end(subscription),
+        plan: plan
       )
       |> Repo.update()
       |> tap(fn
-        {:ok, user} ->
-          Phoenix.PubSub.broadcast(RNews.PubSub, topic(user.id), {:billing_updated, user})
+        {:ok, updated} ->
+          if enterprise?(user) and not enterprise?(updated), do: fit_to_plan(updated)
+          Phoenix.PubSub.broadcast(RNews.PubSub, topic(user.id), {:billing_updated, updated})
 
         _ ->
           :ok
@@ -249,6 +322,55 @@ defmodule RNews.Billing do
     else
       :ignored
     end
+  end
+
+  defp plan_of(subscription) do
+    if get_in(subscription, ["metadata", "plan"]) == "enterprise",
+      do: "enterprise",
+      else: "standard"
+  end
+
+  # A user can have an old subscription next to a new one. An event for a
+  # canceled one must not overwrite the live one, nor a standard one that is
+  # still running a live Enterprise one.
+  defp replaces?(user, id, status, plan) do
+    user.subscription_id in [nil, id] or user.subscription_status not in @publishing or
+      (status in @publishing and (plan == "enterprise" or user.plan != "enterprise"))
+  end
+
+  # An account that leaves Enterprise keeps each site's first languages, gets
+  # articles of the usual length, and its newest sections pause until the rest
+  # fit the plan's articles a day. What was published stays in the database.
+  defp fit_to_plan(%User{id: user_id} = user) do
+    limits = limits(user)
+    sites = Repo.all(from s in Site, where: s.user_id == ^user_id)
+    sections = from c in Category, where: c.site_id in ^Enum.map(sites, & &1.id)
+
+    for site <- sites, length(site.translation_locales) > limits.translations do
+      kept = Enum.take(site.translation_locales, limits.translations)
+      Repo.update!(Ecto.Changeset.change(site, translation_locales: kept))
+    end
+
+    Repo.update_all(where(sections, [c], c.article_words > ^limits.article_words),
+      set: [article_words: limits.article_words]
+    )
+
+    sections
+    |> where([c], c.enabled)
+    |> order_by([c], asc: c.id)
+    |> Repo.all()
+    |> Enum.reduce(0, fn section, total ->
+      with_section = total + 24 / section.interval_hours
+
+      if with_section > limits.articles_per_day + 0.001 do
+        Repo.update!(Ecto.Changeset.change(section, enabled: false))
+        total
+      else
+        with_section
+      end
+    end)
+
+    HostCache.clear()
   end
 
   defp link_customer(%User{stripe_customer_id: customer} = user, customer), do: {:ok, user}

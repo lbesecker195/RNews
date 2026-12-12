@@ -2,7 +2,8 @@ defmodule RNewsWeb.SiteLive.Form do
   @moduledoc "Create a news site or edit its branding, header, languages and domain."
   use RNewsWeb, :live_view
 
-  alias RNews.{Locales, Sites}
+  alias RNews.{Billing, Locales, Repo, Sites}
+  alias RNews.Accounts.User
   alias RNews.Sites.Site
 
   @impl true
@@ -54,7 +55,12 @@ defmodule RNewsWeb.SiteLive.Form do
         />
 
         <fieldset class="fieldset mb-2">
-          <legend class="fieldset-legend">Translate every article into</legend>
+          <legend class="fieldset-legend">
+            {if(@more_languages?,
+              do: "Besides English, translate every article into up to #{@max_languages} languages",
+              else: "Besides English, translate every article into"
+            )}
+          </legend>
           <input type="hidden" name="site[translation_locales][]" value="" />
           <div class="flex flex-wrap gap-x-5 gap-y-2">
             <label :for={locale <- Locales.translations()} class="label cursor-pointer gap-2">
@@ -63,11 +69,28 @@ defmodule RNewsWeb.SiteLive.Form do
                 class="checkbox checkbox-sm"
                 name="site[translation_locales][]"
                 value={locale}
-                checked={locale in (@form[:translation_locales].value || [])}
+                checked={locale in chosen_languages(@form)}
+                disabled={
+                  locale not in chosen_languages(@form) and
+                    length(chosen_languages(@form)) >= @max_languages
+                }
               />
               {Locales.english_name(locale)}
             </label>
           </div>
+          <p
+            :for={error <- Enum.map(@form[:translation_locales].errors, &translate_error/1)}
+            id="languages-error"
+            class="text-sm text-error"
+          >
+            {error}
+          </p>
+          <p :if={@more_languages?} id="languages-upgrade" class="text-sm text-base-content/70">
+            All {length(Locales.translations())} come with <.link
+              navigate={~p"/billing"}
+              class="underline"
+            >Enterprise</.link>.
+          </p>
         </fieldset>
 
         <.input
@@ -127,11 +150,21 @@ defmodule RNewsWeb.SiteLive.Form do
 
   @impl true
   def mount(params, _session, socket) do
-    {:ok, apply_action(socket, socket.assigns.live_action, params)}
+    most = Billing.limits(Repo.get!(User, socket.assigns.current_scope.user.id)).translations
+
+    {:ok,
+     socket
+     |> assign(:max_languages, most)
+     |> assign(:more_languages?, most < length(Locales.translations()))
+     |> apply_action(socket.assigns.live_action, params)}
   end
 
   defp apply_action(socket, :new, _params) do
-    site = %Site{}
+    # A plan with every language starts with all of them on.
+    site =
+      if socket.assigns.more_languages?,
+        do: %Site{},
+        else: %Site{translation_locales: Locales.translations()}
 
     socket
     |> assign(:page_title, "New news site")
@@ -186,6 +219,8 @@ defmodule RNewsWeb.SiteLive.Form do
         {:noreply, assign(socket, form: to_form(changeset))}
     end
   end
+
+  defp chosen_languages(form), do: form[:translation_locales].value || []
 
   defp clean_locales(params) do
     Map.update(params, "translation_locales", [], &Enum.reject(&1, fn l -> l == "" end))

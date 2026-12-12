@@ -270,6 +270,51 @@ defmodule RNews.News.GeneratorTest do
     assert prompt =~ "Too short."
   end
 
+  describe "longer articles" do
+    setup %{category: category} do
+      %{category: category |> Ecto.Changeset.change(article_words: 1_000) |> Repo.update!()}
+    end
+
+    # The system prompts of the two calls, given how many facts the story has.
+    defp prompts(category, facts) do
+      test_pid = self()
+
+      stub_claude(fn request ->
+        if request["system"] =~ "research desk" do
+          send(test_pid, {:facts, request["system"]})
+          claude_text(facts_result(Enum.map(1..facts, &"Fact number #{&1} about the story.")))
+        else
+          send(test_pid, {:write, request["system"]})
+          paragraph = String.duplicate("word ", 100)
+
+          claude_text(%{
+            "title" => "Long",
+            "summary" => "S.",
+            "paragraphs" => List.duplicate(paragraph, 10)
+          })
+        end
+      end)
+
+      assert {:ok, article} = Generator.run(category)
+      assert_received {:facts, facts_prompt}
+      assert_received {:write, write_prompt}
+      {article, facts_prompt, write_prompt}
+    end
+
+    test "ask for more facts and more words", %{category: category} do
+      {article, facts_prompt, write_prompt} = prompts(category, 20)
+
+      assert facts_prompt =~ "Extract 16 to 50 facts."
+      assert write_prompt =~ "Write 960 to 1080 words of body text in 12 to 18 paragraphs"
+      assert article.word_count == 1_000
+    end
+
+    test "are shorter when the story has too few facts", %{category: category} do
+      {_article, _facts_prompt, write_prompt} = prompts(category, 13)
+      assert write_prompt =~ "Write 720 to 810 words"
+    end
+  end
+
   test "skips quietly when Google News has nothing", %{category: category} do
     stub_google_news([])
     assert {:skip, _} = Generator.run(category)

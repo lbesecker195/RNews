@@ -9,7 +9,7 @@ defmodule RNewsWeb.Site.PageController do
   alias RNews.{Locales, News, Sites}
   alias RNews.News.{Article, CommonWords, Tags}
   alias RNews.Sites.Category
-  alias RNewsWeb.Site.{Interlinks, MissingPage, Paths}
+  alias RNewsWeb.Site.{HeroImage, Interlinks, MissingPage, Paths}
 
   @per_page 20
   @min_links 3
@@ -173,6 +173,7 @@ defmodule RNewsWeb.Site.PageController do
     site = conn.assigns.current_site
     {links, related} = links(site, article, conn.assigns.locale)
     locales = News.article_locales(article)
+    hero = HeroImage.for_path(article.category, conn.request_path)
 
     conn
     |> put_seo(
@@ -185,11 +186,13 @@ defmodule RNewsWeb.Site.PageController do
           else: Paths.category_path(&1, article.category.slug)
         ),
       locales: locales,
-      type: "article"
+      type: "article",
+      image: hero && hero.share
     )
     |> assign(:current_category, article.category)
     |> render(:article,
       article: article,
+      hero: hero,
       keyword: Sites.headline_keyword(article.category, conn.assigns.locale, article.id),
       blocks: blocks(site, article, links),
       tags: tags(conn, article),
@@ -322,6 +325,7 @@ defmodule RNewsWeb.Site.PageController do
     |> assign(:page_title, opts[:title])
     |> assign(:page_description, opts[:description])
     |> assign(:og_type, opts[:type] || "website")
+    |> assign(:og_image, opts[:image] && base <> opts[:image])
     |> assign(:page_path, path_fun.(conn.assigns.locale))
     |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale))
     |> assign(:locale_paths, Map.new(locales, &{&1, path_fun.(&1)}))

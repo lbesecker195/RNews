@@ -1,8 +1,9 @@
 # www.rnews1.com
 
 The 12 categories of our own news site, one directory each, with its guides,
-some of its stories and its other languages. There is no code here: the site is
-made by the app in this repository, and its articles are in the database.
+some of its stories and its other languages, and the site's main page in every
+language. There is no code here: the site is made by the app in this repository,
+and its articles are in the database.
 
 - `ai`: [latest artificial intelligence news](https://www.rnews1.com/category/ai). New models and tools, AI companies and research, chips, regulation, and how AI is changing work and daily life.
 - `business`: [business and economy headlines](https://www.rnews1.com/category/business). Earnings, deals, jobs, inflation, and the decisions that move businesses.
@@ -16,6 +17,36 @@ made by the app in this repository, and its articles are in the database.
 - `sports`: [NFL, NBA and soccer news](https://www.rnews1.com/category/sports). Results, trades, championships, and the business of sports.
 - `technology`: [tech industry news](https://www.rnews1.com/category/technology). Software, devices, chips, cybersecurity, startups, and the internet.
 - `usa`: [United States politics news](https://www.rnews1.com/category/usa). Government, courts, elections, the states, and the issues Americans face.
+
+## Languages
+
+The main page in each of the 24 languages. Stories are written in English
+and translated from it.
+
+- English: [world news in English](https://www.rnews1.com/)
+- Español (Spanish): [noticias de hoy en español](https://www.rnews1.com/es)
+- Français (French): [actualités du jour en français](https://www.rnews1.com/fr)
+- Deutsch (German): [Nachrichten aus aller Welt](https://www.rnews1.com/de)
+- Italiano (Italian): [ultime notizie in italiano](https://www.rnews1.com/it)
+- Português (Brazilian Portuguese): [notícias do mundo em português](https://www.rnews1.com/pt)
+- Latina (Latin): [nuntii Latini](https://www.rnews1.com/la)
+- Ελληνικά (Greek): [ειδήσεις στα ελληνικά](https://www.rnews1.com/el)
+- Čeština (Czech): [zprávy ze světa](https://www.rnews1.com/cs)
+- Magyar (Hungarian): [friss hírek magyarul](https://www.rnews1.com/hu)
+- Türkçe (Turkish): [son dakika haberleri](https://www.rnews1.com/tr)
+- Русский (Russian): [новости на русском](https://www.rnews1.com/ru)
+- Українська (Ukrainian): [новини українською](https://www.rnews1.com/uk)
+- עברית (Hebrew): [חדשות בעברית](https://www.rnews1.com/he)
+- العربية (Arabic): [أخبار العالم بالعربية](https://www.rnews1.com/ar)
+- فارسی (Persian): [اخبار جهان به فارسی](https://www.rnews1.com/fa)
+- اردو (Urdu): [اردو خبریں](https://www.rnews1.com/ur)
+- हिन्दी (Hindi): [हिन्दी समाचार](https://www.rnews1.com/hi)
+- বাংলা (Bengali): [বাংলা খবর](https://www.rnews1.com/bn)
+- Bahasa Indonesia (Indonesian): [berita terkini](https://www.rnews1.com/id)
+- Tiếng Việt (Vietnamese): [tin tức tiếng Việt](https://www.rnews1.com/vi)
+- 日本語 (Japanese): [日本語のニュース](https://www.rnews1.com/ja)
+- 한국어 (Korean): [한국어 뉴스](https://www.rnews1.com/ko)
+- 中文 (Simplified Chinese): [中文新闻](https://www.rnews1.com/zh)
 
 ## See it live
 

@@ -289,7 +289,7 @@ defmodule RNewsWeb.Site.Interlinks do
         first <- Map.get(text.places, key, []),
         last = first + length(words) - 1,
         mentions?(first, last, words, text, nth > 0),
-        not (first == last and in_a_name?(first, text)),
+        not (first == last and in_a_name?(first, hd(words), text)),
         guide.own? or not by_chance?(words, first, text),
         phrase = mention(first, last, text) do
       [first, last] = for i <- [phrase.first, phrase.last], do: elem(text.words, i)
@@ -345,12 +345,14 @@ defmodule RNewsWeb.Site.Interlinks do
   defp by_chance?(_words, _index, _text), do: false
 
   # Whether an everyday word is there as part of a name, as "economic" is in
-  # "World Economic Forum", which is not about the economy. German writes every
-  # noun with a capital, so there this cannot be told.
-  defp in_a_name?(index, text) do
+  # "World Economic Forum", which is not about the economy, or another form of
+  # the tag, as in "Forest Whitaker" for Forests. German writes every noun with
+  # a capital, so there this cannot be told.
+  defp in_a_name?(index, name, text) do
     word = elem(text.words, index)
 
-    word.capital? and is_map_key(text.common, word.word) and not text.capital_nouns? and
+    word.capital? and not text.capital_nouns? and
+      (is_map_key(text.common, word.word) or word.word != name.word) and
       Enum.any?(
         [before(index, text.words), next(index, text.words)],
         &(&1 && &1.capital? && not filler?(&1))
@@ -360,7 +362,8 @@ defmodule RNewsWeb.Site.Interlinks do
   # Having the same key is not enough for a name: "medical" has the one of
   # "Medicaid". One must be the other with an ending of up to three letters, as
   # in "genetic" and "genetics", but not that of an English verb ("rippled").
-  # Russian and Greek change the ending instead.
+  # A "y" may go first, as in "economic", but "apply" is not "Apple". Russian
+  # and Greek change the ending instead.
   defp same_name?(word, %{word: word}, _short?), do: true
   defp same_name?(_word, %{exact?: true}, _short?), do: false
 
@@ -369,7 +372,8 @@ defmodule RNewsWeb.Site.Interlinks do
     ending = if name =~ ~r/^\p{Latin}/u, do: 3, else: 2
 
     (not short? and name =~ ~r/^[\p{Cyrillic}\p{Greek}]/u) or
-      (String.starts_with?(long, String.replace(short, ~r/y$/, "")) and
+      (String.length(long) > String.length(short) and
+         String.starts_with?(long, String.replace(short, ~r/y$/, "")) and
          String.length(long) - String.length(short) <= ending and
          not String.ends_with?(long, "ed"))
   end

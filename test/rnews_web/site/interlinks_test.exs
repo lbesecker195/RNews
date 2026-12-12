@@ -15,9 +15,19 @@ defmodule RNewsWeb.Site.InterlinksTest do
   defp link(title, score, date),
     do: %{article: %{title: title, published_at: date}, score: score}
 
+  # The guide to a tag with these names.
+  defp guide([name | _] = names, own? \\ true),
+    do: %{article: %{tag: String.downcase(name), title: name}, names: names, own?: own?}
+
+  defp guide_links(text, guides, common \\ common()) do
+    for {:paragraph, parts} <- Interlinks.blocks(List.wrap(text), [], common, guides),
+        {text, %{tag: _, title: title}} <- parts,
+        do: {text, title}
+  end
+
   # Shows links as [text] and "Read also" lines as + title.
-  defp show(paragraphs, links, common \\ common()) do
-    for block <- Interlinks.blocks(paragraphs, links, common) do
+  defp show(paragraphs, links, common \\ common(), guides \\ []) do
+    for block <- Interlinks.blocks(paragraphs, links, common, guides) do
       case block do
         {:paragraph, parts} ->
           Enum.map_join(parts, fn
@@ -200,6 +210,65 @@ defmodule RNewsWeb.Site.InterlinksTest do
              links(["هجوم على البنية التحتية"]),
              common(~w(قال إن في على))
            ) == ["قال إن [البنية التحتية القديمة] في لندن."]
+  end
+
+  test "links half to news and half to guides" do
+    subjects = ~w(Bitcoin Ethereum Solana Stablecoin Tether Ripple Litecoin Dogecoin)
+    rivals = ~w(Denver Boston Chicago Seattle Atlanta Houston Phoenix Detroit)
+
+    text =
+      for {subject, rival} <- Enum.zip(subjects, rivals),
+          do:
+            "New #{subject} trading rules, which were a surprise to many, are in #{rival} city law, and they were not what it had asked for."
+
+    news = links(for rival <- rivals, do: "#{rival} Council Meets Again")
+    guides = for subject <- subjects, do: guide([subject])
+
+    count = fn news, guides ->
+      links =
+        for {:paragraph, parts} <- Interlinks.blocks(text, news, common(), guides),
+            {_text, target} <- parts,
+            do: if(is_map_key(target, :tag), do: :guide, else: :news)
+
+      Enum.frequencies(links)
+    end
+
+    assert count.(news, guides) == %{news: 5, guide: 5}
+    # One kind has more when the other cannot have five.
+    assert count.(Enum.take(news, 3), guides) == %{news: 3, guide: 7}
+    assert count.(news, Enum.take(guides, 2)) == %{news: 8, guide: 2}
+  end
+
+  test "a guide is linked where the text names its tag" do
+    assert guide_links("The bank raised interest rates, and it fell.", [guide(["Interest Rates"])]) ==
+             [{"bank raised interest rates", "Interest Rates"}]
+
+    # Not for half of a name, or a word that only looks alike.
+    assert guide_links("They had an interest in it.", [guide(["Interest Rates"])]) == []
+    assert guide_links("It is a medical centre.", [guide(["Medicaid"])]) == []
+    assert guide_links("The space agency waits.", [guide(["SpaceX"])]) == []
+    assert guide_links("Genetic testing is here.", [guide(["Genetics"])]) != []
+  end
+
+  test "a guide is linked where the text uses the tag's short form" do
+    fed = guide(["Federal Reserve", "fed"])
+    assert [{"next Fed rate decision", _}] = guide_links("The next Fed rate decision.", [fed])
+    assert guide_links("They fed the birds.", [fed]) == []
+
+    # An everyday word is no name.
+    who = guide(["World Health Organization", "who"])
+    assert guide_links("It was Anna, who won.", [who]) == []
+  end
+
+  test "an everyday word does not stand for a tag that the article lacks" do
+    common = update_in(common().words, &Map.merge(&1, %{"history" => 300, "economic" => 300}))
+    text = "It was the best season in league history, they say."
+    assert guide_links(text, [guide(["History"], false)], common) == []
+    assert guide_links(text, [guide(["History"], true)], common) != []
+
+    # Nor when it is part of another name.
+    text = "He spoke at the World Economic Forum, they say, and then went home by train."
+    assert guide_links(text, [guide(["Economy"], true)], common) == []
   end
 
   test "an article with nothing related stays as it is" do

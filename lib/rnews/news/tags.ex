@@ -5,19 +5,38 @@ defmodule RNews.News.Tags do
 
   `RNews.Workers.TagArticles` gives every article 5 to 10 tags, choosing from
   those the site has before adding new ones. A tag gets its page once it has
-  three articles, when `RNews.Workers.WriteTagKeywords` writes its name and
-  50 search phrases in each of the site's languages. Links to the page use a
-  phrase instead of the tag's name (`link_text/2`).
+  three articles:
+
+    * `RNews.Workers.WriteTagKeywords` writes its name and 50 search phrases in
+      each of the site's languages. The links to the page that are below an
+      article use a phrase instead of the tag's name (`link_text/2`).
+    * `RNews.Workers.WriteTagGuides` chooses the page's keyword, which names its
+      address, and writes the guide that the page starts with. Articles link to
+      it where their text mentions the tag.
   """
 
   import Ecto.Query, warn: false
 
   alias RNews.{Locales, Repo, Slug}
-  alias RNews.News.{Article, ArticleTag, ArticleTranslation, Phrase, Tag, TagKeywords}
+
+  alias RNews.News.{
+    Article,
+    ArticleTag,
+    ArticleTranslation,
+    Phrase,
+    Tag,
+    TagGuide,
+    TagKeywords,
+    TagNames
+  }
+
   alias RNews.Sites.Site
 
   # A page with fewer articles would have little to read.
   @min_articles 3
+
+  # A tag's page is at `/<slug>`, where these lead elsewhere.
+  @reserved Locales.all() ++ ~w(api article assets category fonts images sitemaps tag)
 
   ## Tagging
 
@@ -74,11 +93,25 @@ defmodule RNews.News.Tags do
   end
 
   defp insert_tag(site_id, name) do
-    Repo.insert!(%Tag{site_id: site_id, name: name, slug: slug(name)},
+    slug = slug(name)
+    slug = if taken?(slug, site_id), do: slug <> "-news", else: slug
+
+    Repo.insert!(%Tag{site_id: site_id, name: name, slug: slug},
       on_conflict: {:replace, [:slug]},
       conflict_target: [:site_id, :slug],
       returning: [:id]
     ).id
+  end
+
+  # Whether an address leads to something else, or did.
+  defp taken?(slug, site_id, tag_id \\ 0) do
+    others =
+      from(t in Tag,
+        where: t.site_id == ^site_id and t.id != ^tag_id,
+        where: t.slug == ^slug or ^slug in t.old_slugs
+      )
+
+    slug in @reserved or Repo.exists?(others)
   end
 
   defp slug(name), do: name |> String.replace(~r/[.'’]/u, "") |> Slug.slugify(60)
@@ -89,6 +122,143 @@ defmodule RNews.News.Tags do
     |> slug()
     |> String.replace(~r/ies(?=-|$)/, "y")
     |> String.replace(~r/(?<=[a-z]{2}[^su\W])s(?=-|$)/, "")
+  end
+
+  ## The page's keyword
+
+  @doc "The tags ready for a page that have no keyword for it, at most `limit`."
+  def list_without_page_keyword(limit) do
+    from(t in Tag,
+      as: :tag,
+      where: is_nil(t.page_keyword) and exists(enough_articles()),
+      order_by: [asc: t.site_id, asc: t.id],
+      limit: ^limit
+    )
+    |> Repo.all()
+  end
+
+  @doc "The keywords that the site's tag pages have."
+  def list_page_keywords(site_id) do
+    from(t in Tag,
+      where: t.site_id == ^site_id and not is_nil(t.page_keyword),
+      order_by: t.id,
+      select: t.page_keyword
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Gives the tag's page the first of `keywords` whose address is free, and moves
+  the page there. The old address redirects.
+  """
+  def put_page_keyword(%Tag{} = tag, keywords) do
+    case Enum.find(keywords, &(not taken?(slug(&1), tag.site_id, tag.id))) do
+      nil ->
+        {:error, "no keyword of #{inspect(keywords)} is free"}
+
+      keyword ->
+        slug = slug(keyword)
+        old_slugs = Enum.uniq([tag.slug | tag.old_slugs]) -- [slug]
+
+        tag
+        |> Ecto.Changeset.change(page_keyword: keyword, slug: slug, old_slugs: old_slugs)
+        |> Repo.update()
+    end
+  end
+
+  ## Guides
+
+  # After this many answers that cannot be used, a guide stays unwritten.
+  @max_tries 5
+
+  @doc """
+  The guides that tag pages lack, as `{tag, locale}`, at most `limit`. Those in
+  other languages come once there is an English one to translate.
+  """
+  def list_without_guide(limit) do
+    source = Locales.source()
+
+    from([k, tag: t] in with_page(),
+      left_join: g in TagGuide,
+      on: g.tag_id == t.id and g.locale == k.locale,
+      left_join: english in TagGuide,
+      on: english.tag_id == t.id and english.locale == ^source and not is_nil(english.body),
+      where: is_nil(g.tag_id) or (is_nil(g.body) and g.tries < @max_tries),
+      where: k.locale == ^source or not is_nil(english.tag_id),
+      order_by: [desc: k.locale == ^source, asc: t.id, asc: k.locale],
+      limit: ^limit,
+      select: {t, k.locale}
+    )
+    |> Repo.all()
+  end
+
+  @doc "The articles that say most about a tag: those mainly about it first, then the newest."
+  def list_stories(%Tag{id: id}, limit) do
+    from(a in Article,
+      join: at in ArticleTag,
+      on: at.article_id == a.id,
+      where: at.tag_id == ^id,
+      order_by: [desc: at.position == 0, desc: a.published_at, desc: a.id],
+      limit: ^limit
+    )
+    |> Repo.all()
+  end
+
+  @doc "The guide on a tag's page, or nil while it is not written."
+  def get_guide(tag_id, locale) do
+    Repo.one(
+      from g in TagGuide,
+        where: g.tag_id == ^tag_id and g.locale == ^locale and not is_nil(g.body)
+    )
+  end
+
+  def put_guide(tag_id, locale, %{title: title, summary: summary, body: body}) do
+    names =
+      case Repo.get_by(TagKeywords, tag_id: tag_id, locale: locale) do
+        nil -> []
+        %{name: name, phrases: phrases} -> TagNames.list(name, phrases)
+      end
+
+    Repo.insert!(
+      %TagGuide{
+        tag_id: tag_id,
+        locale: locale,
+        title: title,
+        summary: summary,
+        body: body,
+        names: names
+      },
+      on_conflict: {:replace, [:title, :summary, :body, :names, :updated_at]},
+      conflict_target: [:tag_id, :locale]
+    )
+  end
+
+  @doc "Counts an answer for a guide that could not be used."
+  def failed_guide(tag_id, locale) do
+    Repo.insert!(%TagGuide{tag_id: tag_id, locale: locale, tries: 1},
+      on_conflict: [inc: [tries: 1]],
+      conflict_target: [:tag_id, :locale]
+    )
+  end
+
+  @doc """
+  The site's guides in `locale` that an article can link to in its text, as
+  `RNewsWeb.Site.Interlinks` takes them.
+  """
+  def list_guide_links(%Article{} = article, locale) do
+    from(g in TagGuide,
+      join: t in assoc(g, :tag),
+      left_join: at in ArticleTag,
+      on: at.tag_id == t.id and at.article_id == ^article.id,
+      where: t.site_id == ^article.site_id and g.locale == ^locale and not is_nil(g.body),
+      order_by: t.id,
+      select: %{
+        article: %{tag: t.slug, title: g.title},
+        names: g.names,
+        own?: not is_nil(at.tag_id)
+      }
+    )
+    |> Repo.all()
   end
 
   ## Search phrases
@@ -176,14 +346,28 @@ defmodule RNews.News.Tags do
     since = since || ~U[1970-01-01 00:00:00Z]
 
     from([k, tag: t] in with_page(),
-      where: t.site_id == ^site_id and k.locale == ^locale and k.updated_at >= ^since,
+      left_join: g in TagGuide,
+      on: g.tag_id == t.id and g.locale == k.locale and not is_nil(g.body),
+      where: t.site_id == ^site_id and k.locale == ^locale,
+      where: k.updated_at >= ^since or g.updated_at >= ^since,
       order_by: t.slug,
-      select: %{slug: t.slug, updated_at: k.updated_at}
+      select: %{
+        slug: t.slug,
+        updated_at: type(fragment("greatest(?, ?)", k.updated_at, g.updated_at), :utc_datetime)
+      }
     )
     |> Repo.all()
   end
 
-  def get_tag(%Site{id: site_id}, slug), do: Repo.get_by(Tag, site_id: site_id, slug: slug)
+  @doc "The tag whose page is at this address, or was."
+  def get_tag(%Site{id: site_id}, slug) do
+    Repo.one(
+      from t in Tag,
+        where: t.site_id == ^site_id and (t.slug == ^slug or ^slug in t.old_slugs),
+        order_by: [desc: t.slug == ^slug],
+        limit: 1
+    )
+  end
 
   @doc "The tag's name in each language it has a page in."
   def names(%Tag{id: id}) do
@@ -192,7 +376,8 @@ defmodule RNews.News.Tags do
     |> Map.new()
   end
 
-  # The names and phrases of tags in the languages where they have a page.
+  # The names and phrases of tags in the languages where they have a page. A
+  # tag without a keyword has none yet, because its address would change.
   defp with_page do
     source = Locales.source()
 
@@ -206,6 +391,7 @@ defmodule RNews.News.Tags do
       as: :keywords,
       join: t in assoc(k, :tag),
       as: :tag,
+      where: not is_nil(t.page_keyword),
       where:
         (k.locale == ^source and exists(enough_articles())) or
           (k.locale != ^source and exists(translated))

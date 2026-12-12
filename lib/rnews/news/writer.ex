@@ -258,8 +258,10 @@ defmodule RNews.News.Writer do
   @doc """
   The Claude request that translates an article (anything with `title`,
   `summary` and `body`) into `locale`. `read_translation/2` reads its answer.
+
+  Options: `:effort`, `"high"` by default.
   """
-  def translation_request(article, locale) do
+  def translation_request(article, locale, opts \\ []) do
     language = Locales.english_name(locale)
     paragraphs = RNews.News.Article.paragraphs(article)
 
@@ -271,13 +273,14 @@ defmodule RNews.News.Writer do
     - Write as a #{language}-language newspaper would, with the standard \
     #{language} forms of names and places.
     - Return the same number of paragraphs (#{length(paragraphs)}), in the same order.
+    - A paragraph that starts with "## " is a heading. Keep the "## ".
     - Add nothing and leave nothing out.
     """
 
     source =
       Jason.encode!(%{title: article.title, summary: article.summary, paragraphs: paragraphs})
 
-    LLM.json_request(system, source, @article_schema, effort: "high")
+    LLM.json_request(system, source, @article_schema, effort: Keyword.get(opts, :effort, "high"))
   end
 
   @doc """
@@ -285,7 +288,7 @@ defmodule RNews.News.Writer do
   `{:ok, %{title:, summary:, body:}}`, or an error when it is cut short.
   """
   def read_translation(%{"title" => t, "summary" => s, "paragraphs" => paragraphs}, article) do
-    with {:ok, translated} <- to_article(t, s, paragraphs) do
+    with {:ok, translated} <- to_article(t, s, keep_headings(paragraphs, article)) do
       if paragraph_count(translated) < paragraph_count(article),
         do: read_translation(nil, article),
         else: {:ok, translated}
@@ -294,6 +297,20 @@ defmodule RNews.News.Writer do
 
   def read_translation(_answer, _article),
     do: {:error, "Claude returned an incomplete translation"}
+
+  # What is a heading in English is one in the translation, and nothing else.
+  defp keep_headings(paragraphs, article) do
+    source = RNews.News.Article.paragraphs(article)
+
+    if length(source) == length(paragraphs) do
+      Enum.zip_with(source, paragraphs, fn english, text ->
+        text = String.replace(text, ~r/^\s*#+\s*/, "")
+        if String.starts_with?(english, "## "), do: "## " <> text, else: text
+      end)
+    else
+      paragraphs
+    end
+  end
 
   defp paragraph_count(article), do: article |> RNews.News.Article.paragraphs() |> length()
 

@@ -313,7 +313,8 @@ defmodule RNewsWeb.CoreComponents do
   end
 
   @doc """
-  Renders a header with title.
+  Renders a header with title. The title links to the page it is on, as the H1
+  of every page does.
   """
   slot :inner_block, required: true
   slot :subtitle
@@ -324,7 +325,7 @@ defmodule RNewsWeb.CoreComponents do
     <header class={[@actions != [] && "flex items-center justify-between gap-6", "pb-4"]}>
       <div>
         <h1 class="text-lg font-semibold leading-8">
-          {render_slot(@inner_block)}
+          <a href="" class="hover:underline">{render_slot(@inner_block)}</a>
         </h1>
         <p :if={@subtitle != []} class="text-sm text-base-content/70">
           {render_slot(@subtitle)}

@@ -22,6 +22,10 @@ defmodule RNewsWeb.SiteLayouts do
     required: true,
     doc: "the page's canonical path; picks the footer's anchor text"
 
+  attr :from_reporting?, :boolean,
+    default: true,
+    doc: "false for a page whose text has more in it than published reporting"
+
   slot :inner_block, required: true
 
   def site(assigns) do
@@ -34,7 +38,7 @@ defmodule RNewsWeb.SiteLayouts do
       <footer class="border-t border-zinc-200 bg-zinc-50">
         <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:justify-between">
           <p>© {Date.utc_today().year} {@site.name}</p>
-          <p>
+          <p :if={@from_reporting?}>
             {dgettext("site", "Every article is written from published reporting.")}
           </p>
         </div>
@@ -98,12 +102,18 @@ defmodule RNewsWeb.SiteLayouts do
 
         <header class="border-b-4 border-double border-zinc-900">
           <div class="mx-auto max-w-6xl px-4 pt-8 pb-5 text-center">
-            <a href={Paths.home_path(@locale)} class="inline-flex flex-col items-center gap-3">
-              <img :if={@site.logo_url} src={@site.logo_url} alt="" class="h-14 w-auto" />
-              <span class="font-serif text-4xl font-black tracking-tight text-zinc-900 sm:text-6xl">
-                {@site.name}
-              </span>
-            </a>
+            <%!-- The front page's H1. Like every page's, it links to its own page. --%>
+            <.dynamic_tag tag_name={if(@is_home, do: "h1", else: "div")}>
+              <a
+                href={if(@is_home, do: "", else: Paths.home_path(@locale))}
+                class="inline-flex flex-col items-center gap-3"
+              >
+                <img :if={@site.logo_url} src={@site.logo_url} alt="" class="h-14 w-auto" />
+                <span class="font-serif text-4xl font-black tracking-tight text-zinc-900 sm:text-6xl">
+                  {@site.name}
+                </span>
+              </a>
+            </.dynamic_tag>
             <p :if={@site.tagline} class="mt-2 font-serif text-base italic text-zinc-600">
               {@site.tagline}
             </p>

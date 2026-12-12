@@ -78,12 +78,20 @@ defmodule RNewsWeb.Site.PageController do
         |> assign(:current_category, category)
         |> render(:listing,
           heading: name,
+          guide: nil,
           list_path: Paths.category_path(locale, category.slug),
           articles: articles,
           page: page,
           has_next?: page * @per_page < total
         )
     end
+  end
+
+  @doc "`/es` is a language's front page, and `/bitcoin` a tag's page in English."
+  def home_or_tag(conn, %{"locale_or_tag" => part} = params) do
+    if part in Sites.locales(conn.assigns.current_site),
+      do: home(conn, params),
+      else: tag(conn, Map.put(params, "tag", part))
   end
 
   def tag(conn, %{"tag" => slug} = params) do
@@ -101,25 +109,37 @@ defmodule RNewsWeb.Site.PageController do
         # translated, so this redirect is temporary.
         redirect(conn, to: with_query(conn, Paths.home_path(locale)))
 
+      conn.request_path != Paths.tag_path(locale, tag.slug) ->
+        moved(conn, Paths.tag_path(locale, tag.slug))
+
       true ->
         page = params |> Map.get("page", "1") |> parse_page()
+        guide = if page == 1, do: Tags.get_guide(tag.id, locale)
         offset = (page - 1) * @per_page
         # One more than the page shows, to see if there is a next page.
         articles = list_recent(site, locale, tag: tag, limit: @per_page + 1, offset: offset)
 
         conn
         |> put_seo(
-          title: "#{names[locale]} · #{site.name}",
+          title: "#{if(guide, do: guide.title, else: names[locale])} · #{site.name}",
           description:
-            dgettext("site", "The latest %{category} news from %{site}.",
-              category: names[locale],
-              site: site.name
+            if(guide,
+              do: guide.summary,
+              else:
+                dgettext("site", "The latest %{category} news from %{site}.",
+                  category: names[locale],
+                  site: site.name
+                )
             ),
+          type: if(guide, do: "article"),
           path_fun: &if(names[&1], do: Paths.tag_path(&1, tag.slug), else: Paths.home_path(&1)),
           locales: Map.keys(names)
         )
         |> render(:listing,
           heading: names[locale],
+          guide: guide,
+          # Without related articles, its text gets no links.
+          guide_blocks: if(guide, do: Interlinks.blocks(Article.paragraphs(guide), []), else: []),
           list_path: Paths.tag_path(locale, tag.slug),
           articles: Enum.take(articles, @per_page),
           page: page,
@@ -203,21 +223,24 @@ defmodule RNewsWeb.Site.PageController do
 
   defp blocks(site, article, links) do
     common = CommonWords.get(site.id, article.locale)
-    Interlinks.blocks(Article.paragraphs(article), links, common)
+    guides = if links?(article), do: Tags.list_guide_links(article, article.locale), else: []
+    Interlinks.blocks(Article.paragraphs(article), links, common, guides)
   end
 
-  # The articles this one links to in its text, and those shown below it. An
-  # article links to others once it is a day old, to the newest ones first. One
-  # with few related ones also links to the newest in its category.
+  # An article's text links to others once it is a day old.
+  defp links?(article),
+    do: not DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now())
+
+  # The articles this one links to in its text, the newest ones first, and those
+  # shown below it. One with few related ones also links to the newest in its
+  # category.
   defp links(site, article, locale) do
     recent =
       site
       |> list_recent(locale, category: article.category, limit: 10)
       |> Enum.reject(&(&1.id == article.id))
 
-    if DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now()) do
-      {[], Enum.take(recent, 4)}
-    else
+    if links?(article) do
       links = News.list_links(article)
       linked = Enum.map(links, & &1.article.id)
       recent = Enum.reject(recent, &(&1.id in linked))
@@ -225,6 +248,8 @@ defmodule RNewsWeb.Site.PageController do
       extra_links = Enum.map(extra, &%{article: &1, score: 0.0})
 
       {links ++ extra_links, Enum.take(recent -- extra, 4)}
+    else
+      {[], Enum.take(recent, 4)}
     end
   end
 
@@ -254,9 +279,15 @@ defmodule RNewsWeb.Site.PageController do
 
   defp put_locale(conn, _opts) do
     site = conn.assigns.current_site
-    locale = conn.params["locale"] || Locales.source()
+    locales = Sites.locales(site)
 
-    if locale in Sites.locales(site) do
+    locale =
+      case conn.params do
+        %{"locale_or_tag" => part} -> if part in locales, do: part, else: Locales.source()
+        params -> params["locale"] || Locales.source()
+      end
+
+    if locale in locales do
       Gettext.put_locale(RNewsWeb.Gettext, locale)
       assign(conn, :locale, locale)
     else

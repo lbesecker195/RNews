@@ -56,6 +56,7 @@ config :rnews, Oban,
        {"*/5 * * * *", RNews.Workers.Scheduler},
        {"*/15 * * * *", RNews.Workers.SubmitIndexNow},
        {"10,40 * * * *", RNews.Workers.WriteTagKeywords},
+       {"15,45 * * * *", RNews.Workers.WriteTagGuides},
        {"20 4 * * *", RNews.Workers.CountCommonWords}
      ]},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}

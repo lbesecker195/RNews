@@ -45,6 +45,22 @@ defmodule RNewsWeb.PublicSiteTest do
     refute html =~ "app.js"
   end
 
+  test "the H1 of every page links to the page itself", %{site: site, article: article} do
+    for {path, status, text} <- [
+          {"/", 200, "Acme Gazette"},
+          {"/es", 200, "Acme Gazette"},
+          {article_path(article), 200, "Charging gets cheaper"},
+          {"/category/electric-vehicles", 200, "Electric Vehicles"},
+          {"/es/category/electric-vehicles", 200, "Vehículos eléctricos"}
+        ] do
+      document = site_conn(site) |> get(path) |> html_response(status) |> LazyHTML.from_document()
+      assert Enum.count(LazyHTML.query(document, "h1")) == 1
+      link = LazyHTML.query(document, "h1 > a")
+      assert LazyHTML.attribute(link, "href") == [""]
+      assert link |> LazyHTML.text() |> String.trim() == text
+    end
+  end
+
   test "a custom domain serves the site only once it is verified", %{site: site} do
     conn = %{build_conn() | host: "news.acme.com"} |> get("/")
     refute html_response(conn, 200) =~ "Acme Gazette"
@@ -442,10 +458,11 @@ defmodule RNewsWeb.PublicSiteTest do
       Tags.put_tags(hd(others), ["Batteries"])
 
       tag = Tags.get_tag(site, "batteries")
+      {:ok, tag} = Tags.put_page_keyword(tag, ["How Batteries Work"])
       english = for n <- 1..50, do: "Best Battery Story #{n} of {year}"
       Tags.put_keywords(tag.id, "en", %{name: "Batteries", phrases: english})
       Tags.put_keywords(tag.id, "es", %{name: "Baterías", phrases: ["Mejores baterías"]})
-      %{others: others}
+      %{others: others, tag: tag}
     end
 
     defp topics(site, path) do
@@ -463,18 +480,18 @@ defmodule RNewsWeb.PublicSiteTest do
       article: article
     } do
       # "Rare" has too few articles for a page.
-      assert [{"/tag/batteries", text}] = topics(site, article_path(article))
+      assert [{"/how-batteries-work", text}] = topics(site, article_path(article))
       assert text =~ ~r/^Best Battery Story \d+ of #{Date.utc_today().year}$/
-      assert [{"/tag/batteries", ^text}] = topics(site, article_path(article))
+      assert [{"/how-batteries-work", ^text}] = topics(site, article_path(article))
 
-      html = site_conn(site) |> get("/tag/batteries") |> html_response(200)
+      html = site_conn(site) |> get("/how-batteries-work") |> html_response(200)
       document = LazyHTML.from_document(html)
-      assert document |> LazyHTML.query("h1") |> LazyHTML.text() == "Batteries"
+      assert document |> LazyHTML.query("h1 > a[href='']") |> LazyHTML.text() == "Batteries"
       assert html =~ article_path(article)
       assert html =~ "Battery story 2"
-      assert html =~ ~s(rel="canonical" href="http://acme.localhost:4031/tag/batteries")
+      assert html =~ ~s(rel="canonical" href="http://acme.localhost:4031/how-batteries-work")
       # Not in Spanish yet: the language menu leads to the front page.
-      refute html =~ ~s(hreflang="es" href="http://acme.localhost:4031/es/tag/batteries")
+      refute html =~ ~s(hreflang="es" href="http://acme.localhost:4031/es/how-batteries-work")
     end
 
     test "a tag has a page in a language once enough of its articles do", %{
@@ -484,28 +501,107 @@ defmodule RNewsWeb.PublicSiteTest do
     } do
       translation_fixture(article, "es")
       assert topics(site, article_path(article, "es")) == []
-      assert site_conn(site) |> get("/es/tag/batteries") |> redirected_to(302) == "/es"
-      refute site_conn(site) |> get("/sitemaps/es.xml") |> response(200) =~ "/tag/"
+      assert site_conn(site) |> get("/es/how-batteries-work") |> redirected_to(302) == "/es"
+      refute site_conn(site) |> get("/sitemaps/es.xml") |> response(200) =~ "/how-batteries-work"
 
       Enum.each(others, &translation_fixture(&1, "es"))
 
       assert topics(site, article_path(article, "es")) == [
-               {"/es/tag/batteries", "Mejores baterías"}
+               {"/es/how-batteries-work", "Mejores baterías"}
              ]
 
-      html = site_conn(site) |> get("/es/tag/batteries") |> html_response(200)
+      html = site_conn(site) |> get("/es/how-batteries-work") |> html_response(200)
       assert html =~ "Baterías · Acme Gazette"
-      assert html =~ ~s(hreflang="en" href="http://acme.localhost:4031/tag/batteries")
+      assert html =~ ~s(hreflang="en" href="http://acme.localhost:4031/how-batteries-work")
 
       assert site_conn(site) |> get("/sitemaps/es.xml") |> response(200) =~
-               "<loc>http://acme.localhost:4031/es/tag/batteries</loc>"
+               "<loc>http://acme.localhost:4031/es/how-batteries-work</loc>"
     end
 
     test "a tag that does not exist redirects", %{site: site} do
-      assert site_conn(site) |> get("/tag/nothing") |> redirected_to(301) == "/"
-      assert site_conn(site) |> get("/es/tag/nothing") |> redirected_to(301) == "/es"
+      assert site_conn(site) |> get("/nothing") |> redirected_to(301) == "/"
+      assert site_conn(site) |> get("/es/nothing") |> redirected_to(301) == "/es"
       # Too few articles for a page.
-      assert site_conn(site) |> get("/tag/rare") |> redirected_to(302) == "/"
+      assert site_conn(site) |> get("/rare") |> redirected_to(302) == "/"
+      assert site_conn(site) |> get("/batteries.png") |> response(404)
+    end
+
+    test "a tag's page starts with its guide, which has no links", %{site: site, tag: tag} do
+      body = "Batteries store energy.\n\n## Inside a cell\n\nThey have <two> ends."
+
+      Tags.put_guide(tag.id, "en", %{
+        title: "How Batteries Work: A",
+        summary: "In short.",
+        body: body
+      })
+
+      html = site_conn(site) |> get("/how-batteries-work") |> html_response(200)
+      document = LazyHTML.from_document(html)
+      text = fn selector -> document |> LazyHTML.query(selector) |> LazyHTML.text() end
+
+      assert text.("h1 > a[href='']") == "How Batteries Work: A"
+      assert text.("#guide h2") == "Inside a cell"
+      assert text.("#guide p") =~ "They have <two> ends."
+      # Only its title's, to the page itself.
+      assert document |> LazyHTML.query("#guide a") |> LazyHTML.attribute("href") == [""]
+      assert html =~ "<title>How Batteries Work: A · Acme Gazette</title>"
+      assert html =~ ~s("@type":"Article")
+      assert html =~ "Battery story 2"
+      refute html =~ "Every article is written from published reporting."
+
+      # Not again on the next page of stories.
+      html = site_conn(site) |> get("/how-batteries-work?page=2") |> html_response(200)
+      refute html =~ "Batteries store energy."
+    end
+
+    test "an article's text links to guides once it is a day old", %{
+      site: site,
+      category: category,
+      tag: tag
+    } do
+      guide = %{title: "How Batteries Work: A", summary: "S", body: "Text."}
+      Tags.put_guide(tag.id, "en", guide)
+      now = DateTime.utc_now(:second)
+
+      [old, new] =
+        for {days, id} <- [{-2, "old"}, {0, "new"}] do
+          article_fixture(category, %{
+            title: "A #{id} story",
+            body: "They sell cheap batteries in Ohio.",
+            published_at: DateTime.add(now, days, :day),
+            google_news_id: id
+          })
+        end
+
+      link = ~s(href="/how-batteries-work" title="How Batteries Work: A")
+      assert site_conn(site) |> get(article_path(old)) |> html_response(200) =~ link
+      refute site_conn(site) |> get(article_path(new)) |> html_response(200) =~ link
+    end
+
+    test "a tag's other addresses redirect to it", %{
+      site: site,
+      article: article,
+      others: others
+    } do
+      Enum.each([article | others], &translation_fixture(&1, "es"))
+
+      for {from, to} <- [
+            {"/batteries", "/how-batteries-work"},
+            {"/tag/batteries", "/how-batteries-work"},
+            {"/tag/batteries?page=2", "/how-batteries-work?page=2"},
+            {"/en/how-batteries-work", "/how-batteries-work"},
+            {"/es/tag/batteries", "/es/how-batteries-work"}
+          ],
+          do: assert(site_conn(site) |> get(from) |> redirected_to(301) == to)
+
+      # Not in French, which the site does not publish.
+      assert site_conn(site) |> get("/fr/batteries") |> redirected_to(301) == "/"
+    end
+
+    test "a tag named like a language leaves it its front page", %{site: site, article: article} do
+      Tags.put_tags(article, ["ES"])
+      assert Tags.get_tag(site, "es-news")
+      assert site_conn(site) |> get("/es") |> html_response(200) =~ ~s(lang="es")
     end
   end
 

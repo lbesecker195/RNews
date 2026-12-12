@@ -5,10 +5,37 @@
   current_category={@current_category}
   locale_paths={@locale_paths}
   page_path={@page_path}
+  from_reporting?={is_nil(@guide)}
 >
-  <header class="border-b border-zinc-200 pb-6">
-    <h1 class="font-serif text-4xl font-black">{@heading}</h1>
+  <article
+    :if={@guide}
+    id="guide"
+    class="mx-auto mb-14 max-w-3xl"
+    lang={RNews.Locales.html_lang(@guide.locale)}
+    dir={RNews.Locales.dir(@guide.locale)}
+  >
+    <.guide_json_ld guide={@guide} site={@current_site} canonical_url={@canonical_url} />
+    <h1 class="font-serif text-3xl font-black leading-tight sm:text-5xl">
+      <a href="" class="hover:underline decoration-4">{@guide.title}</a>
+    </h1>
+    <p class="mt-4 text-xl leading-relaxed text-zinc-600">{@guide.summary}</p>
+    <div class="mt-8 space-y-5 border-t border-zinc-200 pt-8 font-serif text-lg leading-8 text-zinc-800">
+      <.body_block :for={block <- @guide_blocks} block={block} locale={@locale} />
+    </div>
+  </article>
+
+  <header :if={is_nil(@guide)} class="border-b border-zinc-200 pb-6">
+    <h1 class="font-serif text-4xl font-black">
+      <a href="" class="hover:underline decoration-4">{@heading}</a>
+    </h1>
   </header>
+  <h2
+    :if={@guide}
+    id="guide-stories"
+    class="border-t-2 border-zinc-900 pt-6 text-xs font-bold uppercase tracking-widest text-zinc-500 rtl:tracking-normal"
+  >
+    {dgettext("site", "More in %{category}", category: @heading)}
+  </h2>
 
   <p :if={@articles == []} class="py-16 text-center text-zinc-600">
     {dgettext("site", "New stories appear here as soon as they are written.")}

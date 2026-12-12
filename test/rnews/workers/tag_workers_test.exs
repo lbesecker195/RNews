@@ -5,7 +5,7 @@ defmodule RNews.Workers.TagWorkersTest do
 
   alias RNews.LLM
   alias RNews.News.{TagKeywords, Tags}
-  alias RNews.Workers.{TagArticles, WriteTagKeywords}
+  alias RNews.Workers.{TagArticles, WriteTagGuides, WriteTagKeywords}
 
   @moduletag :capture_log
 
@@ -145,6 +145,112 @@ defmodule RNews.Workers.TagWorkersTest do
       stub_results([{"#{tag.id}-es", %{"type" => "succeeded", "message" => refusal}}])
       assert :ok = perform_job(WriteTagKeywords, %{batch_id: "msgbatch_2"})
       assert Tags.list_without_keywords(10) == []
+    end
+  end
+
+  describe "WriteTagGuides" do
+    setup %{site: site, category: category} do
+      for n <- 1..3 do
+        article = article_fixture(category, %{title: "Story #{n}", facts: ["Fact #{n}"]})
+        translation_fixture(article, "es")
+        Tags.put_tags(article, ["Bitcoin", "Coinbase"])
+      end
+
+      for tag <- ["bitcoin", "coinbase"], locale <- ["en", "es"] do
+        tag = Tags.get_tag(site, tag)
+        Tags.put_keywords(tag.id, locale, %{name: tag.name, phrases: ["#{tag.name} News"]})
+      end
+
+      %{tag: Tags.get_tag(site, "bitcoin")}
+    end
+
+    # Answers the request for keywords, and sends each batch to the test.
+    defp stub_guides do
+      test_pid = self()
+
+      Req.Test.stub(LLM, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        body = Jason.decode!(raw)
+
+        if conn.request_path == "/v1/messages/batches" do
+          requests = Map.new(body["requests"], &{&1["custom_id"], &1["params"]})
+          send(test_pid, {:batch, requests})
+          Req.Test.json(conn, %{"id" => "msgbatch_1"})
+        else
+          topics = [
+            %{"number" => 1, "keyword" => "Bitcoin News?", "ideas" => []},
+            %{"number" => 2, "keyword" => "Bitcoin News", "ideas" => ["How Coinbase Makes Money"]}
+          ]
+
+          Req.Test.json(conn, claude_text(%{"topics" => topics}))
+        end
+      end)
+    end
+
+    defp succeeded(answer), do: %{"type" => "succeeded", "message" => claude_text(answer)}
+
+    test "gives tags a keyword, then a guide in English, then its translations", %{
+      site: site,
+      tag: tag
+    } do
+      stub_guides()
+      assert :ok = perform_job(WriteTagGuides, %{})
+
+      assert %{page_keyword: "Bitcoin News", slug: "bitcoin-news"} = Repo.reload!(tag)
+      # The first one is taken.
+      assert %{page_keyword: "How Coinbase Makes Money"} = Tags.get_tag(site, "coinbase")
+
+      english = "#{tag.id}-en"
+      assert_received {:batch, %{^english => request} = requests}
+      assert map_size(requests) == 2
+      assert request["model"] == "claude-opus-5-5"
+      assert request["system"] =~ ~s(people who search for "Bitcoin News")
+      assert [%{"content" => prompt}] = request["messages"]
+      assert prompt =~ "Story 3\n- Fact 3"
+      assert_enqueued(worker: WriteTagGuides, args: %{batch_id: "msgbatch_1"})
+
+      # The next run waits for that batch.
+      assert :ok = perform_job(WriteTagGuides, %{})
+      refute_received {:batch, _}
+
+      text = "Opening.\n## Inside\n" <> String.duplicate("word ", 1_900)
+      guide = %{"title" => "Bitcoin News: A", "summary" => "S", "text" => text}
+      stub_results([{english, succeeded(guide)}, {"0-en", succeeded(guide)}])
+      assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
+
+      assert %{title: "Bitcoin News: A", names: ["Bitcoin"]} =
+               guide = Tags.get_guide(tag.id, "en")
+
+      assert "Opening.\n\n## Inside\n\nword word" <> _ = guide.body
+
+      Repo.delete_all(Oban.Job)
+      stub_guides()
+      assert :ok = perform_job(WriteTagGuides, %{})
+      spanish = "#{tag.id}-es"
+      assert_received {:batch, %{^spanish => request}}
+      assert request["model"] == LLM.model()
+      assert request["system"] =~ "into Spanish"
+
+      # The heading stays one, whatever the translation makes of it.
+      answer = %{"title" => "T", "summary" => "S", "paragraphs" => ["Uno.", "Dentro", "palabra"]}
+      stub_results([{spanish, succeeded(answer)}])
+      assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_2"})
+      assert Tags.get_guide(tag.id, "es").body == "Uno.\n\n## Dentro\n\npalabra"
+      assert [{%{name: "Coinbase"}, "en"}] = Tags.list_without_guide(10)
+    end
+
+    test "asks again for a guide that cannot be used, five times", %{tag: tag} do
+      {:ok, _} = Tags.put_page_keyword(tag, ["Bitcoin News"])
+      short = %{"title" => "T", "summary" => "S", "text" => "Too short."}
+      stub_results([{"#{tag.id}-en", succeeded(short)}])
+
+      for _ <- 1..5 do
+        assert [{_tag, "en"}] = Tags.list_without_guide(10)
+        assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
+        assert Tags.get_guide(tag.id, "en") == nil
+      end
+
+      assert Tags.list_without_guide(10) == []
     end
   end
 

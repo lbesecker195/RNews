@@ -247,7 +247,11 @@ defmodule RNewsWeb.Site.InterlinksTest do
     assert guide_links("They had an interest in it.", [guide(["Interest Rates"])]) == []
     assert guide_links("It is a medical centre.", [guide(["Medicaid"])]) == []
     assert guide_links("The space agency waits.", [guide(["SpaceX"])]) == []
+    assert guide_links("The rules apply to parents.", [guide(["Apple"])]) == []
+    text = "He said later that the prize had gone to Forest Whitaker, who was there."
+    assert guide_links(text, [guide(["Forests"])]) == []
     assert guide_links("Genetic testing is here.", [guide(["Genetics"])]) != []
+    assert guide_links("The economic outlook is bad.", [guide(["Economy"])]) != []
   end
 
   test "a guide is linked where the text uses the tag's short form" do

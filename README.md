@@ -313,6 +313,11 @@ Two plans, billed monthly through Stripe (`RNews.Billing`):
 | Article length | about 500 words | about 500, 750 or 1,000 words |
 | Scheduled articles a day | 10 | 100 |
 
+The site names Enterprise but gives no price, numbers or list of features, on
+purpose: the details are agreed with each customer by phone or email. The
+Enterprise column above is only what the app allows, the same for every such
+account.
+
 People subscribe to the standard plan themselves. For Enterprise, create or edit
 the customer's subscription in Stripe, at the agreed price, with the metadata
 `app=rnews`, `user_id=<their id in users>` and `plan=enterprise`. The webhook

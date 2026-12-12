@@ -86,10 +86,7 @@ defmodule RNewsWeb.SiteLive.Form do
             {error}
           </p>
           <p :if={@more_languages?} id="languages-upgrade" class="text-sm text-base-content/70">
-            All {length(Locales.translations())} come with <.link
-              navigate={~p"/billing"}
-              class="underline"
-            >Enterprise</.link>.
+            Need more languages? Ask about <.link navigate={~p"/billing"} class="underline">Enterprise</.link>.
           </p>
         </fieldset>
 

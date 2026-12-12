@@ -65,7 +65,7 @@ defmodule RNewsWeb.CategoryLive.Form do
         </div>
         <p class="-mt-1 mb-3 text-sm text-base-content/70">
           <%= if length(@article_words) == 1 do %>
-            Longer articles come with <.link navigate={~p"/billing"} class="underline">Enterprise</.link>.
+            Need longer articles? Ask about <.link navigate={~p"/billing"} class="underline">Enterprise</.link>.
           <% else %>
             When a story has too few facts for a long article, RNews writes a shorter one.
           <% end %>

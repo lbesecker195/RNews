@@ -2,7 +2,7 @@
   <section class="py-10 text-center sm:py-16">
     <p class="text-sm font-semibold uppercase tracking-widest text-primary">Your own newsroom</p>
     <h1 class="mx-auto mt-4 max-w-3xl font-serif text-4xl font-black leading-tight sm:text-6xl">
-      <a href="">A news site that writes itself, in up to twenty-four languages.</a>
+      <a href="">A news site that writes itself, in your readers' languages.</a>
     </h1>
     <p class="mx-auto mt-6 max-w-2xl text-lg text-base-content/70">
       Pick your topics. RNews scans the top Google News stories for each one, picks the
@@ -29,7 +29,7 @@
          "Of the top 10 stories on your topic, RNews takes the one the fewest newsrooms are running, and checks the article really is on-topic."},
         {"hero-pencil-square", "Original articles",
          "Facts are pulled from the source article, and a separate writer turns them into new prose that credits the source."},
-        {"hero-language", "Up to twenty-four languages",
+        {"hero-language", "Your readers' languages",
          "Every article and menu is translated automatically into the languages you choose, with hreflang tags so search engines find each edition."},
         {"hero-globe-alt", "Your domain",
          "Point a CNAME like news.example.com at RNews. Your site gets your name, colors, logo and menu."},
@@ -59,7 +59,7 @@
         </h3>
         <p class="mt-2 text-3xl font-black text-primary">{RNews.Billing.price_label()}</p>
         <p class="mt-2 text-sm text-base-content/70">Cancel any time.</p>
-        <RNewsWeb.BillingComponents.plan_features plan="standard" class="mb-8 mt-6" />
+        <RNewsWeb.BillingComponents.plan_features class="mb-8 mt-6" />
         <.link
           navigate={if(@current_scope, do: ~p"/billing", else: ~p"/users/register")}
           class="btn btn-primary mt-auto transition hover:-translate-y-0.5"
@@ -74,11 +74,8 @@
         <h3 class="text-sm font-semibold uppercase tracking-widest text-base-content/60">
           Enterprise
         </h3>
-        <p class="mt-2 text-3xl font-black">Priced to fit</p>
-        <p class="mt-2 text-sm text-base-content/70">
-          More articles, longer ones, and more languages.
-        </p>
-        <RNewsWeb.BillingComponents.plan_features plan="enterprise" class="mb-8 mt-6" />
+        <p class="mt-2 text-3xl font-black">Let's talk</p>
+        <RNewsWeb.BillingComponents.enterprise_pitch class="mb-8 mt-2" />
         <RNewsWeb.BillingComponents.enterprise_link
           id="enterprise-contact"
           class="btn btn-outline mt-auto transition hover:-translate-y-0.5"

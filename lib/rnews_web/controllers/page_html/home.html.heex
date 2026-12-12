@@ -1,7 +1,7 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} full>
   <:nav>
     <a href="#how" class="btn btn-ghost btn-sm">How it works</a>
-    <a :if={@stories != []} href="#example" class="btn btn-ghost btn-sm">Example</a>
+    <a href="#included" class="btn btn-ghost btn-sm">What you get</a>
     <a :if={Billing.price_label()} href="#pricing" class="btn btn-ghost btn-sm">Pricing</a>
   </:nav>
 
@@ -15,8 +15,8 @@
       </p>
       <div class="mt-8 flex flex-wrap items-center gap-3">
         <.start_button current_scope={@current_scope} />
-        <a href="https://www.rnews1.com/" class="btn btn-ghost btn-lg max-sm:px-0">
-          See a live one <.icon name="hero-arrow-up-right-mini" class="size-5" />
+        <a href="#how" class="btn btn-ghost btn-lg max-sm:px-0">
+          See how it works <.icon name="hero-arrow-down-mini" class="size-5" />
         </a>
       </div>
       <p :if={Billing.price_label() && !@current_scope} class="mt-5 text-sm text-base-content/60">
@@ -32,49 +32,13 @@
         How that story was made
       </h2>
       <p class="mb-10 mt-3 max-w-prose text-lg text-base-content/70">
-        Nobody wrote it by hand. These are the steps it went through, and what RNews recorded at each one.
+        RNews wrote it, and nobody edited it. These are the steps it went through, and what was recorded at each one.
       </p>
       <.story_steps />
     </div>
   </section>
 
-  <section :if={@stories != []} id="example" class="scroll-mt-6 bg-base-200">
-    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-      <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
-        <div>
-          <h2 class="text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
-            We run our own on it
-          </h2>
-          <p class="mt-3 max-w-prose text-lg text-base-content/70">
-            RNews1 covers everything from space to sports, and RNews writes it. These are some of its newest stories.
-          </p>
-        </div>
-        <a href="https://www.rnews1.com/" class="btn btn-outline">
-          Read RNews1 <.icon name="hero-arrow-up-right-mini" class="size-5" />
-        </a>
-      </div>
-      <ul class="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-        <li :for={story <- @stories}>
-          <a href={story.url} class="group block">
-            <img
-              src={story.image}
-              alt=""
-              loading="lazy"
-              width="800"
-              height="450"
-              class="aspect-video w-full rounded-lg object-cover transition group-hover:brightness-95"
-            />
-            <p class="mt-4 text-sm font-medium text-base-content/60">{story.section}</p>
-            <h3 class="mt-1 text-pretty font-serif text-lg font-bold leading-snug decoration-primary decoration-2 underline-offset-4 group-hover:underline">
-              {story.title}
-            </h3>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <section id="included" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+  <section id="included" class="scroll-mt-6 mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
     <h2 class="max-w-2xl text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
       It's your site, not ours
     </h2>
@@ -182,9 +146,7 @@
   <footer class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-8 text-sm text-base-content/70 sm:px-6 lg:px-8">
     <p>RNews makes news sites that write themselves.</p>
     <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2">
-      <a href="https://www.rnews1.com/" class="hover:text-base-content hover:underline">
-        RNews1, our news site
-      </a>
+      <a href="#how" class="hover:text-base-content hover:underline">How it works</a>
       <a
         :if={Billing.price_label()}
         href="#pricing"

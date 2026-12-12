@@ -123,7 +123,7 @@ defmodule RNewsWeb.BillingLive do
         <div class="card-body gap-4">
           <div>
             <h2 class="font-serif text-xl font-black">Enterprise</h2>
-            <.enterprise_pitch class="mt-1" />
+            <.enterprise_pitch class="mt-1 text-sm" />
           </div>
           <div><.enterprise_link id="billing-enterprise-contact" /></div>
         </div>

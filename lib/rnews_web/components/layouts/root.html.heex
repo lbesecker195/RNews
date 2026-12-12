@@ -7,8 +7,23 @@
     <.live_title default="RNews" suffix=" · RNews" phx-no-format>{assigns[:page_title]}</.live_title>
     <meta
       name="description"
-      content="RNews writes original, translated news for your own branded news site, from the top stories on Google News."
+      content={
+        assigns[:page_description] ||
+          "RNews writes original, translated news for your own branded news site, from the top stories on Google News."
+      }
     />
+    <%= if assigns[:canonical_url] do %>
+      <link rel="canonical" href={@canonical_url} />
+      <meta property="og:site_name" content="RNews" />
+      <meta property="og:type" content="website" />
+      <meta property="og:title" content={@page_title} />
+      <meta property="og:description" content={@page_description} />
+      <meta property="og:url" content={@canonical_url} />
+      <meta property="og:image" content={@share_image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta name="twitter:card" content="summary_large_image" />
+    <% end %>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>

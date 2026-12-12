@@ -33,7 +33,10 @@ defmodule RNewsWeb.Layouts do
 
   slot :inner_block, required: true
 
+  slot :nav, doc: "links in the header, on screens with room for them"
+
   attr :wide, :boolean, default: false, doc: "use the full dashboard width"
+  attr :full, :boolean, default: false, doc: "let the page set its own widths and spacing"
 
   def app(assigns) do
     ~H"""
@@ -51,6 +54,7 @@ defmodule RNewsWeb.Layouts do
       </div>
       <div class="flex-none">
         <ul class="flex items-center gap-1 px-1 text-sm sm:gap-2">
+          <li :if={@nav != []} class="mr-2 hidden items-center gap-1 lg:flex">{render_slot(@nav)}</li>
           <%= if @current_scope do %>
             <li class="hidden px-2 text-xs text-base-content/60 md:block">
               {@current_scope.user.email}
@@ -73,12 +77,14 @@ defmodule RNewsWeb.Layouts do
               <.link navigate={~p"/users/register"} class="btn btn-primary btn-sm">Start a site</.link>
             </li>
           <% end %>
-          <li><.theme_toggle /></li>
+          <%!-- A phone has no room for it, and follows its own setting. --%>
+          <li class="hidden sm:block"><.theme_toggle /></li>
         </ul>
       </div>
     </header>
 
-    <main class="px-4 py-10 sm:px-6 lg:px-8">
+    <main :if={@full}>{render_slot(@inner_block)}</main>
+    <main :if={!@full} class="px-4 py-10 sm:px-6 lg:px-8">
       <div class={["mx-auto space-y-4", if(@wide, do: "max-w-6xl", else: "max-w-2xl")]}>
         {render_slot(@inner_block)}
       </div>

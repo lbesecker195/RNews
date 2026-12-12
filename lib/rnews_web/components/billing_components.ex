@@ -42,7 +42,7 @@ defmodule RNewsWeb.BillingComponents do
 
   def enterprise_pitch(assigns) do
     ~H"""
-    <p class={["text-sm text-base-content/70", @class]}>
+    <p class={["text-base-content/70", @class]}>
       For newsrooms that need more: more articles, longer ones, more languages, or something else entirely. Tell us what you want to publish, and we'll work out the details together.
     </p>
     """

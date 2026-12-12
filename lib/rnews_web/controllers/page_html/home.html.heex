@@ -1,86 +1,205 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} wide>
-  <section class="py-10 text-center sm:py-16">
-    <p class="text-sm font-semibold uppercase tracking-widest text-primary">Your own newsroom</p>
-    <h1 class="mx-auto mt-4 max-w-3xl font-serif text-4xl font-black leading-tight sm:text-6xl">
-      <a href="">A news site that writes itself, in your readers' languages.</a>
-    </h1>
-    <p class="mx-auto mt-6 max-w-2xl text-lg text-base-content/70">
-      Pick your topics. RNews scans the top Google News stories for each one, picks the
-      on-topic story the fewest outlets are covering, reads the original reporting, and writes
-      a brand-new 500-word article from its facts. Then it translates it into the languages you pick,
-      from Spanish and Arabic to Japanese and Korean, and publishes it on your domain.
-    </p>
-    <div class="mt-8 flex justify-center gap-3">
-      <.link :if={!@current_scope} navigate={~p"/users/register"} class="btn btn-primary btn-lg">
-        Start your news site
-      </.link>
-      <.link :if={@current_scope} navigate={~p"/dashboard"} class="btn btn-primary btn-lg">
-        Go to your dashboard
-      </.link>
+<Layouts.app flash={@flash} current_scope={@current_scope} full>
+  <:nav>
+    <a href="#how" class="btn btn-ghost btn-sm">How it works</a>
+    <a :if={@stories != []} href="#example" class="btn btn-ghost btn-sm">Example</a>
+    <a :if={Billing.price_label()} href="#pricing" class="btn btn-ghost btn-sm">Pricing</a>
+  </:nav>
+
+  <section class="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-12 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1fr_1.05fr] lg:px-8 lg:py-20">
+    <div>
+      <h1 class="text-balance font-serif text-4xl font-black leading-[1.08] tracking-tight sm:text-6xl">
+        <a href="">A news site that writes itself, in your readers' languages.</a>
+      </h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-base-content/75">
+        Choose your topics. RNews finds stories few outlets are covering, writes original articles from the facts, translates them, and publishes them on your own domain.
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <.start_button current_scope={@current_scope} />
+        <a href="https://www.rnews1.com/" class="btn btn-ghost btn-lg max-sm:px-0">
+          See a live one <.icon name="hero-arrow-up-right-mini" class="size-5" />
+        </a>
+      </div>
+      <p :if={Billing.price_label() && !@current_scope} class="mt-5 text-sm text-base-content/60">
+        {Billing.price_label()}. Set your site up first, and subscribe when you want it to publish.
+      </p>
+    </div>
+    <.sample_story />
+  </section>
+
+  <section id="how" class="scroll-mt-6 border-t border-base-300 bg-base-100">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <h2 class="max-w-2xl text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
+        How that story was made
+      </h2>
+      <p class="mb-10 mt-3 max-w-prose text-lg text-base-content/70">
+        Nobody wrote it by hand. These are the steps it went through, and what RNews recorded at each one.
+      </p>
+      <.story_steps />
     </div>
   </section>
 
-  <section class="grid gap-6 border-t border-base-300 py-12 sm:grid-cols-2 lg:grid-cols-3">
-    <div :for={
-      {icon, title, text} <- [
-        {"hero-tag", "Your categories",
-         "Each section of your site is a set of keywords. Choose how far back to look and how often to publish."},
-        {"hero-funnel", "The story fewer outlets have",
-         "Of the top 10 stories on your topic, RNews takes the one the fewest newsrooms are running, and checks the article really is on-topic."},
-        {"hero-pencil-square", "Original articles",
-         "Facts are pulled from the source article, and a separate writer turns them into new prose that credits the source."},
-        {"hero-language", "Your readers' languages",
-         "Every article and menu is translated automatically into the languages you choose, with hreflang tags so search engines find each edition."},
-        {"hero-globe-alt", "Your domain",
-         "Point a CNAME like news.example.com at RNews. Your site gets your name, colors, logo and menu."},
-        {"hero-code-bracket", "JSON API",
-         "Fetch the newest N articles of any category, in any language, for your apps and widgets."}
-      ]
-    }>
-      <.icon name={icon} class="size-6 text-primary" />
-      <h2 class="mt-3 font-semibold">{title}</h2>
-      <p class="mt-1 text-sm text-base-content/70">{text}</p>
+  <section :if={@stories != []} id="example" class="scroll-mt-6 bg-base-200">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div>
+          <h2 class="text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
+            We run our own on it
+          </h2>
+          <p class="mt-3 max-w-prose text-lg text-base-content/70">
+            RNews1 covers everything from space to sports, and RNews writes it. These are some of its newest stories.
+          </p>
+        </div>
+        <a href="https://www.rnews1.com/" class="btn btn-outline">
+          Read RNews1 <.icon name="hero-arrow-up-right-mini" class="size-5" />
+        </a>
+      </div>
+      <ul class="mt-10 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <li :for={story <- @stories}>
+          <a href={story.url} class="group block">
+            <img
+              src={story.image}
+              alt=""
+              loading="lazy"
+              width="800"
+              height="450"
+              class="aspect-video w-full rounded-lg object-cover transition group-hover:brightness-95"
+            />
+            <p class="mt-4 text-sm font-medium text-base-content/60">{story.section}</p>
+            <h3 class="mt-1 text-pretty font-serif text-lg font-bold leading-snug decoration-primary decoration-2 underline-offset-4 group-hover:underline">
+              {story.title}
+            </h3>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="included" class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+    <h2 class="max-w-2xl text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
+      It's your site, not ours
+    </h2>
+    <dl class="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        :for={
+          {title, text} <- [
+            {"Your name and domain",
+             "Your title, logo, color and menu links, at an address like news.example.com. We set up HTTPS."},
+            {"Your ads",
+             "Paste your Google AdSense ID and every page carries your ads. What they earn is yours."},
+            {"Your numbers",
+             "Add a Google Analytics ID to see visits, how long people read and how far they scroll."},
+            {"Ready for search",
+             "A sitemap, language tags for each edition, and new articles announced to Bing and others."},
+            {"Stories that connect",
+             "Articles link to related ones on your site, so readers have somewhere to go next."},
+            {"Your articles anywhere",
+             "A JSON API returns the newest articles of any section, for your app, newsletter or home page."}
+          ]
+        }
+        class="border-t-2 border-base-content pt-4"
+      >
+        <dt class="font-serif text-xl font-black">{title}</dt>
+        <dd class="mt-2 text-base-content/70">{text}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section :if={Billing.price_label()} id="pricing" class="scroll-mt-6 bg-base-200">
+    <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <h2 class="font-serif text-3xl font-black tracking-tight sm:text-4xl">Two plans</h2>
+      <div class="mt-10 grid gap-6 md:grid-cols-[1.25fr_1fr]">
+        <div
+          id="plan-standard"
+          class="flex flex-col rounded-xl border-2 border-primary bg-base-100 p-6 sm:p-8"
+        >
+          <h3 class="font-serif text-xl font-black">RNews</h3>
+          <p class="mt-2 text-4xl font-black tracking-tight">{Billing.price_label()}</p>
+          <p class="mt-2 text-base-content/70">
+            Cancel any time. Setting up your site is free.
+          </p>
+          <.plan_features class="mb-8 mt-6 sm:grid-cols-2" />
+          <.link
+            navigate={if(@current_scope, do: ~p"/billing", else: ~p"/users/register")}
+            class="btn btn-primary mt-auto transition hover:-translate-y-0.5"
+          >
+            {if(@current_scope, do: "See your plan", else: "Start your news site")}
+          </.link>
+        </div>
+        <div
+          id="plan-enterprise"
+          class="flex flex-col rounded-xl border border-base-content/20 bg-base-100 p-6 sm:p-8"
+        >
+          <h3 class="font-serif text-xl font-black">Enterprise</h3>
+          <p class="mt-2 text-4xl font-black tracking-tight">Let's talk</p>
+          <.enterprise_pitch class="mb-8 mt-2" />
+          <.enterprise_link
+            id="enterprise-contact"
+            class="btn btn-outline mt-auto transition hover:-translate-y-0.5"
+          />
+        </div>
+      </div>
     </div>
   </section>
 
   <section
-    :if={RNews.Billing.price_label()}
-    id="pricing"
-    class="border-t border-base-300 py-12"
+    id="questions"
+    class="mx-auto grid max-w-6xl gap-x-14 gap-y-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_2fr] lg:px-8 lg:py-20"
   >
-    <h2 class="text-center font-serif text-3xl font-black tracking-tight">Two plans</h2>
-    <div class="mx-auto mt-8 grid max-w-4xl gap-6 md:grid-cols-2">
-      <div
-        id="plan-standard"
-        class="flex flex-col rounded-box border border-primary/50 p-6 sm:p-8"
-      >
-        <h3 class="text-sm font-semibold uppercase tracking-widest text-base-content/60">
-          RNews
-        </h3>
-        <p class="mt-2 text-3xl font-black text-primary">{RNews.Billing.price_label()}</p>
-        <p class="mt-2 text-sm text-base-content/70">Cancel any time.</p>
-        <RNewsWeb.BillingComponents.plan_features class="mb-8 mt-6" />
-        <.link
-          navigate={if(@current_scope, do: ~p"/billing", else: ~p"/users/register")}
-          class="btn btn-primary mt-auto transition hover:-translate-y-0.5"
-        >
-          {if(@current_scope, do: "See your plan", else: "Start a site")}
-        </.link>
-      </div>
-      <div
-        id="plan-enterprise"
-        class="flex flex-col rounded-box border border-base-300 p-6 sm:p-8"
-      >
-        <h3 class="text-sm font-semibold uppercase tracking-widest text-base-content/60">
-          Enterprise
-        </h3>
-        <p class="mt-2 text-3xl font-black">Let's talk</p>
-        <RNewsWeb.BillingComponents.enterprise_pitch class="mb-8 mt-2" />
-        <RNewsWeb.BillingComponents.enterprise_link
-          id="enterprise-contact"
-          class="btn btn-outline mt-auto transition hover:-translate-y-0.5"
-        />
-      </div>
+    <h2 class="text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
+      Fair questions
+    </h2>
+    <div class="border-t border-base-content/15">
+      <.faq question="Who writes the articles?">
+        Claude, an AI model, does. It works only from facts in published reporting, but it can still get things wrong, so keep an eye on your site. You can delete any article from your dashboard.
+      </.faq>
+      <.faq question="Are they copied from other sites?">
+        No. The step that writes never sees the original article, only a list of its facts. Each article names the outlet that had the story first, and quotes are short and say who said them.
+      </.faq>
+      <.faq question="Do I need to know how to code?">
+        No. You fill in a form with your site's name and topics. To use your own domain you add one DNS record, and we show you which.
+      </.faq>
+      <.faq question="Will it look like my site?">
+        Yes. It has your name, logo, color and menu, on your domain. The only sign of us is a small "Powered by" link in the footer.
+      </.faq>
+      <.faq question="Can I change the topics later?">
+        Any time. Add, rename or pause sections whenever you like. If you rename one, its old addresses lead to the new ones.
+      </.faq>
+      <.faq :if={Billing.price_label()} question="What if I cancel?">
+        You cancel from the Billing page, without writing to us. Your sections stop writing when the subscription ends, and they start again if you come back.
+      </.faq>
     </div>
   </section>
+
+  <section class="bg-zinc-900 text-zinc-50 dark:bg-zinc-950">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-10 gap-y-6 px-4 py-14 sm:px-6 lg:px-8">
+      <h2 class="max-w-xl text-balance font-serif text-3xl font-black tracking-tight sm:text-4xl">
+        Your topics, with your name on the front page.
+      </h2>
+      <.start_button current_scope={@current_scope} />
+    </div>
+  </section>
+
+  <footer class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-8 text-sm text-base-content/70 sm:px-6 lg:px-8">
+    <p>RNews makes news sites that write themselves.</p>
+    <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2">
+      <a href="https://www.rnews1.com/" class="hover:text-base-content hover:underline">
+        RNews1, our news site
+      </a>
+      <a
+        :if={Billing.price_label()}
+        href="#pricing"
+        class="hover:text-base-content hover:underline"
+      >
+        Pricing
+      </a>
+      <.link
+        :if={!@current_scope}
+        navigate={~p"/users/log-in"}
+        class="hover:text-base-content hover:underline"
+      >
+        Log in
+      </.link>
+      <.enterprise_link id="footer-contact" class="hover:text-base-content hover:underline" />
+    </nav>
+  </footer>
 </Layouts.app>

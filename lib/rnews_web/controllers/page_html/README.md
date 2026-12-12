@@ -2,7 +2,9 @@
 
 The page that offers RNews.
 
-- `home.html.heex`: The home page, with both plans.
+- `home.html.heex`: The home page: a real story in four languages, how it was
+  made, our newest stories, both plans and common questions. Its parts are in
+  `page_html.ex`, one directory up.
 
 ## See it live
 

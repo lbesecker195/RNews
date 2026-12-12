@@ -32,6 +32,8 @@ defmodule RNewsWeb.Site.Interlinks do
   @common 500
   @filler 140
 
+  @reporting ~w(said says told added reported reportedly announced according stated wrote)
+
   # How alike two articles are, from 0 to 1 (see `RNews.News.Links`), when one
   # plain word in common is worth a link, and when one name is.
   @alike 0.1
@@ -308,8 +310,20 @@ defmodule RNewsWeb.Site.Interlinks do
       if(List.last(phrase).rank < @common and not List.last(phrase).name?, do: -3, else: 0),
       # An English phrase that stops at its verb or adverb, like "banks agreed".
       if(List.last(phrase).word =~ ~r/^[a-z]{3,}(ed|ly)$/, do: -3, else: 0),
-      -2 * Enum.count(phrase, &filler?/1)
+      # "Rutte said NATO" joins the halves of two thoughts. "NATO is a defensive
+      # alliance" is one.
+      if(Enum.any?(phrase, &(&1.word in @reporting)), do: -6, else: 0),
+      -2 * Enum.count(phrase, &filler?/1),
+      if(defines?(phrase), do: 2, else: 0)
     ])
+  end
+
+  # Says what something is, in English.
+  defp defines?(phrase) do
+    phrase
+    |> Enum.map(& &1.word)
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(&(&1 in [["is", "a"], ["is", "an"]]))
   end
 
   # Three to five words, or as much in a language without spaces.

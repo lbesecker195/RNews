@@ -9,7 +9,8 @@ defmodule RNewsWeb.BillingLive do
   alias RNews.{Billing, Repo}
   alias RNews.Accounts.User
 
-  import RNewsWeb.BillingComponents, only: [plan_features: 1, enterprise_link: 1]
+  import RNewsWeb.BillingComponents,
+    only: [plan_features: 1, enterprise_pitch: 1, enterprise_link: 1]
 
   @impl true
   def render(assigns) do
@@ -53,7 +54,7 @@ defmodule RNewsWeb.BillingLive do
                 {Billing.format_count(@used)} of {@limit}
               </span>
               <span :if={!@limit} class="tabular-nums text-base-content/70">
-                {Billing.format_count(@used)}, no limit
+                {Billing.format_count(@used)}{if(@user.billing_exempt, do: ", no limit")}
               </span>
             </div>
             <progress
@@ -67,7 +68,15 @@ defmodule RNewsWeb.BillingLive do
             </p>
           </div>
 
-          <.plan_features plan={@plan} class="sm:grid-cols-2" />
+          <.plan_features :if={@plan == "standard"} class="sm:grid-cols-2" />
+          <div
+            :if={@user.plan == "enterprise"}
+            id="billing-agreed"
+            class="flex flex-wrap items-center gap-3 text-sm text-base-content/70"
+          >
+            <p>Your plan is the one we agreed with you. Write to us to change it.</p>
+            <.enterprise_link id="billing-change-plan" class="btn btn-sm btn-outline" />
+          </div>
 
           <div class="flex flex-wrap items-center gap-3">
             <%= cond do %>
@@ -114,11 +123,8 @@ defmodule RNewsWeb.BillingLive do
         <div class="card-body gap-4">
           <div>
             <h2 class="font-serif text-xl font-black">Enterprise</h2>
-            <p class="mt-1 text-sm text-base-content/70">
-              For newsrooms that need more articles, longer ones, or more languages.
-            </p>
+            <.enterprise_pitch class="mt-1" />
           </div>
-          <.plan_features plan="enterprise" class="sm:grid-cols-2" />
           <div><.enterprise_link id="billing-enterprise-contact" /></div>
         </div>
       </section>
@@ -184,10 +190,13 @@ defmodule RNewsWeb.BillingLive do
        put_flash(socket, :error, "Stripe could not be reached. Please try again in a minute.")}
 
   defp assign_user(socket, user) do
+    plan = if Billing.enterprise?(user), do: "enterprise", else: "standard"
+
     socket
     |> assign(:user, user)
-    |> assign(:plan, if(Billing.enterprise?(user), do: "enterprise", else: "standard"))
-    |> assign(:limit, Billing.limits(user).articles_per_day)
+    |> assign(:plan, plan)
+    # An Enterprise customer's terms are what we agreed, not a number here.
+    |> assign(:limit, if(plan == "standard", do: Billing.limits(user).articles_per_day))
     |> assign(:used, Billing.scheduled_per_day(user.id))
   end
 

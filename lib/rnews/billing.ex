@@ -7,8 +7,9 @@ defmodule RNews.Billing do
       languages, articles of about 500 words, and 10 scheduled articles a day
       across all sections.
     * **enterprise**, agreed with each customer: every language, articles of
-      up to 1,000 words, and more of them a day. Stripe says who has it: their
-      subscription is tagged `metadata.plan = "enterprise"`.
+      up to 1,000 words, and more of them a day. The site gives none of these
+      numbers, because the details are agreed by phone or email. Stripe says
+      who has the plan: their subscription is tagged `metadata.plan = "enterprise"`.
 
   Without a subscription nothing is written, so nothing is spent on Claude: the
   scheduler skips the account's sections and "Generate now" is refused. Accounts

@@ -8,8 +8,18 @@ defmodule RNewsWeb.PageControllerTest do
     assert html =~ ~s(id="pricing")
     assert html =~ "$29 a month"
     assert html =~ "English, plus up to 2 more languages you choose"
-    assert html =~ ~s(id="plan-enterprise")
-    assert html =~ "English, plus up to 23 more languages"
-    assert html =~ ~s(href="mailto:enterprise@example.com)
+  end
+
+  test "the home page invites Enterprise customers to talk, and gives no numbers", %{conn: conn} do
+    page = conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
+    card = LazyHTML.query(page, "#plan-enterprise")
+
+    assert [_] =
+             card
+             |> LazyHTML.query(~s(a[href^="mailto:enterprise@example.com"]))
+             |> Enum.to_list()
+
+    refute LazyHTML.text(card) =~ ~r/\d/
+    refute LazyHTML.text(page) =~ ~r/twenty|\b2[34]\b|1,000/
   end
 end

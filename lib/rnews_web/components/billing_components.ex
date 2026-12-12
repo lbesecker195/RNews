@@ -7,12 +7,11 @@ defmodule RNewsWeb.BillingComponents do
 
   alias RNews.Billing
 
-  @doc "What a plan includes, as a list of ticks. The numbers are `RNews.Billing.limits/1`."
-  attr :plan, :string, required: true, values: ~w(standard enterprise)
+  @doc "What the standard plan includes, as a list of ticks. The numbers are `RNews.Billing.limits/1`."
   attr :class, :any, default: nil
 
   def plan_features(assigns) do
-    assigns = assign(assigns, :features, features(assigns.plan, Billing.limits(assigns.plan)))
+    assigns = assign(assigns, :features, features(Billing.limits("standard")))
 
     ~H"""
     <ul class={["grid gap-2 text-sm", @class]}>
@@ -24,7 +23,7 @@ defmodule RNewsWeb.BillingComponents do
     """
   end
 
-  defp features("standard", limits) do
+  defp features(limits) do
     [
       "Up to #{limits.articles_per_day} new articles a day across your sections",
       "English, plus up to #{limits.translations} more languages you choose",
@@ -34,19 +33,20 @@ defmodule RNewsWeb.BillingComponents do
     ]
   end
 
-  defp features("enterprise", limits) do
-    [
-      "Up to #{limits.articles_per_day} new articles a day, with sections that publish as often as every hour",
-      "English, plus up to #{limits.translations} more languages",
-      "Articles of up to #{delimited(limits.article_words)} words",
-      "Everything in the standard plan"
-    ]
+  @doc """
+  What Enterprise is, with no numbers and no list of what it includes. Each
+  customer's details are agreed by phone or email, and a list would put off
+  someone who needs a thing it leaves out.
+  """
+  attr :class, :any, default: nil
+
+  def enterprise_pitch(assigns) do
+    ~H"""
+    <p class={["text-sm text-base-content/70", @class]}>
+      For newsrooms that need more: more articles, longer ones, more languages, or something else entirely. Tell us what you want to publish, and we'll work out the details together.
+    </p>
+    """
   end
-
-  defp delimited(n) when n >= 1_000,
-    do: "#{div(n, 1_000)},#{n |> rem(1_000) |> Integer.to_string() |> String.pad_leading(3, "0")}"
-
-  defp delimited(n), do: n
 
   @doc "Where to write to about Enterprise. Shows nothing without a contact address."
   attr :id, :string, required: true
@@ -62,7 +62,7 @@ defmodule RNewsWeb.BillingComponents do
       href={"mailto:#{@contact}?subject=RNews%20Enterprise"}
       class={@class}
     >
-      Ask about Enterprise
+      Get in touch
     </.link>
     """
   end

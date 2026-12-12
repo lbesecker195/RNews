@@ -10,4 +10,4 @@ RNews.
 ## See it live
 
 - [AI news site pricing](https://app.rnews1.com/#pricing): the two plans
-- [a news site in 24 languages](https://www.rnews1.com/): what Enterprise makes possible
+- [a multilingual news site](https://www.rnews1.com/): our own, made with the app

@@ -3,6 +3,7 @@
 The logo, and the pictures at the top of articles in `heroes`.
 
 - `logo.svg`: The logo.
+- `share.jpg`: The picture shown with a shared link to the home page.
 
 ## See it live
 

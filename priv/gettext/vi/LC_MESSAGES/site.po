@@ -41,7 +41,7 @@ msgstr "Ngôn ngữ"
 msgid "Latest"
 msgstr "Mới nhất"
 
-#: lib/rnews_web/site/page_html/article.html.heex:70
+#: lib/rnews_web/site/page_html/article.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Thêm về %{category}"
@@ -72,7 +72,7 @@ msgstr "Chưa có bài viết nào"
 msgid "Older"
 msgstr "Cũ hơn"
 
-#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_controller.ex:184
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -83,7 +83,7 @@ msgstr "Không tìm thấy trang"
 msgid "Sections"
 msgstr "Chuyên mục"
 
-#: lib/rnews_web/site/page_controller.ex:65
+#: lib/rnews_web/site/page_controller.ex:72
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Tin %{category} mới nhất từ %{site}."
@@ -93,17 +93,12 @@ msgstr "Tin %{category} mới nhất từ %{site}."
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Bài viết bạn tìm đã được chuyển đi hoặc không còn tồn tại."
 
-#: lib/rnews_web/site/page_html/article.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "This translation is not ready yet, so the original English article is shown."
-msgstr "Bản dịch này chưa sẵn sàng nên bài viết gốc bằng tiếng Anh được hiển thị."
-
 #: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Được hỗ trợ bởi:"
 
-#: lib/rnews_web/site/page_html.ex:31
+#: lib/rnews_web/site/page_html.ex:59
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Đọc thêm"
@@ -113,7 +108,7 @@ msgstr "Đọc thêm"
 msgid "Every article is written from published reporting."
 msgstr "Mỗi bài viết được viết dựa trên tin tức đã đăng tải."
 
-#: lib/rnews_web/site/page_html/article.html.heex:56
+#: lib/rnews_web/site/page_html/article.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Đọc bài viết này bằng tiếng Anh:"

@@ -26,6 +26,8 @@ defmodule RNews.Sites.Site do
     field :adsense_client, :string
     field :ga4_id, :string
     field :ssa_id, :string
+    # Pages changed before this were sent to search engines (RNews.IndexNow).
+    field :indexnow_at, :utc_datetime
     field :header_links_text, :string, virtual: true
 
     embeds_many :header_links, Link, on_replace: :delete, primary_key: false do

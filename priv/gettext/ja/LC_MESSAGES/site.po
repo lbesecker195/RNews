@@ -41,7 +41,7 @@ msgstr "言語"
 msgid "Latest"
 msgstr "最新ニュース"
 
-#: lib/rnews_web/site/page_html/article.html.heex:70
+#: lib/rnews_web/site/page_html/article.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category}の記事をもっと見る"
@@ -72,7 +72,7 @@ msgstr "まだ記事がありません"
 msgid "Older"
 msgstr "過去の記事"
 
-#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_controller.ex:184
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -83,7 +83,7 @@ msgstr "ページが見つかりません"
 msgid "Sections"
 msgstr "セクション"
 
-#: lib/rnews_web/site/page_controller.ex:65
+#: lib/rnews_web/site/page_controller.ex:72
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}が伝える%{category}の最新ニュース。"
@@ -93,17 +93,12 @@ msgstr "%{site}が伝える%{category}の最新ニュース。"
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "お探しの記事は移動したか、存在しません。"
 
-#: lib/rnews_web/site/page_html/article.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "This translation is not ready yet, so the original English article is shown."
-msgstr "この翻訳はまだ準備できていないため、英語の原文記事を表示しています。"
-
 #: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "提供："
 
-#: lib/rnews_web/site/page_html.ex:31
+#: lib/rnews_web/site/page_html.ex:59
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "あわせて読みたい"
@@ -113,7 +108,7 @@ msgstr "あわせて読みたい"
 msgid "Every article is written from published reporting."
 msgstr "すべての記事は公開された報道をもとに執筆されています。"
 
-#: lib/rnews_web/site/page_html/article.html.heex:56
+#: lib/rnews_web/site/page_html/article.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "この記事を英語で読む："

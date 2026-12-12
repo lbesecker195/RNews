@@ -51,7 +51,11 @@ config :rnews, Oban,
   queues: [default: 5, generate: 2, backfill: 2, translate: 4],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 7 * 24 * 60 * 60},
-    {Oban.Plugins.Cron, crontab: [{"*/5 * * * *", RNews.Workers.Scheduler}]},
+    {Oban.Plugins.Cron,
+     crontab: [
+       {"*/5 * * * *", RNews.Workers.Scheduler},
+       {"*/15 * * * *", RNews.Workers.SubmitIndexNow}
+     ]},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}
   ]
 

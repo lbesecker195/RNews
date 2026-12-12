@@ -41,7 +41,7 @@ msgstr "Γλώσσα"
 msgid "Latest"
 msgstr "Τελευταία νέα"
 
-#: lib/rnews_web/site/page_html/article.html.heex:70
+#: lib/rnews_web/site/page_html/article.html.heex:58
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Περισσότερα: %{category}"
@@ -72,7 +72,7 @@ msgstr "Δεν υπάρχουν ακόμη άρθρα"
 msgid "Older"
 msgstr "Παλαιότερα"
 
-#: lib/rnews_web/site/page_controller.ex:132
+#: lib/rnews_web/site/page_controller.ex:184
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -83,7 +83,7 @@ msgstr "Η σελίδα δεν βρέθηκε"
 msgid "Sections"
 msgstr "Ενότητες"
 
-#: lib/rnews_web/site/page_controller.ex:65
+#: lib/rnews_web/site/page_controller.ex:72
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Οι τελευταίες ειδήσεις της ενότητας %{category} από το %{site}."
@@ -93,17 +93,12 @@ msgstr "Οι τελευταίες ειδήσεις της ενότητας %{cat
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Η είδηση που αναζητάτε έχει μετακινηθεί ή δεν υπάρχει πλέον."
 
-#: lib/rnews_web/site/page_html/article.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "This translation is not ready yet, so the original English article is shown."
-msgstr "Αυτή η μετάφραση δεν είναι ακόμη έτοιμη, γι’ αυτό εμφανίζεται το πρωτότυπο άρθρο στα αγγλικά."
-
 #: lib/rnews_web/components/site_layouts.ex:45
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Με τεχνολογία από:"
 
-#: lib/rnews_web/site/page_html.ex:31
+#: lib/rnews_web/site/page_html.ex:59
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Διαβάστε επίσης"
@@ -113,7 +108,7 @@ msgstr "Διαβάστε επίσης"
 msgid "Every article is written from published reporting."
 msgstr "Κάθε άρθρο γράφεται με βάση δημοσιευμένα ρεπορτάζ."
 
-#: lib/rnews_web/site/page_html/article.html.heex:56
+#: lib/rnews_web/site/page_html/article.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Διαβάστε αυτό το άρθρο στα αγγλικά:"

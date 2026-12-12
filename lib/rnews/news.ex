@@ -154,7 +154,9 @@ defmodule RNews.News do
   The most recent articles of a site, newest first, rendered in `locale`.
 
   Options: `:category` (a `Category` or nil for every category), `:limit`
-  (clamped to 1..#{@max_limit}), `:offset`, `:locale`.
+  (clamped to 1..#{@max_limit}), `:offset`, `:locale`, and `:translated_only` to
+  leave out the articles without a translation into it, which are otherwise
+  in English.
   """
   def list_recent(%Site{id: site_id}, opts \\ []) do
     locale = Keyword.get(opts, :locale, Locales.source())
@@ -176,22 +178,27 @@ defmodule RNews.News do
         nil -> query
       end
 
+    query = if opts[:translated_only], do: only_translated(query, locale), else: query
+
     query
     |> preload_translation(locale)
     |> Repo.all()
     |> Enum.map(&localize(&1, locale))
   end
 
-  def count_articles(%Site{id: site_id}, category \\ nil) do
-    query = from(a in Article, where: a.site_id == ^site_id)
+  @doc "How many of the category's articles can be read in `locale`."
+  def count_articles(%Category{id: id}, locale) do
+    from(a in Article, where: a.category_id == ^id)
+    |> only_translated(locale)
+    |> Repo.aggregate(:count)
+  end
 
-    query =
-      case category do
-        %Category{id: id} -> where(query, [a], a.category_id == ^id)
-        nil -> query
-      end
+  @doc "The languages an article can be read in, English first."
+  def article_locales(%Article{id: id}) do
+    translations =
+      Repo.all(from t in ArticleTranslation, where: t.article_id == ^id, select: t.locale)
 
-    Repo.aggregate(query, :count)
+    [Locales.source() | translations]
   end
 
   @doc "One published article by its slug, or the one it had before, rendered in `locale`, or nil."
@@ -231,21 +238,37 @@ defmodule RNews.News do
     |> Enum.take(limit)
   end
 
-  @doc "The articles of a site for its sitemaps, newest first."
-  def list_for_sitemap(%Site{id: site_id}, limit \\ 45_000) do
-    from(a in Article,
-      join: c in assoc(a, :category),
-      where: a.site_id == ^site_id,
-      order_by: [desc: a.published_at],
-      limit: ^limit,
-      select: %{
-        slug: a.slug,
-        category: %{slug: c.slug},
-        published_at: a.published_at,
-        updated_at: a.updated_at
-      }
-    )
-    |> Repo.all()
+  @doc """
+  The articles of a site that can be read in `locale`, newest first, for its
+  sitemaps: what their address takes, and when that language's text changed.
+  With a `since`, only those that changed then or later.
+  """
+  def list_for_sitemap(%Site{id: site_id}, locale, since \\ nil) do
+    since = since || ~U[1970-01-01 00:00:00Z]
+
+    query =
+      from(a in Article,
+        join: c in assoc(a, :category),
+        where: a.site_id == ^site_id,
+        order_by: [desc: a.published_at],
+        limit: 45_000,
+        select: %{
+          slug: a.slug,
+          category: %{slug: c.slug},
+          published_at: a.published_at,
+          updated_at: a.updated_at
+        }
+      )
+
+    if locale == Locales.source() do
+      query |> where([a], a.updated_at >= ^since) |> Repo.all()
+    else
+      query
+      |> only_translated(locale)
+      |> where([translation: t], t.updated_at >= ^since)
+      |> select_merge([translation: t], %{updated_at: t.updated_at})
+      |> Repo.all()
+    end
   end
 
   @doc """
@@ -274,6 +297,18 @@ defmodule RNews.News do
 
       nil ->
         %{article | locale: Locales.source(), translated?: false}
+    end
+  end
+
+  # Leaves out the articles that cannot be read in `locale`.
+  defp only_translated(query, locale) do
+    if locale == Locales.source() do
+      query
+    else
+      join(query, :inner, [a], t in ArticleTranslation,
+        on: t.article_id == a.id and t.locale == ^locale,
+        as: :translation
+      )
     end
   end
 

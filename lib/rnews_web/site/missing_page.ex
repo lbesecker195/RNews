@@ -31,9 +31,10 @@ defmodule RNewsWeb.Site.MissingPage do
     end
   end
 
-  defp page?(["api" | _]), do: false
+  @doc "Is this the address of a page, and not of a file or of the API?"
+  def page?(["api" | _]), do: false
 
-  defp page?(segments) do
+  def page?(segments) do
     Enum.all?(segments, &(String.valid?(&1) and not String.starts_with?(&1, "."))) and
       case Regex.run(~r/\.([a-z][a-z0-9]{0,5})$/i, List.last(segments) || "") do
         [_, ending] -> String.downcase(ending) in @page_endings
@@ -47,9 +48,13 @@ defmodule RNewsWeb.Site.MissingPage do
 
   defp split_locale([], _locales), do: {RNews.Locales.source(), []}
 
-  # A part of the address that is a category's slug, now or before it was
-  # renamed, says more than a category's slug among the words of a headline.
-  defp category(segments, categories) do
+  @doc """
+  The category that an address names, or nil.
+
+  A part of the address that is a category's slug, now or before it was
+  renamed, says more than a category's slug among the words of a headline.
+  """
+  def category(segments, categories) do
     names =
       Enum.map(segments, fn segment ->
         segment

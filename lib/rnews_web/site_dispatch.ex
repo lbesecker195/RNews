@@ -4,6 +4,8 @@ defmodule RNewsWeb.SiteDispatch do
   subdomain (`acme.<sites_domain>`) or a custom domain CNAMEd to us
   (`news.example.com`). Dashboard hosts fall through to `RNewsWeb.Router`.
 
+  The address of an older Hindi site redirects (`RNewsWeb.Site.HindiHost`).
+
   Site requests never get a session cookie: the public sites are read-only.
   """
   @behaviour Plug
@@ -14,7 +16,9 @@ defmodule RNewsWeb.SiteDispatch do
   def init(opts), do: opts
 
   @impl true
-  def call(conn, _opts) do
+  def call(conn, _opts), do: RNewsWeb.Site.HindiHost.call(conn) || dispatch(conn)
+
+  defp dispatch(conn) do
     case RNews.Sites.site_for_host(conn.host) do
       nil ->
         conn

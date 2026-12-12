@@ -125,6 +125,12 @@ English one. The year is stored as `{year}`, which pages replace with the
 current one. Every translated article also links to the
 English one.
 
+An article in a category named in `RNewsWeb.Site.HeroImage` has a picture under
+its headline: one of the category's five in `priv/static/images/heroes`, picked
+by the page's address. Search engines and shared links get it too. Articles in
+other categories have none. The pictures are 3D scenes rendered for this
+project, not photos.
+
 The facts behind each article are stored and shown in the dashboard.
 
 The articles of the older RNews1 app were brought into www.rnews1.com with

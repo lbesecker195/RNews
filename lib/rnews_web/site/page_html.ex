@@ -109,6 +109,7 @@ defmodule RNewsWeb.Site.PageHTML do
         "publisher" => publisher(site)
       }
 
+    data = if assigns.image, do: Map.put(data, "image", [assigns.image]), else: data
     json_ld(%{data: data})
   end
 

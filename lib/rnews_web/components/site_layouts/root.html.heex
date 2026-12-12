@@ -24,8 +24,14 @@
       property="og:description"
       content={@page_description}
     />
-    <meta :if={@current_site.logo_url} property="og:image" content={@current_site.logo_url} />
-    <meta name="twitter:card" content="summary" />
+    <%= if @og_image do %>
+      <meta property="og:image" content={@og_image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="675" />
+    <% else %>
+      <meta :if={@current_site.logo_url} property="og:image" content={@current_site.logo_url} />
+    <% end %>
+    <meta name="twitter:card" content={if(@og_image, do: "summary_large_image", else: "summary")} />
     <link rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script
       :if={@current_site.adsense_client && !assigns[:noindex] && RNews.Locales.adsense?(@locale)}

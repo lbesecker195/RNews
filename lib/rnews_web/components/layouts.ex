@@ -11,6 +11,12 @@ defmodule RNewsWeb.Layouts do
   # and other static content.
   embed_templates "layouts/*"
 
+  # SeriouslySimpleAnalytics on the dashboard's host. It does not record what is
+  # typed into forms, such as email addresses.
+  defp ssa_id, do: Application.get_env(:rnews, :ssa_id)
+
+  defp secret_address?(conn), do: is_map_key(conn.path_params, "token")
+
   @doc """
   Renders your app layout.
 

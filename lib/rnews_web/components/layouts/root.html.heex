@@ -24,6 +24,17 @@
       <meta property="og:image:height" content="630" />
       <meta name="twitter:card" content="summary_large_image" />
     <% end %>
+    <%!-- The address of these pages holds a secret that signs someone in, so it
+    is not given to analytics, nor to the next page as the one before it. --%>
+    <meta :if={secret_address?(@conn)} name="referrer" content="origin" />
+    <script
+      :if={ssa_id() && !secret_address?(@conn)}
+      defer
+      src="https://seriouslysimpleanalytics.com/wa.js"
+      data-site={ssa_id()}
+      data-forms="false"
+    >
+    </script>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>

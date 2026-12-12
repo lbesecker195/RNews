@@ -34,6 +34,8 @@ defmodule RNews.IndexNowTest do
       Tags.put_tags(article, ["Comets"])
     end
 
+    {:ok, _} = site |> Tags.get_tag("comets") |> Tags.put_page_keyword(["Types of Comets"])
+
     for locale <- ["en", "es"] do
       Tags.get_tag(site, "comets").id
       |> Tags.put_keywords(locale, %{name: "Comets", phrases: []})
@@ -43,7 +45,14 @@ defmodule RNews.IndexNowTest do
     # Only two of its articles are in Spanish.
     assert IndexNow.submit(site) == {:ok, 6}
     assert_received {:sent, _, %{"urlList" => urls}}
-    assert Enum.filter(urls, &(&1 =~ "/tag/")) == ["http://acme.localhost:4031/tag/comets"]
+    assert Enum.filter(urls, &(&1 =~ "comets")) == ["http://acme.localhost:4031/types-of-comets"]
+
+    # Again once it has its guide.
+    guide = %{title: "Types of Comets", summary: "Two.", body: "Text."}
+    site |> Tags.get_tag("comets") |> then(&Tags.put_guide(&1.id, "en", guide)) |> saved_ago(2)
+    five_minutes_ago = DateTime.add(DateTime.utc_now(:second), -5, :minute)
+    assert IndexNow.submit(%{site | indexnow_at: five_minutes_ago}) == {:ok, 1}
+    assert_received {:sent, _, %{"urlList" => ["http://acme.localhost:4031/types-of-comets"]}}
   end
 
   test "sends every page once, then the new and changed ones", %{site: site, category: category} do

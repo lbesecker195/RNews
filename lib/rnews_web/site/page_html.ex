@@ -68,13 +68,20 @@ defmodule RNewsWeb.Site.PageHTML do
     """
   end
 
-  defp body_part(%{part: {text, article}} = assigns) do
-    assigns = assign(assigns, text: text, article: article)
+  # A link to an article, or to the guide on a tag's page.
+  defp body_part(%{part: {text, target}} = assigns) do
+    path =
+      case target do
+        %{tag: slug} -> Paths.tag_path(assigns.locale, slug)
+        article -> Paths.article_path(assigns.locale, article)
+      end
+
+    assigns = assign(assigns, text: text, path: path, title: target.title)
 
     ~H"""
     <a
-      href={Paths.article_path(@locale, @article)}
-      title={@article.title}
+      href={@path}
+      title={@title}
       class="underline decoration-(--site-accent) decoration-2 underline-offset-4 hover:text-(--site-accent)"
       phx-no-format
     >{@text}</a>
@@ -99,16 +106,37 @@ defmodule RNewsWeb.Site.PageHTML do
         "articleSection" => Category.localized_name(article.category, assigns.locale),
         "mainEntityOfPage" => url,
         "author" => %{"@type" => "Organization", "name" => site.name},
-        "publisher" =>
-          %{"@type" => "Organization", "name" => site.name}
-          |> then(&if(site.logo_url, do: Map.put(&1, "logo", site.logo_url), else: &1))
+        "publisher" => publisher(site)
       }
 
-    assigns = assign(assigns, :json, Jason.encode!(data, escape: :html_safe))
+    json_ld(%{data: data})
+  end
 
+  @doc "schema.org Article markup for the guide on a tag's page."
+  def guide_json_ld(%{guide: guide, site: site, canonical_url: url}) do
+    json_ld(%{
+      data: %{
+        "@context" => "https://schema.org",
+        "@type" => "Article",
+        "headline" => guide.title,
+        "description" => guide.summary,
+        "inLanguage" => RNews.Locales.html_lang(guide.locale),
+        "datePublished" => DateTime.to_iso8601(guide.inserted_at),
+        "dateModified" => DateTime.to_iso8601(guide.updated_at),
+        "mainEntityOfPage" => url,
+        "author" => %{"@type" => "Organization", "name" => site.name},
+        "publisher" => publisher(site)
+      }
+    })
+  end
+
+  defp publisher(%{name: name, logo_url: nil}), do: %{"@type" => "Organization", "name" => name}
+  defp publisher(site), do: Map.put(publisher(%{site | logo_url: nil}), "logo", site.logo_url)
+
+  defp json_ld(assigns) do
     ~H"""
     <script type="application/ld+json">
-      <%= Phoenix.HTML.raw(@json) %>
+      <%= Phoenix.HTML.raw(Jason.encode!(@data, escape: :html_safe)) %>
     </script>
     """
   end

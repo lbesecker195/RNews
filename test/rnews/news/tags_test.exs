@@ -56,8 +56,15 @@ defmodule RNews.News.TagsTest do
         do: Tags.put_keywords(tag.id, locale, %{name: "Bitcoin #{locale}", phrases: ["A", "B"]})
 
     assert [{_tag, "ja"}] = Tags.list_without_keywords(10)
+
+    # Not before its address is settled.
+    assert names(first) == []
+    assert Tags.list_for_sitemap(site, "en") == []
+    assert [%{name: "Bitcoin"}] = Tags.list_without_page_keyword(10)
+    {:ok, tag} = Tags.put_page_keyword(tag, ["How Bitcoin Works"])
+    assert Tags.list_without_page_keyword(10) == []
     assert names(first) == ["Bitcoin en"]
-    assert [%{slug: "bitcoin"}] = Tags.list_for_sitemap(site, "en")
+    assert [%{slug: "how-bitcoin-works"}] = Tags.list_for_sitemap(site, "en")
 
     # Two of its articles are in Spanish, then all three.
     articles |> Enum.take(2) |> Enum.each(&translation_fixture(&1, "es"))
@@ -68,6 +75,52 @@ defmodule RNews.News.TagsTest do
     articles |> List.last() |> translation_fixture("es")
     assert names(first, "es") == ["Bitcoin es"]
     assert Tags.names(tag) == %{"en" => "Bitcoin en", "es" => "Bitcoin es"}
+  end
+
+  test "a page moves to its keyword's address, and keeps the old ones", %{
+    site: site,
+    category: category
+  } do
+    Tags.put_tags(article_fixture(category), ["Canada", "Canadian Politics"])
+    canada = Tags.get_tag(site, "canada")
+
+    # The address of another tag, then one that leads elsewhere.
+    taken = ["Canadian Politics", "Sitemaps", "How Canada's Government Works"]
+    assert {:ok, canada} = Tags.put_page_keyword(canada, taken)
+    assert canada.slug == "how-canadas-government-works"
+    assert Tags.get_tag(site, "canada").id == canada.id
+    assert Tags.list_page_keywords(site.id) == ["How Canada's Government Works"]
+
+    assert {:ok, canada} = Tags.put_page_keyword(canada, ["Canada"])
+    assert {canada.slug, canada.old_slugs} == {"canada", ["how-canadas-government-works"]}
+    assert {:error, _} = Tags.put_page_keyword(canada, ["Canadian Politics"])
+
+    # A new tag does not take the address of another's page.
+    Tags.put_tags(article_fixture(category), ["How Canada's Government Works"])
+    assert Tags.get_tag(site, "how-canadas-government-works-news").name =~ "How"
+  end
+
+  describe "names in texts" do
+    alias RNews.News.TagNames
+
+    test "are the name and the short form its phrases use" do
+      fed = for n <- 1..20, do: "How the Fed Sets Rates #{n}"
+      full = for n <- 1..20, do: "Federal Reserve History #{n}"
+      assert TagNames.list("Federal Reserve", fed ++ full) == ["Federal Reserve", "fed"]
+      assert TagNames.list("Federal Reserve", full) == ["Federal Reserve"]
+
+      assert TagNames.list("Food and Drug Administration (FDA)", []) == [
+               "Food and Drug Administration"
+             ]
+    end
+
+    test "leave out a word that only some phrases share" do
+      phrases =
+        for n <- 1..30, do: "#{Enum.at(~w(Vote Law Party), rem(n, 3))} Question #{<<64 + n>>}"
+
+      phrases = Enum.map(phrases, &String.replace(&1, "Question", ""))
+      assert TagNames.list("Elections", phrases) == ["Elections"]
+    end
   end
 
   test "links to a tag spread over its phrases, and a page keeps its own" do

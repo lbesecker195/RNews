@@ -25,7 +25,8 @@ defmodule RNews.LLM do
   Asks for a JSON object matching `schema` (structured outputs) and returns
   it decoded.
 
-  Options: `:effort` (`"low"` .. `"max"`), `:max_tokens`.
+  Options: `:effort` (`"low"` .. `"max"`), `:max_tokens`, and `:model`, for a
+  call that needs another than the configured one.
   """
   def json(system, user_content, schema, opts \\ []) do
     with {:ok, response} <- system |> json_request(user_content, schema, opts) |> create() do
@@ -36,7 +37,7 @@ defmodule RNews.LLM do
   @doc "The Messages API request that `json/4` sends, for use in `create_batch/1`."
   def json_request(system, user_content, schema, opts \\ []) do
     %{
-      model: model(),
+      model: Keyword.get_lazy(opts, :model, &model/0),
       # High effort can think at length, and thinking counts toward max_tokens.
       max_tokens: Keyword.get(opts, :max_tokens, 32_000),
       system: system,

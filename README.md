@@ -85,8 +85,9 @@ translates them into 23 languages, and publishes them on your own domain.
    old one, and its old pages redirect (301) to the new ones.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
    words with this one, without calling Claude. Once an article is a day old,
-   its page links about ten phrases of three to five words, in every language,
-   each around something it shares with a related headline. With fewer than ten
+   its page links about ten phrases of three to five words, in every language:
+   about five around something it shares with a related headline, and about
+   five that name a tag, to the guide on the tag's page. With fewer than ten
    it adds up to two "Read also" lines, to the newest articles in its category
    if nothing is related. The newer a related article, the sooner it gets a
    link, but being new does not make up for being about something else. The
@@ -96,13 +97,22 @@ translates them into 23 languages, and publishes them on your own domain.
 8. **Tag.** `RNews.Workers.TagArticles` asks Claude for 5 to 10 lasting
    subjects of the article, such as "Bitcoin" or "Interest Rates". It shows
    Claude the tags the site has, and asks it to reuse them. A tag gets a page
-   (`/tag/bitcoin`, `/es/tag/bitcoin`) in each language in which three of its
-   articles can be read, once `RNews.Workers.WriteTagKeywords` has written its
-   name and 50 long-tail search phrases in that language ("Best Bitcoin
-   Predictions of 2026"). Articles link to their tags' pages with one of these
-   phrases instead of the tag. The page's address picks it, so a page keeps
-   its phrase while the links to a tag spread over all 50. See
-   `RNews.News.Tags`.
+   in each language in which three of its articles can be read, once
+   `RNews.Workers.WriteTagKeywords` has written its name and 50 long-tail
+   search phrases in that language ("Best Bitcoin Predictions of 2026"). Below
+   its text, an article links to its tags' pages with one of these phrases
+   instead of the tag. The page's address picks it, so a page keeps its phrase
+   while the links to a tag spread over all 50. See `RNews.News.Tags`.
+9. **Guide.** A tag's page starts with a guide of about 2,000 words that stays
+   true for years, without links, above the list of its stories.
+   `RNews.Workers.WriteTagGuides` first has Claude choose a keyword for the
+   page: a search on the whole topic that should be easier to rank for than its
+   name. It names the page's address, so Bitcoin may be at
+   `/what-drives-the-price-of-bitcoin` and `/es/what-drives-the-price-of-bitcoin`.
+   Earlier addresses redirect. Nothing measures how hard a keyword is; Claude
+   judges it. Claude Opus then writes the guide in English from what it knows and
+   the site's latest facts, and the site's usual model translates it, all in
+   half-price batches.
 
 Above an article's headline is a search phrase about its category, such as
 "Best Science News of 2026", linking to it. Each category has a thousand

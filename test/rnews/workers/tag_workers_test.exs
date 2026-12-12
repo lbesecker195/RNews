@@ -116,6 +116,7 @@ defmodule RNews.Workers.TagWorkersTest do
       requests = Map.new(requests, &{&1["custom_id"], &1["params"]})
       assert Map.keys(requests) == ["#{tag.id}-en", "#{tag.id}-es"]
       assert requests["#{tag.id}-es"]["system"] =~ "in Spanish"
+      assert requests["#{tag.id}-es"]["system"] =~ "Every phrase has the topic's name in it"
       assert_enqueued(worker: WriteTagKeywords, args: %{batch_id: "msgbatch_1"})
 
       # The next run leaves it alone.

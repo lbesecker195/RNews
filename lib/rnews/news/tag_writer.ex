@@ -137,8 +137,15 @@ defmodule RNews.News.TagWriter do
     explanations, comparisons, advice, history, and the parts of the topic \
     people ask about most. A page of news stories should be a fair answer to \
     each, so none may promise anything else, such as live prices, books, \
-    films, jobs, shops, downloads or lessons. Vary the wording too: no more than \
-    five may share a word like "Explained" or "Analysis".
+    films, jobs, shops, downloads or lessons.
+
+    Every phrase has the topic's name in it, as all of those have "Bitcoin". \
+    For a long name, use the short form people search for, such as "NFL" or \
+    "the Fed". A broad topic is named too: for Startups, "How Startups Raise \
+    Money", not "What Is Venture Capital". It is right that they share the name. \
+    It is singular or plural as the grammar needs: "Semiconductor Prices". Vary \
+    the other words: no more than five phrases may end in the same one, such \
+    as "Explained".
 
     Each phrase:
 
@@ -147,7 +154,7 @@ defmodule RNews.News.TagWriter do
     - reads like a short headline or question, not like separate keywords. In \
     a language written without spaces, it has none between its words
     - has about three to six words
-    - names the topic, or uses a common synonym, so that the link is clear
+    - names the topic, so that readers know where the link leads
     - stays true for years: nothing like "today" or "this week", and nothing \
     about a current event or who holds an office now
     - says nothing about a person, company or country that may be untrue or \

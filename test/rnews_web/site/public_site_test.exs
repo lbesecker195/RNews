@@ -198,8 +198,7 @@ defmodule RNewsWeb.PublicSiteTest do
     target = article_fixture(category, %{title: "Tesla opens a plant"})
     weak = article_fixture(category, %{title: "A little like it"})
 
-    for id <- [target.id, weak.id],
-        do: link(article, id, if(id == target.id, do: ["tesla"], else: []))
+    for id <- [target.id, weak.id], do: link(article, id)
 
     translation_fixture(article, "es", %{body: "Primero.\n\nCrece Tesla, dicen."})
     translation_fixture(target, "es", %{title: "Tesla abre una planta"})
@@ -207,7 +206,7 @@ defmodule RNewsWeb.PublicSiteTest do
     html = site_conn(site) |> get(article_path(article, "es")) |> html_response(200)
 
     assert html =~
-             ~r{<p[^>]*>Crece <a[^>]* href="#{article_path(target, "es")}"[^>]*>Tesla</a>, dicen.</p>}
+             ~r{<p[^>]*><a[^>]* href="#{article_path(target, "es")}"[^>]*>Crece Tesla</a>, dicen.</p>}
 
     # Its Spanish is not ready, so the Spanish page does not link to it.
     refute html =~ "Lea también"
@@ -222,7 +221,7 @@ defmodule RNewsWeb.PublicSiteTest do
     article: article
   } do
     target = article_fixture(category, %{title: "Tesla opens a plant"})
-    link(article, target.id, ["tesla"])
+    link(article, target.id)
     newer = article_fixture(category, %{title: "Something else entirely"})
 
     links_in_text = fn article ->
@@ -330,12 +329,11 @@ defmodule RNewsWeb.PublicSiteTest do
     |> RNews.Repo.update!()
   end
 
-  defp link(article, target_id, terms) do
+  defp link(article, target_id) do
     RNews.Repo.insert!(%RNews.News.ArticleLink{
       article_id: article.id,
       target_id: target_id,
-      score: 0.2,
-      terms: terms
+      score: 0.2
     })
   end
 

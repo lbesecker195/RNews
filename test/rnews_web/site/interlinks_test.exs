@@ -3,11 +3,18 @@ defmodule RNewsWeb.Site.InterlinksTest do
 
   alias RNewsWeb.Site.Interlinks
 
-  defp article(title), do: %{title: title}
+  @filler ~w(the of and a to in it on for with is was that its by from said he who)
+
+  # The common words of a language, the commonest first, and its pairs.
+  defp common(words \\ @filler, pairs \\ []),
+    do: %{words: words |> Enum.with_index() |> Map.new(), pairs: MapSet.new(pairs)}
+
+  defp links(titles, score \\ 0.2),
+    do: for(title <- titles, do: %{article: %{title: title}, score: score, newer?: false})
 
   # Shows links as [text] and "Read also" lines as + title.
-  defp show(paragraphs, links) do
-    for block <- Interlinks.blocks(paragraphs, links) do
+  defp show(paragraphs, links, common \\ common()) do
+    for block <- Interlinks.blocks(paragraphs, links, common) do
       case block do
         {:paragraph, parts} ->
           Enum.map_join(parts, fn
@@ -27,102 +34,135 @@ defmodule RNewsWeb.Site.InterlinksTest do
     end
   end
 
-  test "links the longest phrase shared with the headline" do
-    links = [{article("Brian Halligan Returns as HubSpot CEO"), ["halligan", "hubspot"]}]
-
-    assert show(["HubSpot grew.", "Founder Brian Halligan said so."], links) ==
-             ["HubSpot grew.", "Founder [Brian Halligan] said so."]
+  test "links the phrase of three to five words around what a headline shares" do
+    assert show(
+             ["The sanctions on Iranian oil shipping companies and the banks."],
+             links(["Iranian Network Loses Ships"])
+           ) == ["The sanctions on [Iranian oil shipping companies] and the banks."]
   end
 
-  test "puts one link in a paragraph and links each article once" do
-    links = [
-      {article("HubSpot raises prices"), ["hubspot"]},
-      {article("Salesforce cuts jobs"), ["salesforce"]}
-    ]
+  test "a phrase does not cross punctuation or split a name" do
+    assert show(["He called Boise, the city of rain."], links(["Boise Wins"])) ==
+             ["He [called Boise], the city of rain."]
 
-    assert show(["HubSpot and Salesforce.", "Salesforce and HubSpot."], links) ==
-             ["[HubSpot] and Salesforce.", "[Salesforce] and HubSpot."]
+    assert show(["It was the former mayor Anna Lee Smith who said it."], links(["Smith Resigns"])) ==
+             ["It was the [former mayor Anna Lee Smith] who said it."]
   end
 
-  test "does not use the same words for two links" do
-    links = [
-      {article("HubSpot raises prices"), ["hubspot"]},
-      {article("HubSpot cuts jobs"), ["hubspot"]}
-    ]
+  test "a phrase does not split a pair of words that belong together" do
+    text = ["Judges of a lower supreme court ruling"]
+    links = links(["Ruling on Judges Expected"])
 
-    assert show(["HubSpot grew.", "HubSpot shrank."], links) ==
-             ["[HubSpot] grew.", "HubSpot shrank.", "+ HubSpot cuts jobs"]
+    assert show(text, links, common(@filler, ["supreme court"])) ==
+             ["Judges of a [lower supreme court ruling]"]
+
+    # It can start with a common word that is part of a pair.
+    links = links(["York Marathon Grows"])
+    common = common(["new" | @filler], ["new york"])
+
+    assert show(["It was the New York marathon that grew."], links, common) ==
+             ["It was the [New York marathon] that grew."]
   end
 
-  test "does not link common words, or phrases that cross punctuation" do
-    links = [{article("The chief of Boise State takes over"), ["boise"]}]
+  test "links about ten phrases, at most three in a paragraph, and each article once" do
+    names = ~w(Alpha Bravo Charlie Delta Eagle Foxtrot Gamma Hotel India Juliet Kayak Lima)
+    links = links(Enum.map(names, &"#{&1} Wins"))
 
-    assert show(["The chief of state. Boise, state."], links) ==
-             ["The chief of state. [Boise], state."]
+    text =
+      for names <- Enum.chunk_every(names, 4),
+          do: Enum.map_join(names, " ", &"They said that the big #{&1} company is for it.")
 
-    assert show(["The chief of state."], links) ==
-             ["The chief of state.", "+ The chief of Boise State takes over"]
+    blocks = Interlinks.blocks(text, links, common())
+    linked = for {:paragraph, parts} <- blocks, do: for({_text, article} <- parts, do: article)
+
+    assert Enum.map(linked, &length/1) == [3, 3, 3]
+    assert linked |> Enum.concat() |> Enum.uniq() |> length() == 9
+
+    # The same text and articles always give the same links.
+    assert Interlinks.blocks(text, links, common()) == blocks
+
+    text = Enum.flat_map(text, &String.split(&1, ". "))
+    linked = for {:paragraph, parts} <- Interlinks.blocks(text, links, common()), do: parts
+    assert linked |> Enum.concat() |> Enum.count(&is_tuple/1) == 10
+    assert Enum.all?(Interlinks.blocks(text, links, common()), &match?({:paragraph, _}, &1))
   end
 
-  test "does not link one short word, unless it is initials" do
-    links = [{article("The deal NASA wants"), ["deal", "nasa"]}]
+  test "prefers the more alike article, and the newer one" do
+    text = ["It is the Acme robot factory that grew."]
+    [one, other] = links(["Acme Robots Dance", "Acme Robots Sing"])
 
-    assert show(["They want a deal."], links) == ["They want a deal.", "+ The deal NASA wants"]
-    assert show(["It asked NASA."], links) == ["It asked [NASA]."]
+    assert show(text, [one, %{other | score: 0.3}]) |> List.last() == "+ Acme Robots Dance"
+    assert show(text, [one, %{other | newer?: true}]) |> List.last() == "+ Acme Robots Dance"
+    assert show(text, [%{one | newer?: true}, other]) |> List.last() == "+ Acme Robots Sing"
   end
 
-  test "an article that is only a little like this one gets a line of its own" do
-    links = [{article("Critical infrastructure law passes"), []}]
+  test "one plain word is not enough for articles that are hardly alike" do
+    text = ["It was a question of framework and money."]
 
-    assert show(["It protects critical infrastructure."], links) ==
-             ["It protects critical infrastructure.", "+ Critical infrastructure law passes"]
+    assert show(text, links(["A Framework for Dogs"], 0.05)) ==
+             text ++ ["+ A Framework for Dogs"]
+
+    assert ["It was a [question of framework] and money."] =
+             show(text, links(["A Framework for Dogs"], 0.2))
+  end
+
+  test "does not link common words" do
+    links = links(["The Company Grows"])
+    text = ["It is the company that said it."]
+    others = for n <- 1..150, do: "common#{n}"
+
+    assert show(text, links, common(@filler ++ others ++ ["company"])) ==
+             text ++ ["+ The Company Grows"]
   end
 
   test "spreads the lines through the text and stops at two" do
-    links = for n <- 1..4, do: {article("Story #{n}"), []}
-
-    assert show(~w(a b c d e f g h), links) ==
+    assert show(~w(a b c d e f g h), links(for n <- 1..4, do: "Story #{n}")) ==
              ["a", "b", "c", "+ Story 1", "d", "e", "f", "+ Story 2", "g", "h"]
   end
 
-  test "links at most ten phrases in the text" do
-    words = ~w(Alpha Bravo Charlie Delta Eagle Foxtrot Gamma Hotel India Juliet Kayak)
-    links = for word <- words, do: {article(word), [String.downcase(word)]}
-    {first, rest} = words |> Enum.take(10) |> Enum.map(&"[#{&1}]") |> Enum.split(3)
-
-    # The eleventh gets a "Read also" line, after the third paragraph.
-    assert show(words, links) == first ++ ["+ Kayak"] ++ rest ++ ["Kayak"]
-  end
-
   test "keeps headings and lists, and links only paragraphs" do
-    links = [{article("HubSpot raises prices"), ["hubspot"]}, {article("Story two"), []}]
-
     text = [
       "## HubSpot news",
       "- HubSpot one\n- two",
       "1. three\n2) four",
-      "HubSpot grew.",
+      "It was the HubSpot price list.",
       "b",
       "c"
     ]
 
     # The "Read also" line goes after the third paragraph, not the third block.
-    assert show(text, links) ==
+    assert show(text, links(["HubSpot Raises Prices", "Story two"])) ==
              ["# HubSpot news", "ul: HubSpot one | two", "ol: three | four"] ++
-               ["[HubSpot] grew.", "b", "c", "+ Story two"]
+               ["It was the [HubSpot price list].", "b", "c", "+ Story two"]
   end
 
   test "works in other languages" do
-    links = [{article("Sube el precio de la computación cuántica"), ["quantum"]}]
+    spanish = common(~w(la de el y en los que))
 
-    assert show(["La computación cuántica avanza."], links) ==
-             ["La [computación cuántica] avanza."]
+    assert show(
+             ["Los avances de la computación cuántica europea en el laboratorio."],
+             links(["Sube el precio de la computación cuántica"]),
+             spanish
+           ) == ["Los avances de la [computación cuántica europea] en el laboratorio."]
 
-    links = [{article("米国、サプライチェーンを守る法律"), ["supply"]}]
-    assert show(["電気のサプライチェーンは長い。"], links) == ["電気の[サプライチェーン]は長い。"]
+    # Another form of the same word.
+    assert show(
+             ["Банки и крупные компании России в этом году."],
+             links(["Россия меняет правила"]),
+             common(~w(и в этом году))
+           ) == ["Банки и [крупные компании России] в этом году."]
 
-    links = [{article("هجوم على البنية التحتية في لندن"), ["attack"]}]
-    assert show(["قال إن البنية التحتية قديمة."], links) == ["قال إن [البنية التحتية] قديمة."]
+    assert show(["電気のサプライチェーンは長い。"], links(["米国、サプライチェーンを守る法律"])) ==
+             ["電気の[サプライチェーン]は長い。"]
+
+    assert show(["他们在讨论哈勃望远镜的图像。"], links(["哈勃望远镜拍摄星系"])) ==
+             ["他们在[讨论哈勃望远镜]的图像。"]
+
+    assert show(
+             ["قال إن البنية التحتية القديمة في لندن."],
+             links(["هجوم على البنية التحتية"]),
+             common(~w(قال إن في على))
+           ) == ["قال إن [البنية التحتية القديمة] في لندن."]
   end
 
   test "an article with nothing related stays as it is" do

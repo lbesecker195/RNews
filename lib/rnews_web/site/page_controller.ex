@@ -7,7 +7,7 @@ defmodule RNewsWeb.Site.PageController do
   use RNewsWeb, :controller
 
   alias RNews.{Locales, News, Sites}
-  alias RNews.News.Article
+  alias RNews.News.{Article, CommonWords}
   alias RNews.Sites.Category
   alias RNewsWeb.Site.{Interlinks, MissingPage, Paths}
 
@@ -128,7 +128,7 @@ defmodule RNewsWeb.Site.PageController do
     |> render(:article,
       article: article,
       keyword: Sites.headline_keyword(article.category, conn.assigns.locale, article.id),
-      blocks: Interlinks.blocks(Article.paragraphs(article), links),
+      blocks: blocks(site, article, links),
       related: related
     )
   end
@@ -145,6 +145,13 @@ defmodule RNewsWeb.Site.PageController do
   defp list_recent(site, locale, opts),
     do: News.list_recent(site, [locale: locale, translated_only: true] ++ opts)
 
+  defp blocks(_site, article, []), do: Interlinks.blocks(Article.paragraphs(article), [])
+
+  defp blocks(site, article, links) do
+    common = CommonWords.get(site.id, article.locale)
+    Interlinks.blocks(Article.paragraphs(article), links, common)
+  end
+
   # The articles this one links to in its text, and those shown below it. An
   # article links to others once it is a day old, to newer ones first. One
   # with few related ones also links to the newest in its category.
@@ -157,13 +164,13 @@ defmodule RNewsWeb.Site.PageController do
     if DateTime.after?(DateTime.add(article.published_at, 1, :day), DateTime.utc_now()) do
       {[], Enum.take(recent, 4)}
     else
-      # Enough for every link the text can take, and "Read also" lines.
-      links = News.list_links(article, Interlinks.max_inline() + 2)
-      linked = Enum.map(links, fn {target, _terms} -> target.id end)
+      links = News.list_links(article)
+      linked = Enum.map(links, & &1.article.id)
       recent = Enum.reject(recent, &(&1.id in linked))
       extra = Enum.take(recent, max(@min_links - length(links), 0))
+      extra_links = Enum.map(extra, &%{article: &1, score: 0.0, newer?: true})
 
-      {links ++ Enum.map(extra, &{&1, []}), Enum.take(recent -- extra, 4)}
+      {links ++ extra_links, Enum.take(recent -- extra, 4)}
     end
   end
 

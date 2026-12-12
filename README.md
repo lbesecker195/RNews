@@ -85,11 +85,13 @@ translates them into 23 languages, and publishes them on your own domain.
    old one, and its old pages redirect (301) to the new ones.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
    words with this one, without calling Claude. Once an article is a day old,
-   its page links up to ten phrases it shares with related headlines, one per
-   paragraph, in
-   every language, and adds up to two "Read also" lines, to the newest articles
-   in its category if nothing is related. Newer articles come first, so links
-   lead from older articles to newer ones. See `RNewsWeb.Site.Interlinks`.
+   its page links about ten phrases of three to five words, in every language,
+   each around something it shares with a related headline. With fewer than ten
+   it adds up to two "Read also" lines, to the newest articles in its category
+   if nothing is related. Newer articles come first, so links lead from older
+   articles to newer ones. The links are not random: they stay the same until
+   there is a new related article, or the site's common words are counted again
+   (weekly, `RNews.News.CommonWords`). See `RNewsWeb.Site.Interlinks`.
 
 Above an article's headline is a search phrase about its category, such as
 "Best Science News of 2026", linking to it. Each category has a thousand

@@ -218,24 +218,43 @@ defmodule RNews.News do
   end
 
   @doc """
-  The articles `article` should link to, as `{article, terms}`, in the
-  language `article` is shown in: the newer ones first, so links lead from
-  older articles to newer ones, then the best. See `RNews.News.Links`.
+  The articles `article` could link to, in the language it is shown in, as
+  `%{article: article, score: score, newer?: newer?}`. The newer ones come
+  first, so links lead from older articles to newer ones, then the most alike
+  (see `RNews.News.Links`). The articles have no body or facts.
   """
-  def list_links(%Article{id: id, locale: locale, published_at: published_at}, limit \\ 5) do
+  def list_links(%Article{id: id, locale: locale, published_at: published_at}, limit \\ 40) do
     from(a in Article,
       join: l in ArticleLink,
       on: l.target_id == a.id,
       where: l.article_id == ^id,
       order_by: [desc: a.published_at > ^published_at, desc: l.score, desc: a.id],
+      limit: ^limit,
       preload: [:category],
-      select: {a, l.terms}
+      select: %{
+        article: struct(a, [:id, :slug, :title, :summary, :published_at, :site_id, :category_id]),
+        score: l.score,
+        newer?: a.published_at > ^published_at
+      }
     )
-    |> preload_translation(locale)
+    |> only_translated(locale)
+    |> with_translated_title(locale)
     |> Repo.all()
-    |> Enum.map(fn {target, terms} -> {localize(target, locale), terms} end)
-    |> Enum.filter(fn {target, _terms} -> target.locale == locale end)
-    |> Enum.take(limit)
+  end
+
+  defp with_translated_title(query, locale) do
+    if locale == Locales.source() do
+      query
+    else
+      select_merge(query, [a, translation: t], %{
+        article: %{
+          struct(a, [:id, :slug, :published_at, :site_id, :category_id])
+          | title: t.title,
+            summary: t.summary,
+            locale: t.locale
+        }
+      })
+    end
   end
 
   @doc """

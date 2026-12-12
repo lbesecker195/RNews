@@ -3,6 +3,7 @@
 Tests of the news sites.
 
 - `hero_image_test.exs`: The picture on articles and guides.
+- `hindi_host_test.exs`: Where the older Hindi site's addresses lead.
 - `interlinks_test.exs`: Links inside an article's text.
 - `powered_by_test.exs`: The footer link.
 - `public_site_test.exs`: Every page of a news site, in several languages.

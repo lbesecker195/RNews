@@ -369,7 +369,7 @@ other apps, as the `rnews` service on `127.0.0.1:4031` behind nginx:
 | What | Where |
 |---|---|
 | Dashboard | `https://app.rnews1.com` (`PHX_HOST`) |
-| Our own news site | `https://www.rnews1.com` (the site with slug `www`); `rnews1.com` and `news.rnews1.com` redirect to it |
+| Our own news site | `https://www.rnews1.com` (the site with slug `www`); `rnews1.com` and `news.rnews1.com` redirect to it, and `hindi.rnews1.com` to its Hindi edition or the category its address is about |
 | Sites | `https://<slug>.rnews1.com` (`SITES_DOMAIN=rnews1.com`) and their custom domains |
 | Source, releases | `/opt/rnews/src`, `/opt/rnews/releases`, `/opt/rnews/current` |
 | Environment | `/etc/rnews.env` (root:rnews 640) |

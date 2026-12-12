@@ -81,6 +81,12 @@ defmodule RNews.Sites do
 
   def site_for_host(_), do: nil
 
+  @doc "Finds a site by its slug, cached like `site_for_host/1`."
+  def site_for_slug(slug) do
+    host = subdomain_host(%Site{slug: slug})
+    HostCache.fetch(host, fn -> lookup_host(host) end)
+  end
+
   defp lookup_host(host) do
     suffix = "." <> sites_domain()
 

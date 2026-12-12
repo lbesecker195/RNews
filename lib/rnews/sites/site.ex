@@ -11,7 +11,7 @@ defmodule RNews.Sites.Site do
 
   alias RNews.Locales
 
-  @reserved_slugs ~w(www app api admin mail smtp ftp cname dashboard static assets status blog help docs)
+  @reserved_slugs ~w(www app api admin mail smtp ftp cname dashboard static assets status blog help docs hindi)
   @max_header_links 8
 
   schema "sites" do

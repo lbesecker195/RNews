@@ -6,6 +6,8 @@ they load fast and work on any domain.
 - `api_controller.ex`: The article API on a news site's own host.
 - `hero_image.ex`: The picture at the top of an article, or of the guide on a
   tag's page.
+- `hindi_host.ex`: Sends an older Hindi site's address, `hindi.rnews1.com`, to the
+  Hindi edition, or to the category its address or search is about.
 - `interlinks.ex`: Places links in an article's text, about ten of them: half to
   related articles, and half to the guides on the pages of tags.
 - `missing_page.ex`: Where a reader goes from an address the site has no page

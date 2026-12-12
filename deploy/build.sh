@@ -18,7 +18,7 @@ as_rnews() {
 }
 
 # Units ship with the code, so a deploy also updates them.
-install -m 644 "$src"/deploy/systemd/* /etc/systemd/system/
+install -m 644 "$src"/deploy/systemd/rnews* /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --quiet rnews
 

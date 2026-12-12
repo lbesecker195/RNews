@@ -173,7 +173,8 @@ defmodule RNewsWeb.Site.PageController do
     site = conn.assigns.current_site
     {links, related} = links(site, article, conn.assigns.locale)
     locales = News.article_locales(article)
-    hero = HeroImage.for_path(article.category, conn.request_path)
+    # The original's address, so that every translation shows the same image.
+    hero = HeroImage.for_path(article.category, Paths.article_path(Locales.source(), article))
 
     conn
     |> put_seo(

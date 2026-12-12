@@ -22,8 +22,14 @@ defmodule RNewsWeb.BillingLiveTest do
 
       {:ok, lv, _html} = live(conn, ~p"/billing")
       assert lv |> element("#billing-status") |> render() =~ "Not subscribed"
-      assert lv |> element("#billing-price") |> render() =~ "$50,000 a month"
+      assert lv |> element("#billing-price") |> render() =~ "$29 a month"
       assert lv |> element("#billing-usage") |> render() =~ "4 of 10"
+      assert lv |> element("#billing-plan") |> render() =~ "English, plus up to 2 more languages"
+
+      assert has_element?(
+               lv,
+               ~s(#billing-enterprise a[href^="mailto:enterprise@example.com"])
+             )
 
       assert {:error, {:redirect, %{to: "https://stripe.test/v1/checkout/sessions"}}} =
                lv |> element("#billing-subscribe") |> render_click()
@@ -53,6 +59,18 @@ defmodule RNewsWeb.BillingLiveTest do
 
       assert {:error, {:redirect, %{to: "https://stripe.test/v1/billing_portal/sessions"}}} =
                lv |> element("#billing-manage") |> render_click()
+    end
+
+    test "an Enterprise account sees its own limits and no standard price",
+         %{conn: conn, scope: scope} do
+      scope |> subscribe_user() |> enterprise_user()
+
+      {:ok, lv, _html} = live(conn, ~p"/billing")
+      assert lv |> element("#billing-plan-name") |> render() =~ "Enterprise"
+      assert lv |> element("#billing-usage") |> render() =~ "0 of 100"
+      assert lv |> element("#billing-plan") |> render() =~ "Articles of up to 1,000 words"
+      refute has_element?(lv, "#billing-price")
+      refute has_element?(lv, "#billing-enterprise")
     end
 
     test "an exempt account needs no subscription", %{conn: conn, scope: scope} do

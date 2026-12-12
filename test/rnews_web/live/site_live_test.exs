@@ -14,6 +14,46 @@ defmodule RNewsWeb.SiteLiveTest do
   describe "signed in" do
     setup :register_and_log_in_user
 
+    test "the standard plan picks two languages and writes 500 words", %{conn: conn, scope: scope} do
+      {:ok, lv, _html} = live(conn, ~p"/sites/new")
+      box = &~s(#site-form input[type="checkbox"][value="#{&1}"])
+      refute has_element?(lv, box.("es") <> "[checked]")
+      assert has_element?(lv, "#languages-upgrade")
+
+      lv
+      |> form("#site-form", site: %{name: "Wire", translation_locales: ["es", "ja"]})
+      |> render_change()
+
+      assert has_element?(lv, box.("fr") <> "[disabled]")
+      refute has_element?(lv, box.("es") <> "[disabled]")
+
+      render_change(lv, "validate", %{
+        "site" => %{"name" => "Wire", "translation_locales" => ["es", "ja", "fr"]}
+      })
+
+      assert has_element?(lv, "#languages-error")
+
+      {:ok, site} = Sites.create_site(scope, %{name: "Wire"})
+      {:ok, lv, _html} = live(conn, ~p"/sites/#{site}/categories/new")
+      assert has_element?(lv, ~s(#category_article_words option[value="500"]))
+      refute has_element?(lv, ~s(#category_article_words option[value="1000"]))
+    end
+
+    test "Enterprise starts with every language and can write longer articles",
+         %{conn: conn, scope: scope} do
+      enterprise_user(scope)
+      {:ok, lv, _html} = live(conn, ~p"/sites/new")
+
+      for locale <- RNews.Locales.translations(),
+          do: assert(has_element?(lv, ~s(#site-form input[value="#{locale}"][checked])))
+
+      refute has_element?(lv, "#languages-upgrade")
+
+      {:ok, site} = Sites.create_site(scope, %{name: "Wire"})
+      {:ok, lv, _html} = live(conn, ~p"/sites/#{site}/categories/new")
+      assert has_element?(lv, ~s(#category_article_words option[value="1000"]))
+    end
+
     test "creates a site, then a category", %{conn: conn, scope: scope} do
       {:ok, lv, _html} = live(conn, ~p"/dashboard")
       assert render(lv) =~ "You have no news sites yet"

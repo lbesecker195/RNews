@@ -12,15 +12,40 @@ defmodule RNews.SitesTest do
   end
 
   describe "create_site/2" do
-    test "derives the subdomain from the name and translates into every language", %{scope: scope} do
+    test "derives the subdomain from the name and publishes in English only", %{scope: scope} do
       {:ok, site} = Sites.create_site(scope, %{name: "Tech Wire Daily"})
       assert site.slug == "tech-wire-daily"
+      assert site.translation_locales == []
+      assert Sites.locales(site) == ["en"]
+    end
 
-      assert site.translation_locales ==
-               ~w(es fr de it pt la el cs hu tr ru uk he ar fa ur hi bn id vi ja ko zh)
+    test "the standard plan has two languages besides English", %{scope: scope} do
+      assert {:ok, site} =
+               Sites.create_site(scope, %{name: "Two", translation_locales: ["es", "ja"]})
 
-      assert Sites.locales(site) ==
-               ~w(en es fr de it pt la el cs hu tr ru uk he ar fa ur hi bn id vi ja ko zh)
+      assert Sites.locales(site) == ["en", "es", "ja"]
+
+      too_many = ["es", "ja", "fr"]
+      message = "pick up to 2 on your plan. More languages need Enterprise"
+
+      assert {:error, cs} =
+               Sites.create_site(scope, %{name: "Three", translation_locales: too_many})
+
+      assert message in errors_on(cs).translation_locales
+
+      assert {:error, cs} = Sites.update_site(scope, site, %{translation_locales: too_many})
+      assert message in errors_on(cs).translation_locales
+    end
+
+    test "Enterprise has every language", %{scope: scope} do
+      all = RNews.Locales.translations()
+
+      assert {:ok, site} =
+               scope
+               |> enterprise_user()
+               |> Sites.create_site(%{name: "All", translation_locales: all})
+
+      assert Sites.locales(site) == ["en" | all]
     end
 
     test "rejects reserved and malformed subdomains", %{scope: scope} do

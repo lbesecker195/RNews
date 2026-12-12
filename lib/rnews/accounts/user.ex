@@ -15,6 +15,7 @@ defmodule RNews.Accounts.User do
     field :subscription_status, :string
     field :current_period_end, :utc_datetime
     field :billing_exempt, :boolean, default: false
+    field :plan, :string, default: "standard"
 
     timestamps(type: :utc_datetime)
   end

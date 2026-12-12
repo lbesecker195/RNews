@@ -154,7 +154,9 @@ defmodule RNews.Sites do
   end
 
   def create_site(%Scope{} = scope, attrs) do
-    with {:ok, site} <- %Site{} |> Site.changeset(attrs, scope) |> Repo.insert() do
+    changeset = %Site{} |> Site.changeset(attrs, scope) |> RNews.Billing.validate_languages()
+
+    with {:ok, site} <- Repo.insert(changeset) do
       HostCache.clear()
       {:ok, site}
     end
@@ -163,7 +165,9 @@ defmodule RNews.Sites do
   def update_site(%Scope{} = scope, %Site{} = site, attrs) do
     true = site.user_id == scope.user.id
 
-    with {:ok, site} <- site |> Site.changeset(attrs, scope) |> Repo.update() do
+    changeset = site |> Site.changeset(attrs, scope) |> RNews.Billing.validate_languages()
+
+    with {:ok, site} <- Repo.update(changeset) do
       HostCache.clear()
       {:ok, site}
     end
@@ -180,7 +184,7 @@ defmodule RNews.Sites do
 
   def change_site(%Scope{} = scope, %Site{} = site, attrs \\ %{}) do
     site = %{site | header_links_text: Site.header_links_text(site)}
-    Site.changeset(site, attrs, scope)
+    site |> Site.changeset(attrs, scope) |> RNews.Billing.validate_languages()
   end
 
   @doc """

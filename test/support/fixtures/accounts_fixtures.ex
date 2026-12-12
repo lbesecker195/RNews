@@ -25,6 +25,12 @@ defmodule RNews.AccountsFixtures do
     |> RNews.Repo.update!()
   end
 
+  @doc "Puts a user (or a scope's user) on the Enterprise plan."
+  def enterprise_user(%Scope{user: user} = scope), do: %{scope | user: enterprise_user(user)}
+
+  def enterprise_user(%RNews.Accounts.User{} = user),
+    do: user |> Ecto.Changeset.change(plan: "enterprise") |> RNews.Repo.update!()
+
   def unique_user_email, do: "user#{System.unique_integer()}@example.com"
   def valid_user_password, do: "hello world!"
 

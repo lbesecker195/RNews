@@ -38,8 +38,8 @@ config :rnews,
 # Server-side fallback is sent only to models that have it (not Haiku).
 config :rnews, RNews.LLM, model: "claude-haiku-5-5"
 
-# The one plan (see RNews.Billing): Stripe keys and the price come from the
-# environment in config/runtime.exs.
+# The plans (see RNews.Billing): Stripe keys, the price and the contact address
+# for Enterprise come from the environment in config/runtime.exs.
 config :rnews, RNews.Billing, articles_per_day: 10
 
 # Sender of login and confirmation emails.

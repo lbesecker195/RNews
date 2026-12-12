@@ -13,7 +13,7 @@ defmodule RNews.News.Generator do
        news report that fits the category's description (falling back to the
        next story if not, up to 5 stories; if all are turned down the run is
        skipped rather than retried)
-    5. write a new ~500-word article from the facts alone
+    5. write a new article of the category's length from the facts alone
     6. save it, which queues the translations
 
   `run_for_day/2` does the same with the news of a past day.

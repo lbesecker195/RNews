@@ -54,7 +54,9 @@ defmodule RNewsWeb.Site.HeroImageTest do
 
     setup do
       site =
-        site_fixture(user_scope_fixture(), %{slug: "acme", translation_locales: @translations})
+        user_scope_fixture()
+        |> enterprise_user()
+        |> site_fixture(%{slug: "acme", translation_locales: @translations})
 
       %{site: site}
     end

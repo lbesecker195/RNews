@@ -2,7 +2,8 @@
 
 RNews is a SaaS that runs a news site for you. You pick the topics, and it
 writes original articles about the top stories on Google News,
-translates them into 23 languages, and publishes them on your own domain.
+translates them into the languages you choose, out of 23, and publishes them on
+your own domain.
 
 - **Login and dashboard.** Email magic-link login (with optional password),
   plus a LiveView dashboard that updates live as articles are written.
@@ -21,12 +22,13 @@ translates them into 23 languages, and publishes them on your own domain.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
   add.
-- **Twenty-four languages.** English plus Spanish, French, German, Italian,
+- **Up to twenty-four languages.** English plus Spanish, French, German, Italian,
   Portuguese, Latin, Greek, Czech, Hungarian, Turkish, Russian, Ukrainian,
   Hebrew, Arabic, Persian, Urdu, Hindi, Bengali, Indonesian, Vietnamese,
   Japanese, Korean and Chinese. Article text, category names and the site's own
   interface are all translated, and pages carry `hreflang` alternates and a
-  multilingual sitemap.
+  multilingual sitemap. The standard plan has English and two more; Enterprise
+  has them all (see Billing).
 - **Found by search engines.** New and changed articles go to Bing, Yandex,
   Naver, Seznam and Yep through [IndexNow](https://www.indexnow.org) every 15
   minutes (`RNews.IndexNow`). Google does not take part; it reads the sitemap.
@@ -64,15 +66,17 @@ translates them into 23 languages, and publishes them on your own domain.
    on-topic: it fits the category's description (for example "Vision, M&A,
    market shifts, and board-level strategy"), or its name and keywords when it
    has none. Then it records 8–25 facts as standalone sentences,
-   plus up to 3 short attributed quotes. If the page fails either check, the
+   plus up to 3 short attributed quotes (up to 50 facts for longer articles). If the page fails either check, the
    next story is tried, up to 5 stories. When all of them are turned down the
    run is recorded as skipped, so the job does not retry and pay for the same
    checks again; a Claude API or crawler failure still retries. Turned-down
    stories are kept in `story_rejections` for 7 days, so the next run tries
    the stories below them instead of the same ones.
 5. **Write.** A separate call writes a new 480–540 word article from the fact
-   list alone. If the draft misses that range, Claude revises it once, told
-   the actual count, and the version closer to 500 words is kept. The writer
+   list alone. A section on an Enterprise account can ask for about 750 or
+   1,000 words; a story needs 12 or 16 facts for that, and gets a shorter
+   article otherwise, not a padded one. If the draft misses its range, Claude
+   revises it once, told the actual count, and the closer version is kept. The writer
    never sees the source text, so the result is new
    prose. It credits the original outlet by name, without a link: pages do not
    link to other people's sites.
@@ -257,14 +261,32 @@ namespaces it needs.
 | `STRIPE_WEBHOOK_SECRET` | signing secret of the webhook endpoint |
 | `STRIPE_PORTAL_CONFIGURATION` | optional customer portal configuration (`bpc_...`); Stripe's default otherwise |
 | `STRIPE_TRIAL_DAYS` | optional free trial on new subscriptions |
-| `RNEWS_PRICE_LABEL` | the price as shown on the site, e.g. `$50,000 a month` |
-| `RNEWS_ARTICLES_PER_DAY` | the plan's scheduled articles a day per account (default 10) |
+| `RNEWS_PRICE_LABEL` | the price as shown on the site, e.g. `$29 a month` |
+| `RNEWS_ARTICLES_PER_DAY` | the standard plan's scheduled articles a day per account (default 10) |
+| `RNEWS_ENTERPRISE_ARTICLES_PER_DAY` | the same for Enterprise (default 100) |
+| `RNEWS_ENTERPRISE_CONTACT` | email address for people asking about Enterprise; without it the site shows no contact link |
 
 ### Billing
 
-One plan, billed monthly through Stripe (`RNews.Billing`). Stripe hosts the
-checkout page and the customer portal where subscribers change their card, get
-invoices or cancel, so no card data reaches RNews.
+Two plans, billed monthly through Stripe (`RNews.Billing`):
+
+| | Standard | Enterprise |
+|---|---|---|
+| Price | `RNEWS_PRICE_LABEL`, charged by `STRIPE_PRICE_ID` | agreed with each customer |
+| Languages on each site | English and 2 more | English and 23 more |
+| Article length | about 500 words | about 500, 750 or 1,000 words |
+| Scheduled articles a day | 10 | 100 |
+
+People subscribe to the standard plan themselves. For Enterprise, create or edit
+the customer's subscription in Stripe, at the agreed price, with the metadata
+`app=rnews`, `user_id=<their id in users>` and `plan=enterprise`. The webhook
+then puts the account on the plan. If the subscription later loses that tag, the
+account goes back to standard: each site keeps its first two languages, sections
+write 500 words, and the newest sections pause until the rest fit the allowance.
+Published articles stay in the database.
+
+Stripe hosts the checkout page and the customer portal where subscribers change
+their card, get invoices or cancel, so no card data reaches RNews.
 
 - **Publishing needs a subscription.** The scheduler only claims sections of
   accounts whose subscription is `active`, `trialing` or `past_due` (Stripe
@@ -272,14 +294,15 @@ invoices or cancel, so no card data reaches RNews.
   on the first tick after they subscribe; nothing is spent on Claude for them.
   The worker checks again before writing, in case a subscription ended in
   between.
-- **The plan has an allowance.** Enabled sections may schedule at most
-  `RNEWS_ARTICLES_PER_DAY` articles a day across an account (a daily section is
+- **Each plan has an allowance.** Enabled sections may schedule at most
+  `RNEWS_ARTICLES_PER_DAY` articles a day across an account (Enterprise:
+  `RNEWS_ENTERPRISE_ARTICLES_PER_DAY`) (a daily section is
   1, every 6 hours is 4). Adding, enabling or speeding up a section past that is
   refused with an explanation.
 - **"Generate now"** needs a subscription, and runs a section at most once per
   its interval, so it never costs more than the schedule.
-- **Exempt accounts** (`users.billing_exempt`) publish with no subscription and
-  no limit. The owner's account is exempt:
+- **Exempt accounts** (`users.billing_exempt`) publish with no subscription, with
+  Enterprise's languages and lengths and any number of articles. The owner's account is exempt:
   `UPDATE users SET billing_exempt = true WHERE email = '...';`
 - **Stripe is the source of truth.** Webhooks go to
   `https://$PHX_HOST/webhooks/stripe`, signed with `STRIPE_WEBHOOK_SECRET`, for
@@ -298,7 +321,7 @@ the account must likewise skip RNews's events; CSuiteFinder does, since
 lbesecker195/CSuiteFinder#109.
 
 Production's Stripe objects: product `prod_VmT1wnhmabizQR`, price
-`price_1UlwCZHv04Xkm48NPWrS68o4` ($50,000 a month, lookup key `rnews_monthly`),
+`price_1Uku5rHv04Xkm48NmJ3ynbZq` ($29 a month, lookup key `rnews_monthly`),
 webhook `we_1Uku5sHv04Xkm48NQ80xnh4J`, portal configuration
 `bpc_1Uku5sHv04Xkm48NqYN2uIsb` (also the account's default).
 

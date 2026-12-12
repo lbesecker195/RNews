@@ -65,11 +65,48 @@ defmodule RNews.BillingTest do
       assert {:ok, _} = RNews.Sites.update_category(other, %{name: "Renamed"})
     end
 
+    test "Enterprise allows more articles a day", %{scope: scope} do
+      site = scope |> enterprise_user() |> site_fixture()
+      # 24 each; the plan includes 100.
+      for n <- 1..4, do: category_fixture(site, %{name: "Hourly #{n}", interval_hours: 1})
+
+      assert {:error, changeset} =
+               RNews.Sites.create_category(site, %{
+                 name: "Fifth",
+                 keywords_text: "x",
+                 interval_hours: 1
+               })
+
+      assert [message] = errors_on(changeset).interval_hours
+      assert message =~ "your plan includes 100"
+    end
+
     test "exempt accounts have no limit", %{scope: scope, user: user} do
       Repo.update!(Ecto.Changeset.change(user, billing_exempt: true))
       site = site_fixture(scope)
       for n <- 1..3, do: category_fixture(site, %{name: "Hourly #{n}", interval_hours: 1})
       assert Billing.scheduled_per_day(user.id) == 72
+    end
+  end
+
+  describe "the plan's article length" do
+    test "is 500 words, and up to 1,000 on Enterprise", %{scope: scope} do
+      site = site_fixture(scope)
+      section = category_fixture(site)
+      assert section.article_words == 500
+
+      assert {:error, changeset} = RNews.Sites.update_category(section, %{article_words: 1_000})
+
+      assert "can be up to 500 on your plan. Longer articles need Enterprise" in errors_on(
+               changeset
+             ).article_words
+
+      enterprise_user(scope)
+
+      assert {:ok, %{article_words: 1_000}} =
+               RNews.Sites.update_category(section, %{article_words: 1_000})
+
+      assert {:error, _} = RNews.Sites.update_category(section, %{article_words: 5_000})
     end
   end
 
@@ -215,6 +252,49 @@ defmodule RNews.BillingTest do
       assert Repo.get!(User, user.id).subscription_status == "active"
     end
 
+    test "a subscription tagged enterprise puts the account on that plan", %{user: user} do
+      user = subscribe_user(user)
+
+      assert {:ok, %{plan: "enterprise"}} = send_subscription(user, "active", "enterprise")
+      assert Billing.limits(Repo.get!(User, user.id)).translations == 23
+    end
+
+    test "a standard subscription that still runs does not end a live Enterprise one",
+         %{user: user} do
+      user = user |> subscribe_user() |> enterprise_user()
+      stub_stripe(%{"sub_old" => subscription("sub_old", "cus_#{user.id}", "active")})
+
+      event = %{
+        "type" => "customer.subscription.updated",
+        "data" => %{"object" => %{"id" => "sub_old", "metadata" => %{"app" => "rnews"}}}
+      }
+
+      assert :ignored = Billing.handle_event(event)
+      assert Repo.get!(User, user.id).plan == "enterprise"
+    end
+
+    test "leaving Enterprise brings sites and sections back within the standard plan",
+         %{scope: scope} do
+      scope = scope |> subscribe_user() |> enterprise_user()
+      site = site_fixture(scope, %{translation_locales: ["es", "fr", "ja"]})
+      # 8 + 24 + 1 a day; the standard plan includes 10.
+      first = category_fixture(site, %{name: "One", interval_hours: 3, article_words: 1_000})
+      hourly = category_fixture(site, %{name: "Two", interval_hours: 1})
+      daily = category_fixture(site, %{name: "Three", interval_hours: 24})
+
+      # A canceled Enterprise subscription only stops publishing.
+      assert {:ok, %{plan: "enterprise"}} =
+               send_subscription(scope.user, "canceled", "enterprise")
+
+      assert reload(site).translation_locales == ["es", "fr", "ja"]
+
+      assert {:ok, %{plan: "standard"}} = send_subscription(scope.user, "active", nil)
+      assert reload(site).translation_locales == ["es", "fr"]
+      assert %{article_words: 500, enabled: true} = reload(first)
+      refute reload(hourly).enabled
+      assert reload(daily).enabled
+    end
+
     test "Stripe being unreachable is an error, so the webhook is retried" do
       stub_stripe(%{})
 
@@ -279,6 +359,19 @@ defmodule RNews.BillingTest do
       assert :ignored =
                Billing.handle_event(%{"type" => "invoice.paid", "data" => %{"object" => %{}}})
     end
+  end
+
+  # Stripe's event for the user's own subscription, in `status` and on `plan`.
+  defp send_subscription(user, status, plan) do
+    id = "sub_#{user.id}"
+    metadata = if plan, do: %{"app" => "rnews", "plan" => plan}, else: %{"app" => "rnews"}
+
+    stub_stripe(%{id => subscription(id, "cus_#{user.id}", status, %{"metadata" => metadata})})
+
+    Billing.handle_event(%{
+      "type" => "customer.subscription.updated",
+      "data" => %{"object" => %{"id" => id, "metadata" => metadata}}
+    })
   end
 
   describe "subscribe_url/2" do

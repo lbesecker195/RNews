@@ -41,7 +41,7 @@ msgstr "언어"
 msgid "Latest"
 msgstr "최신 기사"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} 더 보기"
@@ -51,13 +51,13 @@ msgstr "%{category} 더 보기"
 msgid "More news"
 msgstr "더 많은 뉴스"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "새 기사는 작성되는 즉시 여기에 표시됩니다."
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "더 최근 기사"
@@ -67,12 +67,12 @@ msgstr "더 최근 기사"
 msgid "No articles yet"
 msgstr "아직 기사가 없습니다"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "이전 기사"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "섹션"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}의 최신 %{category} 뉴스."
@@ -108,7 +109,12 @@ msgstr "함께 읽기"
 msgid "Every article is written from published reporting."
 msgstr "모든 기사는 공개된 보도를 바탕으로 작성됩니다."
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "이 기사를 영어로 읽기:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "주제"

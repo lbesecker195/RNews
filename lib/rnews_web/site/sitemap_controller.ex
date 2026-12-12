@@ -13,6 +13,7 @@ defmodule RNewsWeb.Site.SitemapController do
   use RNewsWeb, :controller
 
   alias RNews.{IndexNow, News, Sites}
+  alias RNews.News.Tags
   alias RNewsWeb.Site.Paths
 
   @doc "Allows everything and names the sitemap, so search engines find it."
@@ -56,6 +57,7 @@ defmodule RNewsWeb.Site.SitemapController do
     pages =
       [{Paths.home_path(locale), nil}] ++
         Enum.map(categories, &{Paths.category_path(locale, &1.slug), nil}) ++
+        Enum.map(Tags.list_for_sitemap(site, locale), &{Paths.tag_path(locale, &1.slug), nil}) ++
         Enum.map(
           News.list_for_sitemap(site, locale),
           &{Paths.article_path(locale, &1), &1.updated_at}

@@ -2,12 +2,12 @@
   site={@current_site}
   locale={@locale}
   categories={@categories}
-  current_category={@category}
+  current_category={@current_category}
   locale_paths={@locale_paths}
   page_path={@page_path}
 >
   <header class="border-b border-zinc-200 pb-6">
-    <h1 class="font-serif text-4xl font-black">{Category.localized_name(@category, @locale)}</h1>
+    <h1 class="font-serif text-4xl font-black">{@heading}</h1>
   </header>
 
   <p :if={@articles == []} class="py-16 text-center text-zinc-600">
@@ -38,7 +38,7 @@
   <nav :if={@page > 1 or @has_next?} class="mt-8 flex justify-between text-sm font-semibold">
     <a
       :if={@page > 1}
-      href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page - 1}"}
+      href={"#{@list_path}?page=#{@page - 1}"}
       class="text-(--site-accent) hover:underline"
     >
       <.arrow to="start" /> {dgettext("site", "Newer")}
@@ -46,7 +46,7 @@
     <span :if={@page == 1}></span>
     <a
       :if={@has_next?}
-      href={"#{Paths.category_path(@locale, @category.slug)}?page=#{@page + 1}"}
+      href={"#{@list_path}?page=#{@page + 1}"}
       class="text-(--site-accent) hover:underline"
     >
       {dgettext("site", "Older")} <.arrow />

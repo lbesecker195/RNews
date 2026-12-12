@@ -41,7 +41,7 @@ msgstr "Ngôn ngữ"
 msgid "Latest"
 msgstr "Mới nhất"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Thêm về %{category}"
@@ -51,13 +51,13 @@ msgstr "Thêm về %{category}"
 msgid "More news"
 msgstr "Tin khác"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Tin mới sẽ xuất hiện tại đây ngay khi được viết xong."
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Mới hơn"
@@ -67,12 +67,12 @@ msgstr "Mới hơn"
 msgid "No articles yet"
 msgstr "Chưa có bài viết nào"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Cũ hơn"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "Chuyên mục"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Tin %{category} mới nhất từ %{site}."
@@ -108,7 +109,12 @@ msgstr "Đọc thêm"
 msgid "Every article is written from published reporting."
 msgstr "Mỗi bài viết được viết dựa trên tin tức đã đăng tải."
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Đọc bài viết này bằng tiếng Anh:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "Chủ đề"

@@ -354,7 +354,7 @@ defmodule RNews.Sites do
         |> Repo.one()
 
     if phrase,
-      do: String.replace(phrase, "{year}", Integer.to_string(Date.utc_today().year)),
+      do: RNews.News.Phrase.show(phrase),
       else: Category.localized_name(category, locale)
   end
 

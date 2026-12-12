@@ -41,7 +41,7 @@ msgstr "Jazyk"
 msgid "Latest"
 msgstr "Nejnovější"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Více z rubriky %{category}"
@@ -51,13 +51,13 @@ msgstr "Více z rubriky %{category}"
 msgid "More news"
 msgstr "Další zprávy"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Nové zprávy se zde objeví, jakmile budou napsány."
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Novější"
@@ -67,12 +67,12 @@ msgstr "Novější"
 msgid "No articles yet"
 msgstr "Zatím žádné články"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Starší"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "Rubriky"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Nejnovější zprávy z rubriky %{category} na webu %{site}."
@@ -108,7 +109,12 @@ msgstr "Čtěte také"
 msgid "Every article is written from published reporting."
 msgstr "Každý článek vychází z publikovaných zpráv."
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Přečtěte si tento článek v angličtině:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "Témata"

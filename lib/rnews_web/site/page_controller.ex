@@ -7,7 +7,7 @@ defmodule RNewsWeb.Site.PageController do
   use RNewsWeb, :controller
 
   alias RNews.{Locales, News, Sites}
-  alias RNews.News.{Article, CommonWords}
+  alias RNews.News.{Article, CommonWords, Tags}
   alias RNews.Sites.Category
   alias RNewsWeb.Site.{Interlinks, MissingPage, Paths}
 
@@ -76,11 +76,54 @@ defmodule RNewsWeb.Site.PageController do
           path_fun: &Paths.category_path(&1, category.slug)
         )
         |> assign(:current_category, category)
-        |> render(:category,
-          category: category,
+        |> render(:listing,
+          heading: name,
+          list_path: Paths.category_path(locale, category.slug),
           articles: articles,
           page: page,
           has_next?: page * @per_page < total
+        )
+    end
+  end
+
+  def tag(conn, %{"tag" => slug} = params) do
+    site = conn.assigns.current_site
+    locale = conn.assigns.locale
+    tag = Tags.get_tag(site, slug)
+    names = if tag, do: Tags.names(tag), else: %{}
+
+    cond do
+      is_nil(tag) ->
+        not_found(conn, params)
+
+      is_nil(names[locale]) ->
+        # It gets its page in this language once enough of its articles are
+        # translated, so this redirect is temporary.
+        redirect(conn, to: with_query(conn, Paths.home_path(locale)))
+
+      true ->
+        page = params |> Map.get("page", "1") |> parse_page()
+        offset = (page - 1) * @per_page
+        # One more than the page shows, to see if there is a next page.
+        articles = list_recent(site, locale, tag: tag, limit: @per_page + 1, offset: offset)
+
+        conn
+        |> put_seo(
+          title: "#{names[locale]} · #{site.name}",
+          description:
+            dgettext("site", "The latest %{category} news from %{site}.",
+              category: names[locale],
+              site: site.name
+            ),
+          path_fun: &if(names[&1], do: Paths.tag_path(&1, tag.slug), else: Paths.home_path(&1)),
+          locales: Map.keys(names)
+        )
+        |> render(:listing,
+          heading: names[locale],
+          list_path: Paths.tag_path(locale, tag.slug),
+          articles: Enum.take(articles, @per_page),
+          page: page,
+          has_next?: length(articles) > @per_page
         )
     end
   end
@@ -129,8 +172,19 @@ defmodule RNewsWeb.Site.PageController do
       article: article,
       keyword: Sites.headline_keyword(article.category, conn.assigns.locale, article.id),
       blocks: blocks(site, article, links),
+      tags: tags(conn, article),
       related: related
     )
+  end
+
+  # Links to the pages of the article's tags.
+  defp tags(conn, article) do
+    for tag <- Tags.list_for_article(article, conn.assigns.locale) do
+      %{
+        path: Paths.tag_path(conn.assigns.locale, tag.slug),
+        text: Tags.link_text(tag, conn.request_path)
+      }
+    end
   end
 
   defp moved(conn, path) do

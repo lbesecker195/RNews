@@ -4,6 +4,7 @@ defmodule RNews.IndexNowTest do
   import RNews.AccountsFixtures
 
   alias RNews.{IndexNow, Repo}
+  alias RNews.News.Tags
   alias RNews.Workers.SubmitIndexNow
 
   setup do
@@ -24,6 +25,25 @@ defmodule RNews.IndexNowTest do
     end)
 
     %{site: site, category: category}
+  end
+
+  test "sends the pages of tags", %{site: site, category: category} do
+    for n <- 1..3 do
+      article = category |> article_fixture() |> saved_ago(10)
+      if n < 3, do: article |> translation_fixture("es") |> saved_ago(10)
+      Tags.put_tags(article, ["Comets"])
+    end
+
+    for locale <- ["en", "es"] do
+      Tags.get_tag(site, "comets").id
+      |> Tags.put_keywords(locale, %{name: "Comets", phrases: []})
+      |> saved_ago(10)
+    end
+
+    # Only two of its articles are in Spanish.
+    assert IndexNow.submit(site) == {:ok, 6}
+    assert_received {:sent, _, %{"urlList" => urls}}
+    assert Enum.filter(urls, &(&1 =~ "/tag/")) == ["http://acme.localhost:4031/tag/comets"]
   end
 
   test "sends every page once, then the new and changed ones", %{site: site, category: category} do

@@ -41,7 +41,7 @@ msgstr "Langue"
 msgid "Latest"
 msgstr "Dernières nouvelles"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Plus dans la rubrique %{category}"
@@ -51,13 +51,13 @@ msgstr "Plus dans la rubrique %{category}"
 msgid "More news"
 msgstr "Plus d'actualités"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Les nouveaux articles apparaîtront ici dès leur publication."
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Plus récents"
@@ -67,12 +67,12 @@ msgstr "Plus récents"
 msgid "No articles yet"
 msgstr "Aucun article pour le moment"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Plus anciens"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "Rubriques"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Les dernières actualités de la rubrique %{category} sur %{site}."
@@ -108,7 +109,12 @@ msgstr "À lire aussi"
 msgid "Every article is written from published reporting."
 msgstr "Chaque article est rédigé à partir d'informations publiées."
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Lire cet article en anglais :"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "Thèmes"

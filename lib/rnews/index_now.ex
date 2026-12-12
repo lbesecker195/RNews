@@ -11,6 +11,7 @@ defmodule RNews.IndexNow do
   import Ecto.Query, warn: false
 
   alias RNews.{News, Repo, Sites}
+  alias RNews.News.Tags
   alias RNews.Sites.Site
   alias RNewsWeb.Site.Paths
 
@@ -25,8 +26,8 @@ defmodule RNews.IndexNow do
   end
 
   @doc """
-  Sends the articles of `site`, in every language, that are new or changed
-  since the last time: all of them the first time. Returns how many pages it
+  Sends the articles and tag pages of `site`, in every language, that are new
+  or changed since the last time: all of them the first time. Returns how many pages it
   sent. After an error the next call sends the same ones again.
   """
   def submit(%Site{} = site) do
@@ -47,9 +48,13 @@ defmodule RNews.IndexNow do
     base = Sites.public_url(site)
 
     for locale <- Sites.locales(site),
-        article <- News.list_for_sitemap(site, locale, site.indexnow_at),
-        DateTime.before?(article.updated_at, until),
-        do: base <> Paths.article_path(locale, article)
+        {path, pages} <- [
+          {&Paths.article_path/2, News.list_for_sitemap(site, locale, site.indexnow_at)},
+          {&Paths.tag_path(&1, &2.slug), Tags.list_for_sitemap(site, locale, site.indexnow_at)}
+        ],
+        page <- pages,
+        DateTime.before?(page.updated_at, until),
+        do: base <> path.(locale, page)
   end
 
   defp send_urls(site, urls) do

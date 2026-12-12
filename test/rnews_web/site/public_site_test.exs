@@ -430,6 +430,85 @@ defmodule RNewsWeb.PublicSiteTest do
     assert text |> LazyHTML.query("main article ol li") |> LazyHTML.text() == "Three"
   end
 
+  describe "tags" do
+    alias RNews.News.Tags
+
+    setup %{site: site, category: category, article: article} do
+      others =
+        for n <- 1..2,
+            do: article_fixture(category, %{title: "Battery story #{n}", google_news_id: "b#{n}"})
+
+      for article <- [article | others], do: Tags.put_tags(article, ["Batteries", "Rare"])
+      Tags.put_tags(hd(others), ["Batteries"])
+
+      tag = Tags.get_tag(site, "batteries")
+      english = for n <- 1..50, do: "Best Battery Story #{n} of {year}"
+      Tags.put_keywords(tag.id, "en", %{name: "Batteries", phrases: english})
+      Tags.put_keywords(tag.id, "es", %{name: "Baterías", phrases: ["Mejores baterías"]})
+      %{others: others}
+    end
+
+    defp topics(site, path) do
+      document = site_conn(site) |> get(path) |> html_response(200) |> LazyHTML.from_document()
+      links = LazyHTML.query(document, "#topics a")
+
+      Enum.zip(
+        LazyHTML.attribute(links, "href"),
+        Enum.map(links, &String.trim(LazyHTML.text(&1)))
+      )
+    end
+
+    test "an article links to its tags' pages with a search phrase", %{
+      site: site,
+      article: article
+    } do
+      # "Rare" has too few articles for a page.
+      assert [{"/tag/batteries", text}] = topics(site, article_path(article))
+      assert text =~ ~r/^Best Battery Story \d+ of #{Date.utc_today().year}$/
+      assert [{"/tag/batteries", ^text}] = topics(site, article_path(article))
+
+      html = site_conn(site) |> get("/tag/batteries") |> html_response(200)
+      document = LazyHTML.from_document(html)
+      assert document |> LazyHTML.query("h1") |> LazyHTML.text() == "Batteries"
+      assert html =~ article_path(article)
+      assert html =~ "Battery story 2"
+      assert html =~ ~s(rel="canonical" href="http://acme.localhost:4031/tag/batteries")
+      # Not in Spanish yet: the language menu leads to the front page.
+      refute html =~ ~s(hreflang="es" href="http://acme.localhost:4031/es/tag/batteries")
+    end
+
+    test "a tag has a page in a language once enough of its articles do", %{
+      site: site,
+      article: article,
+      others: others
+    } do
+      translation_fixture(article, "es")
+      assert topics(site, article_path(article, "es")) == []
+      assert site_conn(site) |> get("/es/tag/batteries") |> redirected_to(302) == "/es"
+      refute site_conn(site) |> get("/sitemaps/es.xml") |> response(200) =~ "/tag/"
+
+      Enum.each(others, &translation_fixture(&1, "es"))
+
+      assert topics(site, article_path(article, "es")) == [
+               {"/es/tag/batteries", "Mejores baterías"}
+             ]
+
+      html = site_conn(site) |> get("/es/tag/batteries") |> html_response(200)
+      assert html =~ "Baterías · Acme Gazette"
+      assert html =~ ~s(hreflang="en" href="http://acme.localhost:4031/tag/batteries")
+
+      assert site_conn(site) |> get("/sitemaps/es.xml") |> response(200) =~
+               "<loc>http://acme.localhost:4031/es/tag/batteries</loc>"
+    end
+
+    test "a tag that does not exist redirects", %{site: site} do
+      assert site_conn(site) |> get("/tag/nothing") |> redirected_to(301) == "/"
+      assert site_conn(site) |> get("/es/tag/nothing") |> redirected_to(301) == "/es"
+      # Too few articles for a page.
+      assert site_conn(site) |> get("/tag/rare") |> redirected_to(302) == "/"
+    end
+  end
+
   test "robots.txt names the site's sitemap", %{site: site} do
     assert site_conn(site) |> get("/robots.txt") |> response(200) ==
              "User-agent: *\nAllow: /\n\nSitemap: http://acme.localhost:4031/sitemap.xml\n"

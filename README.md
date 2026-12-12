@@ -93,6 +93,16 @@ translates them into 23 languages, and publishes them on your own domain.
    links are not random: they stay the same until
    there is a new related article, or the site's common words are counted again
    (weekly, `RNews.News.CommonWords`). See `RNewsWeb.Site.Interlinks`.
+8. **Tag.** `RNews.Workers.TagArticles` asks Claude for 5 to 10 lasting
+   subjects of the article, such as "Bitcoin" or "Interest Rates". It shows
+   Claude the tags the site has, and asks it to reuse them. A tag gets a page
+   (`/tag/bitcoin`, `/es/tag/bitcoin`) in each language in which three of its
+   articles can be read, once `RNews.Workers.WriteTagKeywords` has written its
+   name and 50 long-tail search phrases in that language ("Best Bitcoin
+   Predictions of 2026"). Articles link to their tags' pages with one of these
+   phrases instead of the tag. The page's address picks it, so a page keeps
+   its phrase while the links to a tag spread over all 50. See
+   `RNews.News.Tags`.
 
 Above an article's headline is a search phrase about its category, such as
 "Best Science News of 2026", linking to it. Each category has a thousand

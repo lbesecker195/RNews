@@ -41,7 +41,7 @@ msgstr "زبان"
 msgid "Latest"
 msgstr "تازه‌ترین‌ها"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "بیشتر در %{category}"
@@ -51,13 +51,13 @@ msgstr "بیشتر در %{category}"
 msgid "More news"
 msgstr "خبرهای بیشتر"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "خبرهای تازه به‌محض نوشته‌شدن اینجا نمایش داده می‌شوند."
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "جدیدتر"
@@ -67,12 +67,12 @@ msgstr "جدیدتر"
 msgid "No articles yet"
 msgstr "هنوز مقاله‌ای منتشر نشده است"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "قدیمی‌تر"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "بخش‌ها"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "تازه‌ترین خبرهای %{category} از %{site}."
@@ -108,7 +109,12 @@ msgstr "همچنین بخوانید"
 msgid "Every article is written from published reporting."
 msgstr "هر مقاله بر پایهٔ گزارش‌های منتشرشده نوشته می‌شود."
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "این مقاله را به انگلیسی بخوانید:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "موضوعات"

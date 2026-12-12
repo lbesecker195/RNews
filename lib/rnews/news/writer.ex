@@ -455,7 +455,7 @@ defmodule RNews.News.Writer do
 
     case LLM.json(system, prompt, schema, effort: "low", max_tokens: 16_000) do
       {:ok, %{"translations" => translated}} when length(translated) == length(batch) ->
-        {:ok, Enum.map(translated, &clean_translation/1)}
+        {:ok, Enum.map(translated, &RNews.News.Phrase.clean/1)}
 
       {:ok, _wrong_count} when tries > 1 ->
         translate_keyword_batch(batch, locale, tries - 1)
@@ -468,22 +468,6 @@ defmodule RNews.News.Writer do
         error
     end
   end
-
-  defp clean_translation(phrase) when is_binary(phrase) do
-    phrase =
-      phrase
-      |> String.trim()
-      |> String.replace(~r/^\d+[.)]\s*/, "")
-      |> String.replace(~r/(?<!\d)20\d\d(?!\d)/, "{year}")
-
-    rest = String.replace(phrase, "{year}", "")
-
-    if String.trim(rest) != "" and not String.contains?(rest, ["{", "}"]) and
-         String.length(phrase) <= 80,
-       do: phrase
-  end
-
-  defp clean_translation(_), do: nil
 
   # Short phrases only, with any year written out as a number made `{year}`.
   defp clean_phrases(phrases) when is_list(phrases) do

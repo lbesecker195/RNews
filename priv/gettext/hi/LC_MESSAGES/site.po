@@ -41,7 +41,7 @@ msgstr "भाषा"
 msgid "Latest"
 msgstr "ताज़ा"
 
-#: lib/rnews_web/site/page_html/article.html.heex:58
+#: lib/rnews_web/site/page_html/article.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} से और ख़बरें"
@@ -51,13 +51,13 @@ msgstr "%{category} से और ख़बरें"
 msgid "More news"
 msgstr "और ख़बरें"
 
-#: lib/rnews_web/site/page_html/category.html.heex:14
 #: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "नई ख़बरें लिखे जाते ही यहाँ दिखाई देंगी।"
 
-#: lib/rnews_web/site/page_html/category.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:44
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "नई ख़बरें"
@@ -67,12 +67,12 @@ msgstr "नई ख़बरें"
 msgid "No articles yet"
 msgstr "अभी कोई लेख नहीं है"
 
-#: lib/rnews_web/site/page_html/category.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "पुरानी ख़बरें"
 
-#: lib/rnews_web/site/page_controller.ex:184
+#: lib/rnews_web/site/page_controller.ex:245
 #: lib/rnews_web/site/page_html/not_found.html.heex:10
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -84,6 +84,7 @@ msgid "Sections"
 msgstr "अनुभाग"
 
 #: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:114
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site} से %{category} की ताज़ा ख़बरें।"
@@ -108,7 +109,12 @@ msgstr "यह भी पढ़ें"
 msgid "Every article is written from published reporting."
 msgstr "हर लेख प्रकाशित समाचारों के आधार पर लिखा गया है।"
 
-#: lib/rnews_web/site/page_html/article.html.heex:44
+#: lib/rnews_web/site/page_html/article.html.heex:68
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "यह लेख अंग्रेज़ी में पढ़ें:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "विषय"

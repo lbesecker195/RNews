@@ -26,6 +26,8 @@ defmodule RNews.News.Article do
     field :coverage_count, :integer, default: 1
     field :engagement_score, :float, default: 0.0
     field :published_at, :utc_datetime
+    # When it was given its tags (see RNews.News.Tags).
+    field :tagged_at, :utc_datetime
 
     # Set by RNews.News.localize/2; never stored.
     field :locale, :string, virtual: true, default: "en"

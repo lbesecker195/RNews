@@ -7,7 +7,7 @@ defmodule RNews.News do
 
   alias RNews.Repo
   alias RNews.Locales
-  alias RNews.News.{Article, ArticleLink, ArticleTranslation, StoryRejection}
+  alias RNews.News.{Article, ArticleLink, ArticleTag, ArticleTranslation, StoryRejection, Tag}
   alias RNews.Sites
   alias RNews.Sites.{Category, Site}
 
@@ -18,8 +18,8 @@ defmodule RNews.News do
   ## Writing
 
   @doc """
-  Saves a freshly written English article and queues its translations and its
-  links to related articles.
+  Saves a freshly written English article and queues its translations, its
+  links to related articles and its tags.
   """
   def create_article(%Category{} = category, attrs) do
     result =
@@ -31,6 +31,7 @@ defmodule RNews.News do
       site = Repo.get!(Site, category.site_id)
       RNews.Workers.TranslateArticles.enqueue(article, site.translation_locales)
       RNews.Workers.LinkArticle.enqueue(article)
+      RNews.Workers.TagArticles.enqueue(site.id)
       Sites.broadcast_site(category.site_id, {:article_created, article})
       {:ok, article}
     end
@@ -153,8 +154,8 @@ defmodule RNews.News do
   @doc """
   The most recent articles of a site, newest first, rendered in `locale`.
 
-  Options: `:category` (a `Category` or nil for every category), `:limit`
-  (clamped to 1..#{@max_limit}), `:offset`, `:locale`, and `:translated_only` to
+  Options: `:category` (a `Category` or nil for every category), `:tag` (a
+  `RNews.News.Tag`), `:limit` (clamped to 1..#{@max_limit}), `:offset`, `:locale`, and `:translated_only` to
   leave out the articles without a translation into it, which are otherwise
   in English.
   """
@@ -176,6 +177,17 @@ defmodule RNews.News do
       case Keyword.get(opts, :category) do
         %Category{id: category_id} -> where(query, [a], a.category_id == ^category_id)
         nil -> query
+      end
+
+    query =
+      case opts[:tag] do
+        %Tag{id: tag_id} ->
+          join(query, :inner, [a], at in ArticleTag,
+            on: at.article_id == a.id and at.tag_id == ^tag_id
+          )
+
+        nil ->
+          query
       end
 
     query = if opts[:translated_only], do: only_translated(query, locale), else: query

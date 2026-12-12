@@ -3,8 +3,6 @@ defmodule RNewsWeb.PageControllerTest do
 
   import RNews.AccountsFixtures
 
-  alias RNews.Sites
-
   defp home(conn), do: conn |> get(~p"/") |> html_response(200) |> LazyHTML.from_document()
 
   defp count(page, selector), do: page |> LazyHTML.query(selector) |> Enum.count()
@@ -37,7 +35,7 @@ defmodule RNewsWeb.PageControllerTest do
 
     for locale <- attribute(page, "#sample input", "value") do
       assert count(page, ~s(#sample div[lang="#{locale}"])) == 1
-      assert count(page, ~s(#steps a[href^="https://www.rnews1.com/#{locale}/"])) == 1
+      assert count(page, ~s(#steps li[lang="#{locale}"])) == 1
     end
   end
 
@@ -59,28 +57,10 @@ defmodule RNewsWeb.PageControllerTest do
     assert File.exists?("priv/static" <> URI.parse(image).path)
   end
 
-  test "shows the newest stories of our own news site, where there is one", %{conn: conn} do
-    assert conn |> home() |> count("#example") == 0
+  test "does not lead to our own news site, nor name it", %{conn: conn} do
+    html = conn |> get(~p"/") |> html_response(200)
 
-    site = site_fixture(user_scope_fixture())
-    # "www" is reserved, so only we can have it.
-    site = site |> Ecto.Changeset.change(slug: "www") |> RNews.Repo.update!()
-    sports = category_fixture(site, %{name: "Sports"})
-    # A section without stories, and one the page does not show.
-    category_fixture(site, %{name: "Technology", interval_hours: 48})
-    other = category_fixture(site, %{name: "Electric Vehicles", interval_hours: 48})
-
-    hour_ago = DateTime.add(DateTime.utc_now(:second), -1, :hour)
-    article_fixture(sports, %{title: "The older story", published_at: hour_ago})
-    newest = article_fixture(sports, %{title: "The newest story"})
-    article_fixture(other, %{title: "Another section's story"})
-
-    page = home(conn)
-    assert [link] = attribute(page, "#example li a", "href")
-    assert String.starts_with?(link, Sites.public_url(site) <> "/en/sports/" <> newest.slug)
-    assert page |> LazyHTML.query("#example li") |> LazyHTML.text() =~ "The newest story"
-    assert [image] = attribute(page, "#example li img", "src")
-    assert image =~ "/images/heroes/sports-"
+    refute html =~ ~r/www\.rnews1|rnews1/i
   end
 
   test "signed in, the buttons lead to the dashboard and billing", %{conn: conn} do

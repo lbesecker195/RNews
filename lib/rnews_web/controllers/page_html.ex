@@ -2,10 +2,10 @@ defmodule RNewsWeb.PageHTML do
   @moduledoc """
   The home page of the dashboard's host, which offers RNews.
 
-  Everything it shows is real: the sample is a story of our own news site, with
-  its translations and what RNews recorded while making it, and the pictures
-  below it are that site's newest stories. Enterprise has no numbers here, see
-  `RNewsWeb.BillingComponents.enterprise_pitch/1`.
+  The sample is a real story that RNews wrote, with its translations and what
+  was recorded while making it. The page does not name or link our own news site,
+  and that site does not link here: the two are kept separate. Enterprise has no
+  numbers here, see `RNewsWeb.BillingComponents.enterprise_pitch/1`.
   """
   use RNewsWeb, :html
 
@@ -13,9 +13,6 @@ defmodule RNewsWeb.PageHTML do
     only: [plan_features: 1, enterprise_pitch: 1, enterprise_link: 1]
 
   alias RNews.Billing
-
-  @news_site "https://www.rnews1.com"
-  @story "/cosmic/volunteer-trackers-followed-artemis-ii-orion-beyond-the-moon-nasa-analysis-finds/2026-12-04"
 
   # `show` is a whole class name, so that Tailwind finds it.
   @editions [
@@ -25,7 +22,7 @@ defmodule RNewsWeb.PageHTML do
       dir: "ltr",
       show:
         "group-has-[#sample-en:checked]/sample:visible group-has-[#sample-en:checked]/sample:opacity-100",
-      section: "Best space news 2026",
+      section: "Space",
       title: "Volunteer Trackers Followed Artemis II Orion Beyond the Moon, NASA Analysis Finds",
       summary:
         "NASA's review of the Artemis II volunteer tracking campaign found outside organizations can successfully track crewed spacecraft beyond low Earth orbit."
@@ -36,7 +33,7 @@ defmodule RNewsWeb.PageHTML do
       dir: "ltr",
       show:
         "group-has-[#sample-es:checked]/sample:visible group-has-[#sample-es:checked]/sample:opacity-100",
-      section: "Mejores noticias del espacio 2026",
+      section: "Espacio",
       title:
         "Rastreadores voluntarios siguieron a la nave Orion de Artemis II más allá de la Luna, según un análisis de la NASA",
       summary:
@@ -48,7 +45,7 @@ defmodule RNewsWeb.PageHTML do
       dir: "ltr",
       show:
         "group-has-[#sample-ja:checked]/sample:visible group-has-[#sample-ja:checked]/sample:opacity-100",
-      section: "最高の宇宙ニュース 2026",
+      section: "宇宙",
       title: "ボランティアの追跡者がアルテミス2号のオリオン宇宙船を月の彼方まで追跡、NASAの分析で判明",
       summary: "NASAがアルテミス2号のボランティア追跡キャンペーンを検証した結果、外部組織が低地球軌道を超えて有人宇宙船を追跡できることが分かった。"
     },
@@ -58,7 +55,7 @@ defmodule RNewsWeb.PageHTML do
       dir: "rtl",
       show:
         "group-has-[#sample-ar:checked]/sample:visible group-has-[#sample-ar:checked]/sample:opacity-100",
-      section: "أفضل أخبار الفضاء 2026",
+      section: "الفضاء",
       title: "متطوعون رصدوا مركبة أوريون التابعة لأرتميس 2 بعد القمر وفق تحليل لناسا",
       summary:
         "تفيد مراجعة ناسا لحملة التتبع التطوعية في مهمة أرتميس 2 بأن المنظمات الخارجية قادرة على تتبع المركبات الفضائية المأهولة بنجاح إلى ما بعد المدار الأرضي المنخفض."
@@ -67,9 +64,9 @@ defmodule RNewsWeb.PageHTML do
 
   embed_templates "page_html/*"
 
-  @doc "One story of our news site as its page looks, in the language the reader picks."
+  @doc "A story as its page looks on a customer's site, in the language the reader picks."
   def sample_story(assigns) do
-    assigns = assign(assigns, editions: @editions, site: @news_site, story: @story)
+    assigns = assign(assigns, :editions, @editions)
 
     ~H"""
     <div id="sample" class="group/sample">
@@ -97,22 +94,21 @@ defmodule RNewsWeb.PageHTML do
             <span :for={_ <- 1..3} class="size-2.5 rounded-full bg-zinc-300"></span>
           </span>
           <span class="grid min-w-0 flex-1 text-xs text-zinc-600">
-            <a
+            <span
               :for={edition <- @editions}
-              href={"#{@site}/#{edition.locale}#{@story}"}
               class={[
-                "invisible col-start-1 row-start-1 truncate rounded bg-white px-3 py-1 opacity-0 hover:text-zinc-900 hover:underline",
+                "invisible col-start-1 row-start-1 truncate rounded bg-white px-3 py-1 opacity-0",
                 edition.show
               ]}
             >
-              www.rnews1.com/{edition.locale}/cosmic/volunteer-trackers-followed-artemis-ii
-            </a>
+              news.example.com/{edition.locale}/space/volunteer-trackers-followed-artemis-ii
+            </span>
           </span>
         </div>
 
         <div class="px-5 pt-5 sm:px-8">
           <p class="text-center font-serif text-3xl font-black tracking-tight" aria-hidden="true">
-            RNews1
+            Your Site Name
           </p>
           <div class="mt-4 border-t-4 border-double border-zinc-900"></div>
 
@@ -150,14 +146,14 @@ defmodule RNewsWeb.PageHTML do
 
   @doc "How the sample story was made, with what RNews recorded at each step."
   def story_steps(assigns) do
-    assigns = assign(assigns, site: @news_site, story: @story)
+    assigns = assign(assigns, :editions, @editions)
 
     ~H"""
     <ol id="steps" class="border-t border-base-content/15">
       <.step number="1" title="You choose the topics">
         Each section of your site is a list of keywords. Say what it covers, how far back to look and how often to publish.
         <:record>
-          <p class="text-xs text-base-content/60">Keywords of our space section</p>
+          <p class="text-xs text-base-content/60">Keywords that look for space news</p>
           <ul class="mt-2 flex flex-wrap gap-1.5">
             <li
               :for={
@@ -209,23 +205,10 @@ defmodule RNewsWeb.PageHTML do
       <.step number="4" title="It translates and publishes">
         The article goes up on your domain, then in each language you chose. Headlines, menus and dates are translated too.
         <:record>
-          <p class="text-xs text-base-content/60">Read the finished story</p>
+          <p class="text-xs text-base-content/60">Published in</p>
           <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-            <li :for={
-              {locale, name} <- [
-                {"en", "English"},
-                {"es", "Español"},
-                {"ja", "日本語"},
-                {"ar", "العربية"}
-              ]
-            }>
-              <a
-                href={"#{@site}/#{locale}#{@story}"}
-                lang={locale}
-                class="font-medium underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4"
-              >
-                {name}
-              </a>
+            <li :for={edition <- @editions} lang={edition.locale} class="font-medium">
+              {edition.name}
             </li>
           </ul>
         </:record>

@@ -1,6 +1,7 @@
 defmodule RNewsWeb.Site.PoweredBy do
   @moduledoc """
-  The anchor text of the "Powered by" link in every news site's footer.
+  The anchor text of the "Powered by" link in every news site's footer, except
+  that of our own (slug `www`), which does not link to the dashboard's host.
 
   Each page gets one keyword, chosen by hashing the site's id and the page's
   canonical path, so a page always shows the same text while the text varies

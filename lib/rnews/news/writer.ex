@@ -285,13 +285,14 @@ defmodule RNews.News.Writer do
 
   @doc """
   Reads Claude's translation of `article`. Returns
-  `{:ok, %{title:, summary:, body:}}`, or an error when it is cut short.
+  `{:ok, %{title:, summary:, body:}}`, or an error when some of it is missing
+  or still in English.
   """
   def read_translation(%{"title" => t, "summary" => s, "paragraphs" => paragraphs}, article) do
     with {:ok, translated} <- to_article(t, s, keep_headings(paragraphs, article)) do
-      if paragraph_count(translated) < paragraph_count(article),
-        do: read_translation(nil, article),
-        else: {:ok, translated}
+      if complete?(translated, article),
+        do: {:ok, translated},
+        else: read_translation(nil, article)
     end
   end
 
@@ -312,7 +313,21 @@ defmodule RNews.News.Writer do
     end
   end
 
-  defp paragraph_count(article), do: article |> RNews.News.Article.paragraphs() |> length()
+  defp complete?(translated, article) do
+    texts = RNews.News.Article.paragraphs(translated)
+    source = RNews.News.Article.paragraphs(article)
+
+    length(texts) >= length(source) and
+      (length(texts) > length(source) or
+         not Enum.any?(Enum.zip(source, texts), fn {english, text} -> stub?(english, text) end))
+  end
+
+  # Whether a long paragraph came back as a few characters, or as it was.
+  # Chinese, the shortest, needs a third of the characters of English.
+  defp stub?(english, text) do
+    String.length(english) >= 200 and
+      (text == english or String.length(text) * 6 < String.length(english))
+  end
 
   @doc "Translates a section name into every translation locale."
   def translate_category_name(name, keywords) do

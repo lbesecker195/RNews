@@ -214,7 +214,8 @@ defmodule RNews.Workers.TagWorkersTest do
       refute_received {:batch, _}
 
       text = "Opening.\n## Inside\n" <> String.duplicate("word ", 1_900)
-      guide = %{"title" => "Bitcoin News: A", "summary" => "S", "text" => text}
+      summary = "Where the price of bitcoin comes from, and what moves it."
+      guide = %{"title" => "Bitcoin News: A", "summary" => summary, "text" => text}
       stub_results([{english, succeeded(guide)}, {"0-en", succeeded(guide)}])
       assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
 
@@ -239,9 +240,31 @@ defmodule RNews.Workers.TagWorkersTest do
       assert [{%{name: "Coinbase"}, "en"}] = Tags.list_without_guide(10)
     end
 
+    test "leaves out a translation with a stub or English in it", %{tag: tag} do
+      {:ok, _} = Tags.put_page_keyword(tag, ["Bitcoin News"])
+      spanish = "#{tag.id}-es"
+      english = String.duplicate("word ", 60) |> String.trim()
+      full = String.duplicate("palabra ", 60) |> String.trim()
+      answer = &%{"title" => "T", "summary" => "S", "paragraphs" => ["Uno.", &1]}
+
+      # Its English guide may be gone by then.
+      stub_results([{spanish, succeeded(answer.(full))}])
+      assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
+      assert Tags.get_guide(tag.id, "es") == nil
+
+      Tags.put_guide(tag.id, "en", %{title: "T", summary: "S", body: "One.\n\n" <> english})
+
+      for {text, saved?} <- [{"x", false}, {english, false}, {full, true}] do
+        stub_results([{spanish, succeeded(answer.(text))}])
+        assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
+        assert is_map(Tags.get_guide(tag.id, "es")) == saved?
+      end
+    end
+
     test "asks again for a guide that cannot be used, five times", %{tag: tag} do
       {:ok, _} = Tags.put_page_keyword(tag, ["Bitcoin News"])
-      short = %{"title" => "T", "summary" => "S", "text" => "Too short."}
+      text = "Opening.\n## Inside\n" <> String.duplicate("word ", 1_900)
+      short = %{"title" => "Bitcoin News: A", "summary" => "x", "text" => text}
       stub_results([{"#{tag.id}-en", succeeded(short)}])
 
       for _ <- 1..5 do

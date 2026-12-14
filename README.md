@@ -187,12 +187,42 @@ Their section headings and lists show as such; links never go in them.
 articles about past news: one per day, going back from yesterday until there
 are 300. Each one carries the date of the story it is based on. It writes two
 articles at a time across all categories, and picks up where it left off after
-a restart.
+a restart. It stops while there is no credit to spare (see the next section).
 
 Some publishers block headless browsers (Reuters, for example) or don't
 redirect in time. The crawler does not try to get around blocks: it moves on
 to the next outlet or story. In a test on the top 10 results for `CEO`, 7 of
 10 pages could be read.
+
+### What the Claude credit goes to
+
+New credit comes on the 18th of each month and has to last until the next 18th.
+`RNews.Budget` spends it in this order:
+
+1. **The news of the day:** the scheduled articles and their translations, and
+   anything else less than 48 hours old. Nothing holds these back.
+2. **New topics:** their search phrases and guides, with what the daily articles
+   do not need until the 18th.
+3. **Backfill:** articles about past days, and older articles and guides in a
+   language added later. Only with more credit left than 1.2 times the expected
+   cost of 1 and 2 until the 18th, and only what is above that. The newest
+   articles go first.
+
+While an article of the day waits to be written, 2 and 3 wait too. They look
+again every half hour or hour.
+
+Claude has no API for the credit left, so RNews counts what it spends from the
+last known balance. Other programs on the same account are not counted. After
+buying credit, tell it the amount the Claude Console shows:
+
+```bash
+deploy/credit.sh        # what is left, and what it has to cover
+deploy/credit.sh 60     # $60 is left now
+```
+
+With `RNEWS_MONTHLY_CREDIT` set, it notes the monthly credit by itself, as soon
+as a call goes through on or after the 18th. While it does not know the balance
+there is no backfill.
 
 ## Running locally
 
@@ -292,6 +322,8 @@ namespaces it needs.
 | `SITES_DOMAIN` | parent domain for site subdomains (defaults to `PHX_HOST`) |
 | `ANTHROPIC_API_KEY` | Claude API key |
 | `RNEWS_LLM_MODEL` | defaults to `claude-haiku-5-5`. Server-side fallback is requested for every model except Haiku, which has none |
+| `RNEWS_MONTHLY_CREDIT` | the Claude credit that comes each month, in whole dollars; without it, use `deploy/credit.sh` each month |
+| `RNEWS_CREDIT_DAY` | the day it comes, from 1 to 28 (default 18) |
 | `CHROME_NO_SANDBOX` | `1` starts the crawler's Chrome without its sandbox (see above) |
 | `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` | sends login and confirmation emails through a Mailgun-compatible API. Without them emails are only logged, so nobody new can confirm an account |
 | `MAILGUN_API_BASE` | `https://api.mailgun.net` by default; production uses Agent Email List, `https://ai.agentemaillist.com` |

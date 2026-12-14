@@ -7,6 +7,9 @@ defmodule RNews.Workers.WriteTagGuides do
   Message Batches, at half the normal price: first the English ones, then their
   translations. A job with the `batch_id` waits for each batch. What fails is
   missing again on the next run, up to five times.
+
+  New guides come first. Translations of older ones, for a language added later,
+  are backfill and wait for credit to spare (`RNews.Budget`).
   """
   use Oban.Worker, queue: :translate
 
@@ -14,7 +17,7 @@ defmodule RNews.Workers.WriteTagGuides do
 
   import Ecto.Query, warn: false
 
-  alias RNews.{LLM, Locales, Repo}
+  alias RNews.{Budget, LLM, Locales, Repo}
   alias RNews.News.{GuideWriter, KeywordWriter, Tag, Tags, Writer}
 
   @poll_seconds 120
@@ -45,6 +48,7 @@ defmodule RNews.Workers.WriteTagGuides do
 
   defp choose_keywords do
     Tags.list_without_page_keyword(@max_keywords)
+    |> Budget.take(:new, Budget.cost(:page_keyword))
     |> Enum.chunk_by(& &1.site_id)
     |> Enum.flat_map(&Enum.chunk_every(&1, @keywords))
     |> Enum.reduce_while(:ok, fn [%{site_id: site_id} | _] = tags, :ok ->
@@ -78,10 +82,29 @@ defmodule RNews.Workers.WriteTagGuides do
   end
 
   defp send_batches do
-    Tags.list_without_guide(@max_guides)
+    {english, translations} =
+      @max_guides
+      |> Tags.list_without_guide()
+      |> Enum.split_with(fn {_tag, locale, _written} -> locale == Locales.source() end)
+
+    {new, old} =
+      Enum.split_with(translations, fn {_tag, _locale, written} -> Budget.recent?(written) end)
+
+    with :ok <- send_batches(english, :new, :guide),
+         :ok <- send_batches(new, :new, :guide_translation),
+         do: send_batches(old, :backfill, :guide_translation)
+  end
+
+  defp send_batches(missing, kind, what) do
+    cost = Budget.cost(what)
+
+    missing
+    |> Budget.take(kind, cost)
+    |> Enum.map(fn {tag, locale, _written} -> {tag, locale} end)
     |> Enum.chunk_every(@batch)
     |> Enum.reduce_while(:ok, fn missing, :ok ->
-      with {:ok, batch_id} <- missing |> requests() |> LLM.create_batch(),
+      with {:ok, batch_id} <-
+             missing |> requests() |> LLM.create_batch(length(missing) * cost),
            {:ok, _job} <-
              %{batch_id: batch_id} |> new(schedule_in: @poll_seconds) |> Oban.insert() do
         {:cont, :ok}

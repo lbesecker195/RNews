@@ -6,6 +6,8 @@ Puts RNews on the server. The main README explains the one-time set-up.
   restarts.
 - `cert.sh`: Gets a custom domain's certificate once its DNS points at the
   server.
+- `credit.sh`: Shows the Claude credit left and what it has to cover, or notes a
+  new amount.
 - `deploy.sh`: Copies this checkout to the server and builds it there. Run this
   one.
 

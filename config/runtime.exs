@@ -48,6 +48,11 @@ if config_env() != :test do
     enterprise_articles_per_day: optional_int.("RNEWS_ENTERPRISE_ARTICLES_PER_DAY") || 100,
     enterprise_contact: System.get_env("RNEWS_ENTERPRISE_CONTACT")
 
+  # Claude credit: how much comes each month, in dollars, and on which day.
+  config :rnews, RNews.Budget,
+    monthly_credit: optional_int.("RNEWS_MONTHLY_CREDIT"),
+    credit_day: optional_int.("RNEWS_CREDIT_DAY")
+
   # SeriouslySimpleAnalytics on the dashboard's host. News sites have their own.
   config :rnews, :ssa_id, System.get_env("RNEWS_SSA_ID")
 end

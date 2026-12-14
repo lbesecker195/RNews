@@ -172,8 +172,9 @@ defmodule RNews.News.Tags do
   @max_tries 5
 
   @doc """
-  The guides that tag pages lack, as `{tag, locale}`, at most `limit`. Those in
-  other languages come once there is an English one to translate.
+  The guides that tag pages lack, at most `limit`, for the newest tags first. Each
+  is `{tag, locale, written}`. Those in other languages come once there is an
+  English one to translate, and `written` is when that was.
   """
   def list_without_guide(limit) do
     source = Locales.source()
@@ -185,9 +186,9 @@ defmodule RNews.News.Tags do
       on: english.tag_id == t.id and english.locale == ^source and not is_nil(english.body),
       where: is_nil(g.tag_id) or (is_nil(g.body) and g.tries < @max_tries),
       where: k.locale == ^source or not is_nil(english.tag_id),
-      order_by: [desc: k.locale == ^source, asc: t.id, asc: k.locale],
+      order_by: [desc: k.locale == ^source, desc: t.id, asc: k.locale],
       limit: ^limit,
-      select: {t, k.locale}
+      select: {t, k.locale, english.inserted_at}
     )
     |> Repo.all()
   end
@@ -280,7 +281,7 @@ defmodule RNews.News.Tags do
 
   @doc """
   The tags ready for a page that lack a name and phrases in a language of
-  their site, as `{tag, locale}`, at most `limit`.
+  their site, as `{tag, locale}`, at most `limit`, the newest tags first.
   """
   def list_without_keywords(limit) do
     tags =
@@ -288,10 +289,10 @@ defmodule RNews.News.Tags do
         as: :tag,
         join: s in assoc(t, :site),
         where: exists(enough_articles()),
-        order_by: t.id,
+        order_by: [desc: t.id],
         preload: [
           site: s,
-          keywords: ^from(k in TagKeywords, select: struct(k, [:tag_id, :locale]))
+          keywords: ^from(k in TagKeywords, select: struct(k, [:tag_id, :locale, :updated_at]))
         ]
       )
       |> Repo.all()

@@ -6,6 +6,9 @@ defmodule RNews.Workers.BackfillArticles do
   Each job handles one day and queues the next, so a backfill survives deploys
   and restarts. A day without a usable story is passed over.
 
+  It writes only while there is credit to spare (`RNews.Budget`), and otherwise
+  looks again every hour.
+
   Jobs keep the default 20 attempts, which spread over days, so a backfill
   waits out an outage. When the API account is out of credit, it tries again
   every half hour, for as long as it takes.
@@ -18,7 +21,7 @@ defmodule RNews.Workers.BackfillArticles do
 
   import Ecto.Query, warn: false
 
-  alias RNews.{LLM, Repo}
+  alias RNews.{Budget, LLM, Repo}
   alias RNews.News.{Article, Generator}
   alias RNews.Sites.Category
 
@@ -26,6 +29,8 @@ defmodule RNews.Workers.BackfillArticles do
   @max_days 730
   # Tries before passing over a day whose stories cannot be read.
   @tries_per_day 4
+  # Dollars for an article with its translations, at most.
+  @cost 0.05
 
   @doc "Starts writing `target` articles about past news for `category`."
   def enqueue(%Category{id: id}, target, today \\ Date.utc_today()) do
@@ -55,6 +60,9 @@ defmodule RNews.Workers.BackfillArticles do
 
       count(category, &on_day(&1, day)) > 0 ->
         next_day(args, day)
+
+      not Budget.affords?(:backfill, @cost) ->
+        {:snooze, 3600}
 
       true ->
         write(category, args, day, attempt)

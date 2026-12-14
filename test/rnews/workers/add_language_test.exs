@@ -58,7 +58,7 @@ defmodule RNews.Workers.AddLanguageTest do
 
     assert_enqueued(
       worker: TranslateHeadlineKeywords,
-      args: %{category_id: category.id, locale: "sw"}
+      args: %{category_id: category.id, locale: "sw", backfill: true}
     )
 
     # So that IndexNow sends their pages, which did not exist until now.

@@ -1,13 +1,18 @@
 defmodule RNews.Workers.GenerateArticle do
-  @moduledoc "Writes one new article for a category. See `RNews.News.Generator`."
+  @moduledoc """
+  Writes one new article for a category. See `RNews.News.Generator`.
+
+  While the API is out of credit, it tries again every hour. A category has one
+  such job at most, however many days that takes.
+  """
   use Oban.Worker,
     queue: :generate,
     max_attempts: 3,
-    unique: [period: 900, keys: [:category_id], states: :incomplete]
+    unique: [period: :infinity, keys: [:category_id], states: :incomplete]
 
   require Logger
 
-  alias RNews.Repo
+  alias RNews.{LLM, Repo}
   alias RNews.Sites
   alias RNews.Sites.Category
 
@@ -53,9 +58,9 @@ defmodule RNews.Workers.GenerateArticle do
 
       {:error, reason} ->
         reason = to_string(reason)
-        status = if attempt < max, do: :retrying, else: :error
-        Sites.record_run(category, status, reason)
-        {:error, reason}
+        retrying? = attempt < max and not LLM.out_of_credit?(reason)
+        Sites.record_run(category, if(retrying?, do: :retrying, else: :error), reason)
+        LLM.job_error(reason, 3600)
     end
   end
 

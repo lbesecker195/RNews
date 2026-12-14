@@ -24,7 +24,6 @@ defmodule RNews.Workers.TranslateArticles do
   alias RNews.News.{Article, ArticleTranslation, Writer}
 
   @poll_seconds 120
-  @credit_seconds 1800
   @max_rounds 3
   @batch_size 500
 
@@ -55,10 +54,7 @@ defmodule RNews.Workers.TranslateArticles do
           |> new(schedule_in: @poll_seconds)
           |> Oban.insert()
         else
-          {:error, reason} ->
-            if LLM.out_of_credit?(reason),
-              do: {:snooze, @credit_seconds},
-              else: {:error, reason}
+          {:error, reason} -> LLM.job_error(reason)
         end
     end
   end

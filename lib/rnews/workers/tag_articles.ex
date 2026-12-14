@@ -3,7 +3,7 @@ defmodule RNews.Workers.TagArticles do
   Gives a site's new articles their tags (`RNews.News.Tags`), some at a time.
 
   Its queue runs one job at a time, so each one sees the tags the last one
-  added, and reuses them.
+  added, and reuses them. Waits while the API is out of credit.
   """
   use Oban.Worker,
     queue: :tag,
@@ -48,7 +48,7 @@ defmodule RNews.Workers.TagArticles do
         one_by_one(articles, articles, existing)
 
       {:error, reason} ->
-        {:error, reason}
+        RNews.LLM.job_error(reason)
     end
   end
 

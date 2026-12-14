@@ -89,11 +89,16 @@ defmodule RNews.LLM do
     end
   end
 
-  @doc """
-  Whether a call failed because the account has no credit left. A job can then
-  snooze instead of using up its attempts, and goes on soon after a top-up.
-  """
+  @doc "Whether a call failed because the account has no credit left."
   def out_of_credit?(reason), do: is_binary(reason) and reason =~ "credit balance is too low"
+
+  @doc """
+  What a job returns after a failed call. Without credit it waits `seconds`,
+  which uses up none of its attempts, so it goes on soon after a top-up.
+  """
+  def job_error(reason, seconds \\ 1800) do
+    if out_of_credit?(reason), do: {:snooze, seconds}, else: {:error, reason}
+  end
 
   defp batch_result(%{"custom_id" => name, "result" => %{"type" => "succeeded"} = result}) do
     log_usage(result["message"], " (batch)")

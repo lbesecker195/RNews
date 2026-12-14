@@ -26,7 +26,6 @@ defmodule RNews.Workers.BackfillArticles do
   @max_days 730
   # Tries before passing over a day whose stories cannot be read.
   @tries_per_day 4
-  @credit_seconds 1800
 
   @doc "Starts writing `target` articles about past news for `category`."
   def enqueue(%Category{id: id}, target, today \\ Date.utc_today()) do
@@ -74,7 +73,7 @@ defmodule RNews.Workers.BackfillArticles do
 
       {:error, reason} ->
         cond do
-          LLM.out_of_credit?(reason) -> {:snooze, @credit_seconds}
+          LLM.out_of_credit?(reason) -> LLM.job_error(reason)
           pass_over?(reason, attempt) -> next_day(args, day)
           true -> {:error, inspect(reason)}
         end

@@ -2,13 +2,13 @@
 
 RNews is a SaaS that runs a news site for you. You pick the topics, and it
 writes original articles about the top stories on Google News,
-translates them into the languages you choose, out of 23, and publishes them on
+translates them into the languages you choose, out of 31, and publishes them on
 your own domain.
 
 - **Get one:** [build your own AI news site](https://app.rnews1.com/), from $29 a
   month, or [see both plans](https://app.rnews1.com/#pricing).
 - **See one:** [www.rnews1.com](https://www.rnews1.com/) is our own, with daily
-  news and guides in 24 languages.
+  news and guides in up to 32 languages.
 
 ## What it does
 
@@ -29,10 +29,11 @@ your own domain.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
   add.
-- **Up to twenty-four languages.** English plus Spanish, French, German, Italian,
+- **Up to thirty-two languages.** English plus Spanish, French, German, Italian,
   Portuguese, Latin, Greek, Czech, Hungarian, Turkish, Russian, Ukrainian,
   Hebrew, Arabic, Persian, Urdu, Hindi, Bengali, Indonesian, Vietnamese,
-  Japanese, Korean and Chinese. Article text, category names and the site's own
+  Japanese, Korean, Chinese, Swahili, Hausa, Zulu, Yoruba, Amharic, Igbo, Twi and
+  Afrikaans. Article text, category names and the site's own
   interface are all translated, and pages carry `hreflang` alternates and a
   multilingual sitemap. The standard plan has English and two more; Enterprise
   has them all (see Billing).
@@ -120,7 +121,9 @@ The categories in `www`, live:
    translations to Claude as one [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
    at half the normal price. Most batches finish within an hour (24 at most);
    until then the other editions leave the article out, and its address there
-   redirects (302) to its category. Translations that fail are sent again. Category names are translated right away, once, when a
+   redirects (302) to its category. Translations that fail are sent again. To add a
+   language to a site that already has articles, use `RNews.Workers.AddLanguage`:
+   it has those translated first, then switches the language on. Category names are translated right away, once, when a
    category is created or renamed. A category whose URL slug changes keeps the
    old one, and its old pages redirect (301) to the new ones.
 7. **Link.** `RNews.News.Links` finds the site's articles that share rare
@@ -310,7 +313,7 @@ Two plans, billed monthly through Stripe (`RNews.Billing`):
 | | Standard | Enterprise |
 |---|---|---|
 | Price | `RNEWS_PRICE_LABEL`, charged by `STRIPE_PRICE_ID` | agreed with each customer |
-| Languages on each site | English and 2 more | English and 23 more |
+| Languages on each site | English and 2 more | English and 31 more |
 | Article length | about 500 words | about 500, 750 or 1,000 words |
 | Scheduled articles a day | 10 | 100 |
 
@@ -457,7 +460,7 @@ English with `"translated": false`.
 
 RNews uses `claude-haiku-5-5` at `high` effort for the facts, the article
 and its translations ($0.10 / $0.50 per million input / output tokens). An
-article in all 24 languages costs about **$0.03**, because translations go
+article in all 32 languages costs about **$0.04**, because translations go
 through the half-price Batch API. Reading the article costs nothing in
 API fees, because the crawler fetches it:
 
@@ -466,11 +469,11 @@ API fees, because the crawler fetches it:
 | Extract facts | 2.3k / 2.3k | $0.001 |
 | Write | 1.7k / 4.5k–7.9k | $0.002–0.004 |
 | Revise to length (only when needed) | 2.9k / 6.8k | $0.004 |
-| 23 translations, batched | 1.5k / 3.5k–5.5k each | $0.02–0.03 in all |
+| 31 translations, batched | 1.5k / 3.5k–5.5k each | $0.03–0.04 in all |
 
 High effort means more thinking, which is billed as output: most of the
 output tokens above are thinking, not article text. Four daily sections come
-to about 120 articles a month, roughly $4. Each story the on-topic check
+to about 120 articles a month, roughly $5. Each story the on-topic check
 turns down along the way adds about $0.001.
 
 Haiku 5.5 bills a whole request at $0.50 / $2.50 once its prompt passes 100K

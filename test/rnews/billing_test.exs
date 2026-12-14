@@ -256,7 +256,9 @@ defmodule RNews.BillingTest do
       user = subscribe_user(user)
 
       assert {:ok, %{plan: "enterprise"}} = send_subscription(user, "active", "enterprise")
-      assert Billing.limits(Repo.get!(User, user.id)).translations == 23
+
+      assert Billing.limits(Repo.get!(User, user.id)).translations ==
+               length(RNews.Locales.translations())
     end
 
     test "a standard subscription that still runs does not end a live Enterprise one",

@@ -60,6 +60,34 @@ defmodule RNews.News do
     end
   end
 
+  @doc "The ids of the site's articles without a translation into `locale`, newest first."
+  def untranslated_ids(%Site{id: site_id}, locale) do
+    translated = from(t in ArticleTranslation, where: t.locale == ^locale, select: t.article_id)
+
+    from(a in Article,
+      where: a.site_id == ^site_id and a.id not in subquery(translated),
+      order_by: [desc: a.published_at, desc: a.id],
+      select: a.id
+    )
+    |> Repo.all()
+  end
+
+  def count_site_articles(%Site{id: site_id}),
+    do: Repo.aggregate(from(a in Article, where: a.site_id == ^site_id), :count)
+
+  @doc """
+  Marks the site's translations into `locale` as changed now. They get their
+  pages when the language is switched on, so that is when the sitemap and
+  `RNews.IndexNow` should count them as new.
+  """
+  def touch_translations(%Site{id: site_id}, locale) do
+    from(t in ArticleTranslation,
+      join: a in assoc(t, :article),
+      where: a.site_id == ^site_id and t.locale == ^locale
+    )
+    |> Repo.update_all(set: [updated_at: DateTime.utc_now(:second)])
+  end
+
   def get_article!(id), do: Repo.get!(Article, id)
 
   def delete_article(%Site{id: site_id}, id) do

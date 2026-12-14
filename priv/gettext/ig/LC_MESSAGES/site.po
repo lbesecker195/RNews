@@ -1,0 +1,121 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: ig\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:75
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "Akụkọ niile"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "Laghachi na ibe mbụ"
+
+#: lib/rnews_web/site/page_html/home.html.heex:41
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "Gaa n’ihu ịgụ"
+
+#: lib/rnews_web/components/site_layouts.ex:130
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "Mbido"
+
+#: lib/rnews_web/components/site_layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Asụsụ"
+
+#: lib/rnews_web/site/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "Akụkọ ọhụrụ"
+
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "Ndị ọzọ na %{category}"
+
+#: lib/rnews_web/site/page_html/home.html.heex:57
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "Akụkọ ndị ọzọ"
+
+#: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "Akụkọ ọhụrụ ga-apụta ebe a ozugbo e dechara ha."
+
+#: lib/rnews_web/site/page_html/listing.html.heex:80
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "Ndị ọhụrụ"
+
+#: lib/rnews_web/site/page_html/home.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "Enwebeghị akụkọ ọ bụla"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:88
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "Ndị ochie"
+
+#: lib/rnews_web/site/page_controller.ex:280
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "Ahụghị ibe a"
+
+#: lib/rnews_web/components/site_layouts.ex:123
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "Ngalaba"
+
+#: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:131
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "Akụkọ %{category} kacha ọhụrụ sitere na %{site}."
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "Akụkọ ị na-achọ akwagala ebe ọzọ ma ọ bụ na ọ dịghịzi."
+
+#: lib/rnews_web/components/site_layouts.ex:51
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "Ọ na-arụ ọrụ site na:"
+
+#: lib/rnews_web/site/page_html.ex:78
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "Gụkwaa"
+
+#: lib/rnews_web/components/site_layouts.ex:42
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "E dere akụkọ ọ bụla site n’akụkọ ndị e bipụtarala."
+
+#: lib/rnews_web/site/page_html/article.html.heex:71
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "Gụọ akụkọ a n’asụsụ Bekee:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "Isiokwu"

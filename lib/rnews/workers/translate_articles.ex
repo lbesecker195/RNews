@@ -24,12 +24,20 @@ defmodule RNews.Workers.TranslateArticles do
 
   @poll_seconds 120
   @max_rounds 3
+  @batch_size 500
 
   @doc "Queues the translation of `article` into each of `locales`."
   def enqueue(%Article{id: id}, locales) do
     case for(locale <- locales, locale in Locales.translations(), do: "#{id}-#{locale}") do
       [] -> :ok
       names -> %{translations: names} |> new() |> Oban.insert()
+    end
+  end
+
+  @doc "Queues the translation into `locale` of the articles with these ids, #{@batch_size} to a batch."
+  def enqueue_all(ids, locale) do
+    for ids <- Enum.chunk_every(ids, @batch_size) do
+      %{translations: Enum.map(ids, &"#{&1}-#{locale}")} |> new() |> Oban.insert!()
     end
   end
 

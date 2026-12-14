@@ -63,14 +63,25 @@ defmodule RNews.Workers.TranslateArticlesTest do
                perform_job(TranslateArticles, %{translations: ["#{article.id}-fr"]})
     end
 
-    test "is tried again when the API turns the batch down", %{article: article} do
+    test "waits while the API is out of credit", %{article: article} do
       Req.Test.stub(LLM, fn conn ->
         conn
         |> Plug.Conn.put_status(400)
         |> Req.Test.json(%{"error" => %{"message" => "Your credit balance is too low"}})
       end)
 
-      assert {:error, "Claude API error 400: Your credit balance is too low"} =
+      assert {:snooze, 1800} =
+               perform_job(TranslateArticles, %{translations: ["#{article.id}-fr"]})
+    end
+
+    test "is tried again when the API turns the batch down", %{article: article} do
+      Req.Test.stub(LLM, fn conn ->
+        conn
+        |> Plug.Conn.put_status(400)
+        |> Req.Test.json(%{"error" => %{"message" => "Too many requests in the batch"}})
+      end)
+
+      assert {:error, "Claude API error 400: Too many requests in the batch"} =
                perform_job(TranslateArticles, %{translations: ["#{article.id}-fr"]})
     end
   end

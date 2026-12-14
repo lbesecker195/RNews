@@ -55,8 +55,10 @@ config :rnews, Oban,
      crontab: [
        {"*/5 * * * *", RNews.Workers.Scheduler},
        {"*/15 * * * *", RNews.Workers.SubmitIndexNow},
-       {"10,40 * * * *", RNews.Workers.WriteTagKeywords},
-       {"15,45 * * * *", RNews.Workers.WriteTagGuides},
+       # Each run does all that is missing, so one that fails is not tried again:
+       # those left over would send the same work to Claude side by side.
+       {"10,40 * * * *", RNews.Workers.WriteTagKeywords, max_attempts: 1},
+       {"15,45 * * * *", RNews.Workers.WriteTagGuides, max_attempts: 1},
        {"20 4 * * *", RNews.Workers.CountCommonWords}
      ]},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}

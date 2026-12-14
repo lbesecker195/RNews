@@ -107,9 +107,13 @@ defmodule RNews.Workers.BackfillArticlesTest do
     stub_days([~D[2026-03-01]])
 
     stub_claude(fn _request ->
-      {400, %{"error" => %{"message" => "credit balance is too low"}}}
+      {400, %{"error" => %{"message" => "Your credit balance is too low"}}}
     end)
 
+    # However long that takes.
+    assert {:snooze, 1800} = run(category, "2026-03-01", 300, attempt: 19)
+
+    stub_claude(fn _request -> {400, %{"error" => %{"message" => "unavailable"}}} end)
     assert {:error, reason} = run(category, "2026-03-01", 300, attempt: 19)
     assert reason =~ "Claude API error 400"
 

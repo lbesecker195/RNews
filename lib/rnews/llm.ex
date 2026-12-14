@@ -13,10 +13,23 @@ defmodule RNews.LLM do
   Server-side fallback (`fallbacks: "default"`) is sent to every model except
   Haiku, which has none. Set `server_side_fallback: true | false` to override.
 
+  What every call costs goes to `RNews.Budget`.
+
   Tests swap the HTTP layer with `req_options: [plug: {Req.Test, RNews.LLM}]`.
   """
 
   require Logger
+
+  alias RNews.Budget
+
+  # Dollars per million tokens, in and out. Batches cost half.
+  @prices %{
+    "claude-haiku-5-5" => {0.10, 0.50},
+    "claude-sonnet-5-5" => {2, 10},
+    "claude-opus-5-5" => {4, 20}
+  }
+  # For a model that is not in the list, so that its cost is not missed.
+  @unknown_price {4, 20}
 
   @api_version "2026-10-21"
   @fallback_beta "server-side-fallback-2026-07-01"
@@ -55,20 +68,23 @@ defmodule RNews.LLM do
 
     with {:ok, message} <- request(:post, "/v1/messages", json: body, headers: headers) do
       log_usage(message)
+      Budget.spent(cost(message))
       {:ok, message}
     end
   end
 
   @doc """
   Queues requests as one Message Batch, at half the normal price. `requests`
-  maps a name of your choice to each request body. Returns the batch's id.
+  maps a name of your choice to each request body, and `expected_cost` is in
+  dollars, for `RNews.Budget`. Returns the batch's id.
 
   Batches do not accept server-side fallback, so none is requested.
   """
-  def create_batch(requests) when is_map(requests) do
+  def create_batch(requests, expected_cost) when is_map(requests) do
     requests = for {name, body} <- requests, do: %{custom_id: name, params: body}
 
     with {:ok, batch} <- request(:post, "/v1/messages/batches", json: %{requests: requests}) do
+      Budget.spent(expected_cost, batch["id"])
       {:ok, batch["id"]}
     end
   end
@@ -82,7 +98,11 @@ defmodule RNews.LLM do
 
     with {:ok, %{"processing_status" => "ended"}} <- request(:get, path),
          {:ok, lines} <- request(:get, path <> "/results", decode_body: false) do
-      {:ok, lines |> String.split("\n", trim: true) |> Map.new(&batch_result(Jason.decode!(&1)))}
+      results = lines |> String.split("\n", trim: true) |> Enum.map(&Jason.decode!/1)
+      costs = for %{"result" => %{"message" => message}} <- results, do: cost(message) / 2
+      Budget.batch_done(batch_id, Enum.sum(costs))
+
+      {:ok, Map.new(results, &batch_result/1)}
     else
       {:ok, _unfinished} -> :in_progress
       {:error, reason} -> {:error, reason}
@@ -153,6 +173,7 @@ defmodule RNews.LLM do
         other -> inspect(other, limit: 20)
       end
 
+    if out_of_credit?(message), do: Budget.ran_out()
     {:error, "Claude API error #{status}: #{message}"}
   end
 
@@ -191,6 +212,13 @@ defmodule RNews.LLM do
   defp refusal_category(response) do
     get_in(response, ["stop_details", "category"]) || "no category"
   end
+
+  defp cost(%{"usage" => %{"input_tokens" => input, "output_tokens" => output}} = message) do
+    {input_price, output_price} = Map.get(@prices, message["model"], @unknown_price)
+    (input * input_price + output * output_price) / 1_000_000
+  end
+
+  defp cost(_message), do: 0
 
   defp log_usage(message, note \\ "")
 

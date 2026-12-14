@@ -7,7 +7,8 @@ defmodule RNews.Workers.AddLanguage do
   First it has the site's articles translated. Once nine in ten can be read in
   the language, it switches the language on, so nobody finds an empty edition.
   From then on new articles and the guides of tags are translated into it too,
-  like into the site's other languages. The waiting is done by the job itself,
+  like into the site's other languages. Older articles are translated only with
+  credit to spare (`RNews.Budget`), so this can take until there is. The waiting is done by the job itself,
   so it goes on after a restart, or after the API was out of credit.
 
   A language that is new in `RNews.Locales` has no names yet for the sections
@@ -82,7 +83,9 @@ defmodule RNews.Workers.AddLanguage do
 
         News.touch_translations(site, locale)
         TranslateArticles.enqueue_all(newer, locale)
-        for c <- Sites.list_categories(site), do: TranslateHeadlineKeywords.enqueue(c, locale)
+
+        for c <- Sites.list_categories(site),
+            do: TranslateHeadlineKeywords.enqueue(c, locale, backfill: true)
       end)
 
     HostCache.clear()

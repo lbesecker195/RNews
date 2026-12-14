@@ -3,7 +3,7 @@ defmodule RNews.Workers.TagWorkersTest do
 
   import RNews.AccountsFixtures
 
-  alias RNews.LLM
+  alias RNews.{Budget, LLM}
   alias RNews.News.{TagKeywords, Tags}
   alias RNews.Workers.{TagArticles, WriteTagGuides, WriteTagKeywords}
 
@@ -136,6 +136,18 @@ defmodule RNews.Workers.TagWorkersTest do
       assert {:snooze, 120} = perform_job(WriteTagKeywords, %{batch_id: "msgbatch_1"})
     end
 
+    test "leaves a language added later until there is credit to spare", %{tag: tag} do
+      Req.Test.stub(LLM, &Req.Test.json(&1, %{"id" => "msgbatch_1"}))
+      Tags.put_keywords(tag.id, "en", %{name: "Bitcoin", phrases: []})
+      Repo.update_all(TagKeywords, set: [updated_at: ~U[2026-01-01 00:00:00Z]])
+
+      assert :ok = perform_job(WriteTagKeywords, %{})
+      refute_enqueued(worker: WriteTagKeywords)
+
+      Budget.set_balance(1_000)
+      assert {:ok, _} = perform_job(WriteTagKeywords, %{})
+    end
+
     test "saves the phrases, and leaves what failed for the next run", %{tag: tag} do
       phrases = for n <- 1..50, do: "Bitcoin Question #{n}"
       answer = claude_text(%{"name" => "Bitcoin", "phrases" => phrases})
@@ -248,7 +260,30 @@ defmodule RNews.Workers.TagWorkersTest do
       stub_results([{spanish, succeeded(answer)}])
       assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_2"})
       assert Tags.get_guide(tag.id, "es").body == "Uno.\n\n## Dentro\n\n" <> text
-      assert [{%{name: "Coinbase"}, "en"}] = Tags.list_without_guide(10)
+      assert [{%{name: "Coinbase"}, "en", nil}] = Tags.list_without_guide(10)
+    end
+
+    test "leaves older guides in a new language until there is credit to spare", %{
+      site: site,
+      tag: tag
+    } do
+      {:ok, _} = Tags.put_page_keyword(tag, ["Bitcoin News"])
+      {:ok, _} = site |> Tags.get_tag("coinbase") |> Tags.put_page_keyword(["Coinbase Fees"])
+      Tags.put_guide(tag.id, "en", %{title: "T", summary: "S", body: "One."})
+      Repo.update_all(RNews.News.TagGuide, set: [inserted_at: ~U[2026-01-01 00:00:00Z]])
+      spanish = "#{tag.id}-es"
+
+      stub_guides()
+      assert :ok = perform_job(WriteTagGuides, %{})
+      # The other tag is new.
+      assert_received {:batch, english}
+      refute Map.has_key?(english, spanish)
+      refute_received {:batch, _}
+
+      Repo.delete_all(Oban.Job)
+      Budget.set_balance(1_000)
+      assert :ok = perform_job(WriteTagGuides, %{})
+      assert_received {:batch, %{^spanish => _}}
     end
 
     test "leaves out a translation with a stub or English in it", %{tag: tag} do
@@ -279,7 +314,7 @@ defmodule RNews.Workers.TagWorkersTest do
       stub_results([{"#{tag.id}-en", succeeded(short)}])
 
       for _ <- 1..5 do
-        assert [{_tag, "en"}] = Tags.list_without_guide(10)
+        assert [{_tag, "en", nil}] = Tags.list_without_guide(10)
         assert :ok = perform_job(WriteTagGuides, %{batch_id: "msgbatch_1"})
         assert Tags.get_guide(tag.id, "en") == nil
       end

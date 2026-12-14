@@ -6,6 +6,9 @@ defmodule RNews.Workers.WriteTagKeywords do
   Runs twice an hour (Oban cron), and sends all that are missing to Claude as
   one Message Batch, at half the normal price. A second job with the
   `batch_id` waits for it. What fails is missing again on the next run.
+
+  New tags come first. Those that lack only a language added later are backfill,
+  and wait for credit to spare (`RNews.Budget`).
   """
   use Oban.Worker, queue: :translate
 
@@ -13,7 +16,7 @@ defmodule RNews.Workers.WriteTagKeywords do
 
   import Ecto.Query, warn: false
 
-  alias RNews.{LLM, Repo}
+  alias RNews.{Budget, LLM, Repo}
   alias RNews.News.{Tag, TagWriter, Tags}
 
   @poll_seconds 120
@@ -29,16 +32,22 @@ defmodule RNews.Workers.WriteTagKeywords do
   end
 
   def perform(_job) do
+    cost = Budget.cost(:tag_keywords)
     missing = if waiting?(), do: [], else: Tags.list_without_keywords(@max_requests)
+    {new, old} = Enum.split_with(missing, fn {tag, _locale} -> new?(tag) end)
+    missing = Budget.take(new, :new, cost) ++ Budget.take(old, :backfill, cost)
 
     with [_ | _] <- missing,
-         {:ok, batch_id} <- missing |> requests() |> LLM.create_batch() do
+         {:ok, batch_id} <- missing |> requests() |> LLM.create_batch(length(missing) * cost) do
       %{batch_id: batch_id} |> new(schedule_in: @poll_seconds) |> Oban.insert()
     else
       [] -> :ok
       {:error, reason} -> {:error, reason}
     end
   end
+
+  # Whether a tag got its first names just now, or has none yet.
+  defp new?(tag), do: Enum.all?(tag.keywords, &Budget.recent?(&1.updated_at))
 
   # Whether the last batch is still being written.
   defp waiting? do

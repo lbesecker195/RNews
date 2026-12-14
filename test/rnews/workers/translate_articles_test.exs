@@ -4,7 +4,7 @@ defmodule RNews.Workers.TranslateArticlesTest do
   import RNews.AccountsFixtures
   import RNews.SitesFixtures
 
-  alias RNews.LLM
+  alias RNews.{Budget, LLM}
   alias RNews.Workers.TranslateArticles
 
   @moduletag :capture_log
@@ -37,7 +37,7 @@ defmodule RNews.Workers.TranslateArticlesTest do
       end)
 
       names = ["#{article.id}-es", "#{article.id}-fr", "#{article.id}-he", "0-fr"]
-      assert {:ok, _job} = perform_job(TranslateArticles, %{translations: names})
+      assert :ok = perform_job(TranslateArticles, %{translations: names})
 
       # Spanish is already translated, and article 0 does not exist.
       assert_received {:batch, "POST", "/v1/messages/batches", %{"requests" => requests}}
@@ -72,6 +72,41 @@ defmodule RNews.Workers.TranslateArticlesTest do
 
       assert {:snooze, 1800} =
                perform_job(TranslateArticles, %{translations: ["#{article.id}-fr"]})
+    end
+
+    test "sends older articles only with credit to spare, the newest first", %{article: article} do
+      test_pid = self()
+
+      Req.Test.stub(LLM, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        names = for request <- Jason.decode!(raw)["requests"], do: request["custom_id"]
+        send(test_pid, {:batch, names})
+        Req.Test.json(conn, %{"id" => "msgbatch_1"})
+      end)
+
+      category = Repo.preload(article, :category).category
+
+      [older, old] =
+        for days <- [20, 10] do
+          date = DateTime.add(DateTime.utc_now(:second), -days, :day)
+          article_fixture(category, %{published_at: date})
+        end
+
+      Repo.delete_all(Oban.Job)
+      [older, old, new] = for a <- [older, old, article], do: "#{a.id}-fr"
+
+      # Nobody knows how much credit there is, so only the news goes.
+      assert :ok = perform_job(TranslateArticles, %{translations: [older, old, new], round: 2})
+      assert_received {:batch, [^new]}
+      assert_enqueued(worker: TranslateArticles, args: %{translations: [old, older], round: 2})
+      assert {:snooze, 3600} = perform_job(TranslateArticles, %{translations: [old, older]})
+      refute_received {:batch, _}
+
+      # Enough for one of the two.
+      Budget.set_balance(1.2 * Budget.rest_of_month().all + 1.5 * Budget.cost(:translation))
+      assert :ok = perform_job(TranslateArticles, %{translations: [older, old]})
+      assert_received {:batch, [^old]}
+      assert_enqueued(worker: TranslateArticles, args: %{translations: [older]})
     end
 
     test "is tried again when the API turns the batch down", %{article: article} do

@@ -8,6 +8,9 @@ defmodule RNews.Workers.TranslateArticles do
   job with the `batch_id`. That job waits for the batch, saves its
   translations, and sends the ones that failed again in a new batch.
 
+  Translations of older articles are backfill: the newest of them go when there
+  is credit to spare (`RNews.Budget`), and the rest wait.
+
   Each translation is named `"<article id>-<locale>"`, for example `"43-fr"`.
 
   Jobs keep the default 20 attempts, which spread over days, so translations
@@ -20,10 +23,11 @@ defmodule RNews.Workers.TranslateArticles do
 
   import Ecto.Query, warn: false
 
-  alias RNews.{LLM, Locales, News, Repo}
+  alias RNews.{Budget, LLM, Locales, News, Repo}
   alias RNews.News.{Article, ArticleTranslation, Writer}
 
   @poll_seconds 120
+  @budget_seconds 3600
   @max_rounds 3
   @batch_size 500
 
@@ -44,18 +48,19 @@ defmodule RNews.Workers.TranslateArticles do
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"translations" => names} = args}) do
-    case requests(names) do
-      requests when requests == %{} ->
-        {:cancel, "nothing left to translate"}
+    missing = missing(names)
 
-      requests ->
-        with {:ok, batch_id} <- LLM.create_batch(requests) do
-          %{batch_id: batch_id, round: round_number(args)}
-          |> new(schedule_in: @poll_seconds)
-          |> Oban.insert()
-        else
-          {:error, reason} -> LLM.job_error(reason)
-        end
+    {news, past} =
+      Enum.split_with(missing, fn {_name, article} -> Budget.recent?(article.published_at) end)
+
+    past = Enum.sort_by(past, fn {_name, article} -> article.published_at end, {:desc, DateTime})
+    affordable = Budget.take(past, :backfill, Budget.cost(:translation))
+    now = news ++ affordable
+
+    cond do
+      missing == [] -> {:cancel, "nothing left to translate"}
+      now == [] -> {:snooze, @budget_seconds}
+      true -> send_batch(now, Enum.drop(past, length(affordable)), round_number(args))
     end
   end
 
@@ -67,8 +72,29 @@ defmodule RNews.Workers.TranslateArticles do
     end
   end
 
-  # The Claude request for each translation that does not exist yet.
-  defp requests(names) do
+  defp send_batch(now, later, round) do
+    cost = length(now) * Budget.cost(:translation)
+
+    with {:ok, batch_id} <- now |> requests() |> LLM.create_batch(cost) do
+      waiting = new(%{batch_id: batch_id, round: round}, schedule_in: @poll_seconds)
+      later = for {name, _article} <- later, do: name
+      rest = if later == [], do: [], else: [new(%{translations: later, round: round})]
+      Oban.insert_all([waiting | rest])
+      :ok
+    else
+      {:error, reason} -> LLM.job_error(reason)
+    end
+  end
+
+  defp requests(translations) do
+    Map.new(translations, fn {name, article} ->
+      {_id, locale} = parse(name)
+      {name, Writer.translation_request(article, locale)}
+    end)
+  end
+
+  # The translations that do not exist yet, as `{name, article}`.
+  defp missing(names) do
     articles = articles(names)
 
     done =
@@ -83,8 +109,7 @@ defmodule RNews.Workers.TranslateArticles do
         {id, locale} = parse(name),
         article = articles[id],
         {id, locale} not in done,
-        into: %{},
-        do: {name, Writer.translation_request(article, locale)}
+        do: {name, article}
   end
 
   # Saves a batch's translations. Returns the names of those that failed.

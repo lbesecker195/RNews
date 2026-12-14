@@ -4,7 +4,7 @@ defmodule RNews.Workers.BackfillArticlesTest do
   import RNews.AccountsFixtures
   import RNews.SitesFixtures
 
-  alias RNews.News
+  alias RNews.{Budget, News}
   alias RNews.Workers.BackfillArticles
 
   @moduletag :capture_log
@@ -14,6 +14,7 @@ defmodule RNews.Workers.BackfillArticlesTest do
     site = user |> subscribe_user() |> site_fixture(%{translation_locales: ["es"]})
     stub_claude_pipeline()
     stub_article_reader()
+    Budget.set_balance(1_000)
     %{user: user, site: site, category: category_fixture(site)}
   end
 
@@ -103,6 +104,14 @@ defmodule RNews.Workers.BackfillArticlesTest do
     assert reason =~ "subscription"
   end
 
+  test "writes only with credit to spare", %{site: site, category: category} do
+    stub_days([~D[2026-03-01]])
+    Budget.set_balance(1.1 * Budget.rest_of_month().all)
+
+    assert {:snooze, 3600} = run(category, "2026-03-01")
+    assert News.list_site_articles(site) == []
+  end
+
   test "waits while Claude or Google News is unavailable", %{category: category} do
     stub_days([~D[2026-03-01]])
 
@@ -113,6 +122,7 @@ defmodule RNews.Workers.BackfillArticlesTest do
     # However long that takes.
     assert {:snooze, 1800} = run(category, "2026-03-01", 300, attempt: 19)
 
+    Budget.set_balance(1_000)
     stub_claude(fn _request -> {400, %{"error" => %{"message" => "unavailable"}}} end)
     assert {:error, reason} = run(category, "2026-03-01", 300, attempt: 19)
     assert reason =~ "Claude API error 400"

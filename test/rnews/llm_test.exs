@@ -1,7 +1,5 @@
 defmodule RNews.LLMTest do
-  use ExUnit.Case, async: true
-
-  import RNews.SitesFixtures
+  use RNews.DataCase, async: true
 
   alias RNews.LLM
 

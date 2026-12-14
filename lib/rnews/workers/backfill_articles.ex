@@ -7,7 +7,8 @@ defmodule RNews.Workers.BackfillArticles do
   and restarts. A day without a usable story is passed over.
 
   Jobs keep the default 20 attempts, which spread over days, so a backfill
-  waits out an outage, or an API account that runs out of credit.
+  waits out an outage. When the API account is out of credit, it tries again
+  every half hour, for as long as it takes.
   """
   use Oban.Worker,
     queue: :backfill,
@@ -17,7 +18,7 @@ defmodule RNews.Workers.BackfillArticles do
 
   import Ecto.Query, warn: false
 
-  alias RNews.Repo
+  alias RNews.{LLM, Repo}
   alias RNews.News.{Article, Generator}
   alias RNews.Sites.Category
 
@@ -25,6 +26,7 @@ defmodule RNews.Workers.BackfillArticles do
   @max_days 730
   # Tries before passing over a day whose stories cannot be read.
   @tries_per_day 4
+  @credit_seconds 1800
 
   @doc "Starts writing `target` articles about past news for `category`."
   def enqueue(%Category{id: id}, target, today \\ Date.utc_today()) do
@@ -71,9 +73,11 @@ defmodule RNews.Workers.BackfillArticles do
         next_day(args, day)
 
       {:error, reason} ->
-        if pass_over?(reason, attempt),
-          do: next_day(args, day),
-          else: {:error, inspect(reason)}
+        cond do
+          LLM.out_of_credit?(reason) -> {:snooze, @credit_seconds}
+          pass_over?(reason, attempt) -> next_day(args, day)
+          true -> {:error, inspect(reason)}
+        end
     end
   end
 

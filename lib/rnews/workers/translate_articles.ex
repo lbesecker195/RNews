@@ -11,7 +11,8 @@ defmodule RNews.Workers.TranslateArticles do
   Each translation is named `"<article id>-<locale>"`, for example `"43-fr"`.
 
   Jobs keep the default 20 attempts, which spread over days, so translations
-  catch up by themselves after an outage or when the API runs out of credit.
+  catch up by themselves after an outage. When the API is out of credit they
+  try again every half hour, for as long as it takes.
   """
   use Oban.Worker, queue: :translate
 
@@ -23,6 +24,7 @@ defmodule RNews.Workers.TranslateArticles do
   alias RNews.News.{Article, ArticleTranslation, Writer}
 
   @poll_seconds 120
+  @credit_seconds 1800
   @max_rounds 3
   @batch_size 500
 
@@ -52,6 +54,11 @@ defmodule RNews.Workers.TranslateArticles do
           %{batch_id: batch_id, round: round_number(args)}
           |> new(schedule_in: @poll_seconds)
           |> Oban.insert()
+        else
+          {:error, reason} ->
+            if LLM.out_of_credit?(reason),
+              do: {:snooze, @credit_seconds},
+              else: {:error, reason}
         end
     end
   end

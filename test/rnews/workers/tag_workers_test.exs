@@ -83,6 +83,16 @@ defmodule RNews.Workers.TagWorkersTest do
       assert Tags.list_untagged(site.id, 10) == []
     end
 
+    test "waits while the API is out of credit", %{site: site, category: category} do
+      article_fixture(category)
+
+      stub_claude(fn _ ->
+        {400, %{"error" => %{"message" => "Your credit balance is too low"}}}
+      end)
+
+      assert {:snooze, 1800} = perform_job(TagArticles, %{site_id: site.id})
+    end
+
     test "goes on until every article has tags", %{site: site, category: category} do
       for _ <- 1..21, do: article_fixture(category)
       Repo.delete_all(Oban.Job)

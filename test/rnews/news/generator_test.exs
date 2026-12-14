@@ -373,6 +373,31 @@ defmodule RNews.News.GeneratorTest do
       assert reload(category).last_status == "retrying"
     end
 
+    test "GenerateArticle waits for API credit, once for each category", %{category: category} do
+      stub_claude(fn _ ->
+        {400, %{"error" => %{"message" => "Your credit balance is too low"}}}
+      end)
+
+      assert {:snooze, 3600} = perform_job(GenerateArticle, %{category_id: category.id})
+      assert reload(category).last_status == "error"
+
+      {:ok, job} = GenerateArticle.enqueue(category)
+      yesterday = DateTime.add(DateTime.utc_now(), -1, :day)
+      job |> Ecto.Changeset.change(inserted_at: yesterday) |> Repo.update!()
+      assert {:ok, %{conflict?: true}} = GenerateArticle.enqueue(category)
+    end
+
+    test "TranslateHeadlineKeywords waits for API credit", %{category: category} do
+      {:ok, 1} = RNews.Sites.put_headline_keywords(category, "en", ["EV news"])
+
+      stub_claude(fn _ ->
+        {400, %{"error" => %{"message" => "Your credit balance is too low"}}}
+      end)
+
+      args = %{category_id: category.id, locale: "fr"}
+      assert {:snooze, 1800} = perform_job(TranslateHeadlineKeywords, args)
+    end
+
     test "TranslateCategory stores the menu names", %{category: category} do
       stub_claude_pipeline()
 

@@ -2,7 +2,8 @@ defmodule RNews.Workers.TranslateHeadlineKeywords do
   @moduledoc """
   Translates a category's English search phrases into one language, in the
   same order, so an article's phrase there translates its English one. Until
-  it is done, the language keeps the phrases it had.
+  it is done, the language keeps the phrases it had. Waits while the API is out
+  of credit.
   """
   use Oban.Worker,
     queue: :translate,
@@ -21,8 +22,11 @@ defmodule RNews.Workers.TranslateHeadlineKeywords do
          [_ | _] = english <- Sites.list_headline_keywords(category, "en") do
       with {:ok, phrases} <-
              RNews.News.Writer.translate_headline_keywords(category, english, locale),
-           {:ok, _count} <- Sites.put_headline_keywords(category, locale, phrases),
-           do: :ok
+           {:ok, _count} <- Sites.put_headline_keywords(category, locale, phrases) do
+        :ok
+      else
+        {:error, reason} -> RNews.LLM.job_error(reason)
+      end
     else
       nil -> {:cancel, "category #{id} no longer exists"}
       [] -> {:cancel, "category #{id} has no English phrases yet"}

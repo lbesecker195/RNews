@@ -3,6 +3,8 @@
 Jobs that run in the background, through Oban: most run on a schedule, or after
 another has finished.
 
+- `add_language.ex`: Adds a language to a site that already has articles: has
+  those translated first, then switches the language on.
 - `backfill_articles.ex`: Fills a category with articles about past news: one
   article per day, going back from yesterday, until `target` of them are dated
   before `before`.

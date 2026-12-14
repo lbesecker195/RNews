@@ -1,6 +1,6 @@
 # `priv/gettext`
 
-The texts of the interface in 24 languages, one directory each. Articles are
+The texts of the interface in 32 languages, one directory each. Articles are
 translated separately, and are in the database.
 
 - `default.pot`: The dashboard's texts in English.
@@ -13,5 +13,5 @@ each language.
 
 ## See it live
 
-- [news in 24 languages](https://www.rnews1.com/): with a language switcher on every page
+- [news in many languages](https://www.rnews1.com/): with a language switcher on every page
 - [multilingual publishing platform](https://app.rnews1.com/): pick your languages

@@ -11,6 +11,11 @@ defmodule RNewsWeb.SiteLayouts do
 
   embed_templates "site_layouts/*"
 
+  # For the script that writes dates, in a language the browser may not know.
+  defp date_names(locale, kind) do
+    if names = Locales.date_names(locale), do: Enum.join(names[kind], "|")
+  end
+
   attr :site, :map, required: true
   attr :locale, :string, required: true
   attr :categories, :list, required: true

@@ -1,0 +1,121 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: sw\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/rnews_web/site/page_html/home.html.heex:75
+#, elixir-autogen, elixir-format
+msgid "All stories"
+msgstr "Habari zote"
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
+#, elixir-autogen, elixir-format
+msgid "Back to the front page"
+msgstr "Rudi kwenye ukurasa wa mbele"
+
+#: lib/rnews_web/site/page_html/home.html.heex:41
+#, elixir-autogen, elixir-format
+msgid "Continue reading"
+msgstr "Endelea kusoma"
+
+#: lib/rnews_web/components/site_layouts.ex:130
+#, elixir-autogen, elixir-format
+msgid "Home"
+msgstr "Mwanzo"
+
+#: lib/rnews_web/components/site_layouts.ex:68
+#, elixir-autogen, elixir-format
+msgid "Language"
+msgstr "Lugha"
+
+#: lib/rnews_web/site/page_html/home.html.heex:47
+#, elixir-autogen, elixir-format
+msgid "Latest"
+msgstr "Habari mpya"
+
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
+#, elixir-autogen, elixir-format
+msgid "More in %{category}"
+msgstr "Zaidi katika %{category}"
+
+#: lib/rnews_web/site/page_html/home.html.heex:57
+#, elixir-autogen, elixir-format
+msgid "More news"
+msgstr "Habari zaidi"
+
+#: lib/rnews_web/site/page_html/home.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "New stories appear here as soon as they are written."
+msgstr "Habari mpya huonekana hapa mara tu zinapoandikwa."
+
+#: lib/rnews_web/site/page_html/listing.html.heex:80
+#, elixir-autogen, elixir-format
+msgid "Newer"
+msgstr "Mpya zaidi"
+
+#: lib/rnews_web/site/page_html/home.html.heex:12
+#, elixir-autogen, elixir-format
+msgid "No articles yet"
+msgstr "Bado hakuna makala"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:88
+#, elixir-autogen, elixir-format
+msgid "Older"
+msgstr "Za zamani zaidi"
+
+#: lib/rnews_web/site/page_controller.ex:280
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
+#, elixir-autogen, elixir-format
+msgid "Page not found"
+msgstr "Ukurasa haujapatikana"
+
+#: lib/rnews_web/components/site_layouts.ex:123
+#, elixir-autogen, elixir-format
+msgid "Sections"
+msgstr "Sehemu"
+
+#: lib/rnews_web/site/page_controller.ex:72
+#: lib/rnews_web/site/page_controller.ex:131
+#, elixir-autogen, elixir-format
+msgid "The latest %{category} news from %{site}."
+msgstr "Habari mpya za %{category} kutoka %{site}."
+
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
+#, elixir-autogen, elixir-format
+msgid "The story you are looking for has moved or no longer exists."
+msgstr "Habari unayotafuta imehamishwa au haipo tena."
+
+#: lib/rnews_web/components/site_layouts.ex:51
+#, elixir-autogen, elixir-format
+msgid "Powered by:"
+msgstr "Inaendeshwa na:"
+
+#: lib/rnews_web/site/page_html.ex:78
+#, elixir-autogen, elixir-format
+msgid "Read also"
+msgstr "Soma pia"
+
+#: lib/rnews_web/components/site_layouts.ex:42
+#, elixir-autogen, elixir-format
+msgid "Every article is written from published reporting."
+msgstr "Kila makala imeandikwa kutokana na taarifa zilizochapishwa."
+
+#: lib/rnews_web/site/page_html/article.html.heex:71
+#, elixir-autogen, elixir-format
+msgid "Read this article in English:"
+msgstr "Soma makala hii kwa Kiingereza:"
+
+#: lib/rnews_web/site/page_html/article.html.heex:50
+#, elixir-autogen, elixir-format
+msgid "Topics"
+msgstr "Mada"

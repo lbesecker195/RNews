@@ -711,6 +711,24 @@ defmodule RNewsWeb.PublicSiteTest do
     end
   end
 
+  test "a language browsers have no dates in brings the names of its own", %{site: site} do
+    site
+    |> Ecto.Changeset.change(translation_locales: RNews.Locales.translations())
+    |> RNews.Repo.update!()
+
+    for locale <- RNews.Locales.translations() do
+      html = site_conn(site) |> get("/#{locale}") |> html_response(200)
+      body = html |> LazyHTML.from_document() |> LazyHTML.query("body")
+
+      names =
+        for name <- ["data-months", "data-weekdays"],
+            names <- LazyHTML.attribute(body, name),
+            do: names |> String.split("|") |> Enum.uniq() |> length()
+
+      assert names == if(locale in ~w(ha zu yo ig tw), do: [12, 7], else: []), locale
+    end
+  end
+
   test "a verified custom domain becomes the canonical URL", %{site: site} do
     site
     |> Ecto.Changeset.change(domain_verified_at: DateTime.utc_now(:second))
@@ -791,6 +809,23 @@ defmodule RNewsWeb.PublicSiteTest do
 
       assert adsense_scripts(site_conn(site) |> get("/no-such-file.png") |> html_response(404))
              |> Enum.empty?()
+    end
+
+    test "is left out of languages Google does not allow ads in", %{site: site} do
+      site
+      |> Ecto.Changeset.change(
+        adsense_client: "ca-pub-3179395830180221",
+        translation_locales: ["es", "la", "sw"]
+      )
+      |> RNews.Repo.update!()
+
+      with_ads =
+        for path <- ["/", "/es", "/la", "/sw"],
+            html = site_conn(site) |> get(path) |> html_response(200),
+            not Enum.empty?(adsense_scripts(html)),
+            do: path
+
+      assert with_ads == ["/", "/es"]
     end
 
     test "is left out for sites without a publisher ID", %{site: site} do

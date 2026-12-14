@@ -20,7 +20,7 @@ and its articles are in the database.
 
 ## Languages
 
-The main page in each of the 24 languages. Stories are written in English
+The main page in each of the 32 languages. Stories are written in English
 and translated from it.
 
 - English: [world news in English](https://www.rnews1.com/)
@@ -47,6 +47,14 @@ and translated from it.
 - 日本語 (Japanese): [日本語のニュース](https://www.rnews1.com/ja)
 - 한국어 (Korean): [한국어 뉴스](https://www.rnews1.com/ko)
 - 中文 (Simplified Chinese): [中文新闻](https://www.rnews1.com/zh)
+- Kiswahili (Swahili): [habari za leo kwa Kiswahili](https://www.rnews1.com/sw)
+- Hausa: [labaran duniya da Hausa](https://www.rnews1.com/ha)
+- isiZulu (Zulu): [izindaba ngesiZulu](https://www.rnews1.com/zu)
+- Yorùbá (Yoruba): [ìròyìn ní èdè Yorùbá](https://www.rnews1.com/yo)
+- አማርኛ (Amharic): [ዜና በአማርኛ](https://www.rnews1.com/am)
+- Igbo: [akụkọ n’asụsụ Igbo](https://www.rnews1.com/ig)
+- Twi (Asante Twi): [kaseɛbɔ wɔ Twi mu](https://www.rnews1.com/tw)
+- Afrikaans: [nuus in Afrikaans](https://www.rnews1.com/af)
 
 ## See it live
 

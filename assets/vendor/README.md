@@ -8,4 +8,4 @@ Code by others that is bundled with ours.
 ## See it live
 
 - [automated news publishing](https://app.rnews1.com/): the dashboard that uses it
-- [today's news in 24 languages](https://www.rnews1.com/): our own site
+- [today's news in many languages](https://www.rnews1.com/): our own site

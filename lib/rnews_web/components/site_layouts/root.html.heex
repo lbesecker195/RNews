@@ -60,14 +60,25 @@
   <body
     class="bg-white text-zinc-900 antialiased"
     style={"--site-accent: #{@current_site.accent_color}"}
+    data-months={date_names(@locale, :months)}
+    data-weekdays={date_names(@locale, :weekdays)}
   >
     {@inner_content}
     <script>
+      const [months, weekdays] = ["months", "weekdays"].map((k) => document.body.dataset[k]?.split("|"));
       document.querySelectorAll("time[data-local]").forEach((el) => {
         const lang = el.dataset.lang || document.documentElement.lang;
         const kind = el.dataset.local;
         const date = kind === "today" ? new Date() : new Date(el.dateTime);
         if (isNaN(date)) return;
+        if (months) {
+          const day = `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+          const time = [date.getHours(), date.getMinutes()].map((n) => `${n}`.padStart(2, "0")).join(":");
+          el.textContent = kind === "datetime"
+            ? `${day}, ${time}`
+            : kind === "today" ? `${weekdays[date.getDay()]}, ${day}` : day;
+          return;
+        }
         const opts = kind === "datetime"
           ? { dateStyle: "long", timeStyle: "short" }
           : kind === "today"

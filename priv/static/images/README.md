@@ -1,6 +1,7 @@
 # `priv/static/images`
 
-The logo, and the pictures at the top of articles in `heroes`.
+The logo, and the pictures at the top of articles in `heroes` (and in its
+directories, for the sites that have their own).
 
 - `logo.svg`: The logo.
 - `share.jpg`: The picture shown with a shared link to the home page.

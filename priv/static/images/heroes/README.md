@@ -1,9 +1,15 @@
 # `priv/static/images/heroes`
 
-Sixty pictures, five for each of 12 categories. Each comes in three files:
-`-800.webp` for phones, `-1600.webp` for larger screens and `-1200.jpg` for
-shared links. They are 3D scenes rendered for this project, not photos.
-`RNewsWeb.Site.HeroImage` picks one by the address of the page.
+Sixty pictures, five for each of 12 categories that any site may have. Each
+comes in three files: `-800.webp` for phones, `-1600.webp` for larger screens
+and `-1200.jpg` for shared links. They are 3D scenes rendered for this project,
+not photos. `RNewsWeb.Site.HeroImage` picks one by the address of the page.
+
+The directories hold the pictures of sites that have their own, ten for each of
+their categories, named and sized the same way:
+
+- `csuitenecessities`: C-Suite Necessities.
+- `seriouslysimpleanalytics`: SeriouslySimpleAnalytics's news.
 
 ## See it live
 

@@ -193,7 +193,7 @@ current one. Every translated article also links to the
 English one.
 
 An article in a category named in `RNewsWeb.Site.HeroImage` has a picture under
-its headline: one of the category's five in `priv/static/images/heroes`, picked
+its headline: one of the category's ten in `priv/static/images/heroes`, picked
 by the address of its English page, so every translation shows the same one.
 Two sites have ten of their own for each of their categories, in a directory
 named after the site: C-Suite Necessities and SeriouslySimpleAnalytics's news.

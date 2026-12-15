@@ -7,12 +7,12 @@ defmodule RNewsWeb.Site.HeroImage do
   Some sites have pictures of their own, ten for each of their categories, in
   `priv/static/images/heroes/<site slug>`. A guide whose tag has no stories yet,
   so no category, gets any of them. Elsewhere, a category whose slug is one of
-  the shared ones below gets one of its five in `priv/static/images/heroes`.
+  the shared ones below gets one of its ten in `priv/static/images/heroes`.
   """
 
   @shared ~w(ai business compliance cosmic crypto entertainment health
              international science sports technology usa)
-  @per_shared 5
+  @per_shared 10
 
   @own %{
     "csuitenecessities" => ~w(ceos cros ctos cfos-coos),

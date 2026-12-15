@@ -15,7 +15,7 @@ defmodule RNewsWeb.Site.HeroImageTest do
     assert images == Enum.map(paths, &HeroImage.for_path(@site, %{slug: "crypto"}, &1).large)
 
     assert images |> Enum.uniq() |> Enum.sort() ==
-             for(n <- 1..5, do: "/images/heroes/crypto-#{n}-1600.webp")
+             Enum.sort(for n <- 1..10, do: "/images/heroes/crypto-#{n}-1600.webp")
   end
 
   test "a site with images of its own has ten for each of its categories" do
@@ -70,8 +70,8 @@ defmodule RNewsWeb.Site.HeroImageTest do
           type <- ["-1600.webp", "-800.webp", "-1200.jpg"],
           do: name <> type
 
-    # 60 shared, and 90 of two sites' own.
-    assert length(expected) == 450
+    # 120 shared, and 90 of two sites' own.
+    assert length(expected) == 630
     assert Enum.reject(expected, &File.regular?(Path.join(dir, &1))) == []
   end
 

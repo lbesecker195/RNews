@@ -291,6 +291,20 @@ defmodule RNews.SitesTest do
     assert DateTime.compare(reload(canceled).next_run_at, now) != :gt
   end
 
+  describe "list_public_categories/1" do
+    test "leaves out sections that are switched off and have no articles", %{scope: scope} do
+      site = site_fixture(scope)
+      on = category_fixture(site, %{name: "On"})
+      off = category_fixture(site, %{name: "Off", enabled: false})
+      archive = category_fixture(site, %{name: "Archive", enabled: false})
+      article_fixture(archive)
+
+      assert Enum.map(Sites.list_public_categories(site), & &1.id) == [on.id, archive.id]
+      assert Sites.get_public_category(site, off.slug) == nil
+      assert Sites.get_public_category(site, archive.slug).id == archive.id
+    end
+  end
+
   describe "verify_domain/2" do
     test "accepts a CNAME to the site's own subdomain", %{scope: scope} do
       site =

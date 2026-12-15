@@ -28,7 +28,7 @@ your own domain.
   minutes of the DNS change.
 - **Custom header.** The site name, tagline, logo and accent color are yours.
   The menu lists every category automatically, followed by any extra links you
-  add.
+  add. A category that is switched off and has no articles yet stays hidden.
 - **Up to thirty-two languages.** English plus Spanish, French, German, Italian,
   Portuguese, Latin, Greek, Czech, Hungarian, Turkish, Russian, Ukrainian,
   Hebrew, Arabic, Persian, Urdu, Hindi, Bengali, Indonesian, Vietnamese,

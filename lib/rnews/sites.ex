@@ -436,13 +436,35 @@ defmodule RNews.Sites do
 
   ## Public site
 
+  @doc """
+  The sections readers see. One that is switched off and has no articles yet
+  is left out, so nobody finds an empty section.
+  """
   def list_public_categories(%Site{id: site_id}) do
-    from(c in Category, where: c.site_id == ^site_id, order_by: [asc: c.position, asc: c.id])
+    from(c in public_categories(),
+      where: c.site_id == ^site_id,
+      order_by: [asc: c.position, asc: c.id]
+    )
     |> Repo.all()
   end
 
   def get_public_category(%Site{id: site_id}, slug) do
-    Repo.get_by(Category, site_id: site_id, slug: slug)
+    from(c in public_categories(), where: c.site_id == ^site_id and c.slug == ^slug)
+    |> Repo.one()
+  end
+
+  defp public_categories do
+    from(c in Category,
+      as: :category,
+      where:
+        c.enabled or
+          exists(
+            from(a in RNews.News.Article,
+              where: a.category_id == parent_as(:category).id,
+              select: 1
+            )
+          )
+    )
   end
 
   @doc "The category that had `slug` before, most recently renamed first."

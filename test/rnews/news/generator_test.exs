@@ -398,6 +398,16 @@ defmodule RNews.News.GeneratorTest do
       assert {:snooze, 1800} = perform_job(TranslateHeadlineKeywords, args)
     end
 
+    test "a new category's name and phrases wait for API credit", %{category: category} do
+      stub_claude(fn _ ->
+        {400, %{"error" => %{"message" => "Your credit balance is too low"}}}
+      end)
+
+      args = %{category_id: category.id, name: category.name}
+      assert {:snooze, 1800} = perform_job(RNews.Workers.TranslateCategory, args)
+      assert {:snooze, 1800} = perform_job(RNews.Workers.WriteHeadlineKeywords, args)
+    end
+
     test "TranslateCategory stores the menu names", %{category: category} do
       stub_claude_pipeline()
 

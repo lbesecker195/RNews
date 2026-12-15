@@ -3,7 +3,7 @@ defmodule RNews.Workers.WriteHeadlineKeywords do
   Writes the thousand English search phrases shown above a category's
   headlines, then queues their translation into each of its site's languages
   (`RNews.Workers.TranslateHeadlineKeywords`). See
-  `RNews.Sites.headline_keyword/3`.
+  `RNews.Sites.headline_keyword/3`. Waits while the API is out of credit.
   """
   use Oban.Worker,
     queue: :translate,
@@ -27,6 +27,8 @@ defmodule RNews.Workers.WriteHeadlineKeywords do
              {:ok, _count} <- RNews.Sites.put_headline_keywords(category, "en", phrases) do
           site = Repo.get!(Site, category.site_id)
           Enum.each(site.translation_locales, &TranslateHeadlineKeywords.enqueue(category, &1))
+        else
+          {:error, reason} -> RNews.LLM.job_error(reason)
         end
     end
   end

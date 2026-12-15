@@ -1,5 +1,8 @@
 defmodule RNews.Workers.TranslateCategory do
-  @moduledoc "Translates a category's name for the menu of every language edition."
+  @moduledoc """
+  Translates a category's name for the menu of every language edition. Waits
+  while the API is out of credit.
+  """
   use Oban.Worker,
     queue: :translate,
     max_attempts: 5,
@@ -22,6 +25,8 @@ defmodule RNews.Workers.TranslateCategory do
                RNews.News.Writer.translate_category_name(category.name, category.keywords) do
           RNews.Sites.put_category_translations(%{category | name_translations: %{}}, names)
           :ok
+        else
+          {:error, reason} -> RNews.LLM.job_error(reason)
         end
     end
   end

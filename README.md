@@ -157,6 +157,22 @@ The categories in `www`, live:
    the site's latest facts, and the site's usual model translates it, all in
    half-price batches.
 
+A guide can also be written by hand, in a Markdown file with front matter
+(`RNews.News.GuideFile`): the tag it belongs to, its title, its summary and its
+keywords, the first of which names its address. Its tag is pinned
+(`RNews.News.Tags.pin/2`): the page is live in English at once, without waiting
+for three articles, and in each of the site's languages once Claude has
+translated it. Such a guide may have tables, bold text and links. To add a
+directory of them to a site, copy it to the server and run:
+
+```bash
+bin/rnews eval 'RNews.Release.pin_guides("seriouslysimpleanalytics", "/tmp/guides")'
+```
+
+Running it again after changing a file replaces the guide and has it translated
+again. Articles are tagged with pinned tags first where they fit, so they link
+to these guides too.
+
 Above an article's headline is a search phrase about its category, such as
 "Best Science News of 2026", linking to it. Each category has a thousand
 different ones, so the links' words vary. Claude writes them in English when a

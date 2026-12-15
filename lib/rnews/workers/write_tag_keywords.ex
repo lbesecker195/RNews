@@ -7,8 +7,9 @@ defmodule RNews.Workers.WriteTagKeywords do
   one Message Batch, at half the normal price. A second job with the
   `batch_id` waits for it. What fails is missing again on the next run.
 
-  New tags come first. Those that lack only a language added later are backfill,
-  and wait for credit to spare (`RNews.Budget`).
+  New tags come first, and pinned ones are always new. Those that lack only a
+  language added later are backfill, and wait for credit to spare
+  (`RNews.Budget`).
   """
   use Oban.Worker, queue: :translate
 
@@ -46,8 +47,8 @@ defmodule RNews.Workers.WriteTagKeywords do
     end
   end
 
-  # Whether a tag got its first names just now, or has none yet.
-  defp new?(tag), do: Enum.all?(tag.keywords, &Budget.recent?(&1.updated_at))
+  # Whether a tag got its first names just now, has none yet, or is pinned.
+  defp new?(tag), do: tag.pinned or Enum.all?(tag.keywords, &Budget.recent?(&1.updated_at))
 
   # Whether the last batch is still being written.
   defp waiting? do

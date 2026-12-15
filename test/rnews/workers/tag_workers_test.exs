@@ -148,6 +148,31 @@ defmodule RNews.Workers.TagWorkersTest do
       assert {:ok, _} = perform_job(WriteTagKeywords, %{})
     end
 
+    test "asks for a pinned tag's languages however old it is", %{site: site} do
+      test_pid = self()
+
+      Req.Test.stub(LLM, fn conn ->
+        {:ok, raw, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:batch, Jason.decode!(raw)})
+        Req.Test.json(conn, %{"id" => "msgbatch_1"})
+      end)
+
+      guide = %{
+        title: "T",
+        summary: "S",
+        body: "B",
+        name: "Web Analytics",
+        keywords: ["web analytics"]
+      }
+
+      {:ok, pinned} = Tags.pin(site, guide)
+      Repo.update_all(TagKeywords, set: [updated_at: ~U[2026-01-01 00:00:00Z]])
+
+      assert {:ok, _} = perform_job(WriteTagKeywords, %{})
+      assert_received {:batch, %{"requests" => requests}}
+      assert "#{pinned.id}-es" in Enum.map(requests, & &1["custom_id"])
+    end
+
     test "saves the phrases, and leaves what failed for the next run", %{tag: tag} do
       phrases = for n <- 1..50, do: "Bitcoin Question #{n}"
       answer = claude_text(%{"name" => "Bitcoin", "phrases" => phrases})
@@ -284,6 +309,26 @@ defmodule RNews.Workers.TagWorkersTest do
       Budget.set_balance(1_000)
       assert :ok = perform_job(WriteTagGuides, %{})
       assert_received {:batch, %{^spanish => _}}
+    end
+
+    test "translates a guide written by hand however old it is", %{site: site} do
+      guide = %{
+        title: "T",
+        summary: "S",
+        body: "One.",
+        name: "Web Analytics",
+        keywords: ["web analytics"]
+      }
+
+      {:ok, pinned} = Tags.pin(site, guide)
+      Tags.put_keywords(pinned.id, "es", %{name: "Analítica web", phrases: []})
+      Repo.update_all(RNews.News.TagGuide, set: [inserted_at: ~U[2026-01-01 00:00:00Z]])
+      spanish = "#{pinned.id}-es"
+
+      stub_guides()
+      assert :ok = perform_job(WriteTagGuides, %{})
+      assert_received {:batch, %{^spanish => request}}
+      assert request["system"] =~ "Keep Markdown as it is"
     end
 
     test "leaves out a translation with a stub or English in it", %{tag: tag} do

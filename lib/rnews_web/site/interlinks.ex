@@ -62,7 +62,12 @@ defmodule RNewsWeb.Site.Interlinks do
     * `{:paragraph, parts}`, where each part is text or a `{text, article}` link
     * `{:heading, text}`
     * `{:list, :ul | :ol, items}`
+    * `{:table, rows}`, the first row its header, from a Markdown table
     * `{:read_also, article}`, after the third and the sixth paragraph
+
+  Texts may have Markdown's `**bold**`, `*italics*`, `` `code` `` and
+  `[links](https://...)`, which `RNewsWeb.Site.PageHTML` shows (guides written
+  by hand have them).
 
   `related` is what `RNews.News.list_links/2` returns, and `common` what
   `RNews.News.CommonWords.get/2` does. `guides` are the guides that the text
@@ -119,6 +124,9 @@ defmodule RNewsWeb.Site.Interlinks do
       heading = Regex.run(~r/^#+\s+(.+)$/s, text) ->
         {:heading, heading |> List.last() |> String.trim()}
 
+      lines != [] and Enum.all?(lines, &String.starts_with?(String.trim(&1), "|")) ->
+        {:table, lines |> Enum.reject(&(&1 =~ ~r/^[\s|:-]+$/)) |> Enum.map(&cells/1)}
+
       lines != [] and Enum.all?(lines, &(&1 =~ ~r/^\s*[-*]\s+/)) ->
         {:list, :ul, Enum.map(lines, &String.replace(&1, ~r/^\s*[-*]\s+/, ""))}
 
@@ -128,6 +136,15 @@ defmodule RNewsWeb.Site.Interlinks do
       true ->
         {:paragraph, text}
     end
+  end
+
+  defp cells(line) do
+    line
+    |> String.trim()
+    |> String.trim_leading("|")
+    |> String.trim_trailing("|")
+    |> String.split("|")
+    |> Enum.map(&String.trim/1)
   end
 
   # The paragraph's text with its links in it.

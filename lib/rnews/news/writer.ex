@@ -295,6 +295,8 @@ defmodule RNews.News.Writer do
     #{language} forms of names and places.
     - Return the same number of paragraphs (#{length(paragraphs)}), in the same order.
     - A paragraph that starts with "## " is a heading. Keep the "## ".
+    - Keep Markdown as it is: **bold**, [links](https://...) with their addresses, \
+    the "- " or "1. " of list items and the | of table rows. Translate only the words.
     - Add nothing and leave nothing out.
     """
 

@@ -108,7 +108,8 @@ defmodule RNews.News.TagWriter do
 
   @doc """
   The Claude request for a tag's name and search phrases in `locale`.
-  `headlines` are some of its articles, which show what the tag means.
+  `headlines` are some of its articles, which show what the tag means, or nil
+  when it has none.
   `read_keywords/1` reads the answer.
   """
   def keywords_request(name, headlines, locale) do
@@ -170,13 +171,21 @@ defmodule RNews.News.TagWriter do
     Also give the topic's name as a #{language} newspaper would write it.
     """
 
-    prompt = """
-    Topic: #{name}
+    # A pinned tag may have none yet.
+    prompt =
+      case headlines || [] do
+        [] ->
+          "Topic: #{name}"
 
-    Some of the site's stories about it, only to show which topic is meant. Do \
-    not write phrases about them:
-    #{Enum.map_join(headlines, "\n", &"- #{&1}")}
-    """
+        headlines ->
+          """
+          Topic: #{name}
+
+          Some of the site's stories about it, only to show which topic is meant. Do \
+          not write phrases about them:
+          #{Enum.map_join(headlines, "\n", &"- #{&1}")}
+          """
+      end
 
     LLM.json_request(system, prompt, schema, max_tokens: 16_000)
   end

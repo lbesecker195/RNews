@@ -20,6 +20,8 @@ article.
 - `generator.ex`: Writes one new article for a category, from the search to the
   saved article.
 - `google_news.ex`: Searches the public Google News RSS feed.
+- `guide_file.ex`: Reads a guide written by hand from a Markdown file with
+  front matter.
 - `guide_writer.ex`: The Claude call that writes the guide on a tag's page:
   about 2,000 words on its subject that stay true for years.
 - `keyword_writer.ex`: The Claude call that gives each tag the search keyword

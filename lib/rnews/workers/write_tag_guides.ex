@@ -8,8 +8,9 @@ defmodule RNews.Workers.WriteTagGuides do
   translations. A job with the `batch_id` waits for each batch. What fails is
   missing again on the next run, up to five times.
 
-  New guides come first. Translations of older ones, for a language added later,
-  are backfill and wait for credit to spare (`RNews.Budget`).
+  New guides come first, with the translations of guides written by hand
+  (pinned tags). Translations of older ones, for a language added later, are
+  backfill and wait for credit to spare (`RNews.Budget`).
   """
   use Oban.Worker, queue: :translate
 
@@ -88,7 +89,9 @@ defmodule RNews.Workers.WriteTagGuides do
       |> Enum.split_with(fn {_tag, locale, _written} -> locale == Locales.source() end)
 
     {new, old} =
-      Enum.split_with(translations, fn {_tag, _locale, written} -> Budget.recent?(written) end)
+      Enum.split_with(translations, fn {tag, _locale, written} ->
+        tag.pinned or Budget.recent?(written)
+      end)
 
     with :ok <- send_batches(english, :new, :guide),
          :ok <- send_batches(new, :new, :guide_translation),

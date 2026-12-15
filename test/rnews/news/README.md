@@ -7,6 +7,7 @@ Tests of finding, writing, linking and tagging news.
 - `engagement_test.exs`: Grouping headlines into stories and choosing one.
 - `generator_test.exs`: Writing an article from start to finish.
 - `google_news_test.exs`: Reading the Google News feed.
+- `guide_file_test.exs`: Reading a guide written by hand from a Markdown file.
 - `links_test.exs`: Which articles link to each other.
 - `tags_test.exs`: Tags, their pages and their addresses.
 

@@ -33,6 +33,31 @@ defmodule RNews.Release do
       end)
   end
 
+  @doc """
+  Gives the site with this slug the guides written by hand in a directory of
+  Markdown files (`RNews.News.GuideFile`), each on the page of its tag. Run
+  it again after changing a file: its translations are written again.
+  """
+  def pin_guides(site_slug, dir) do
+    load_app()
+
+    {:ok, _, _} =
+      Ecto.Migrator.with_repo(RNews.Repo, fn repo ->
+        site = repo.get_by!(RNews.Sites.Site, slug: site_slug)
+
+        for file <- dir |> Path.join("*.md") |> Path.wildcard() |> Enum.sort() do
+          result =
+            with {:ok, guide} <- file |> File.read!() |> RNews.News.GuideFile.parse(),
+                 do: RNews.News.Tags.pin(site, guide)
+
+          case result do
+            {:ok, tag} -> IO.puts("#{Path.basename(file)}: /#{tag.slug}")
+            {:error, reason} -> IO.puts("#{Path.basename(file)}: #{inspect(reason)}")
+          end
+        end
+      end)
+  end
+
   defp repos do
     Application.fetch_env!(@app, :ecto_repos)
   end

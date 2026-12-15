@@ -54,7 +54,7 @@ defmodule RNewsWeb.Site.PageHTML do
 
     ~H"""
     <ul class="list-disc space-y-2 ps-6 marker:text-(--site-accent)">
-      <li :for={item <- @items}>{item}</li>
+      <li :for={item <- @items}>{inline_html(item)}</li>
     </ul>
     """
   end
@@ -64,8 +64,33 @@ defmodule RNewsWeb.Site.PageHTML do
 
     ~H"""
     <ol class="list-decimal space-y-2 ps-6 marker:font-sans marker:text-zinc-500">
-      <li :for={item <- @items}>{item}</li>
+      <li :for={item <- @items}>{inline_html(item)}</li>
     </ol>
+    """
+  end
+
+  def body_block(%{block: {:table, [header | rows]}} = assigns) do
+    assigns = assign(assigns, header: header, rows: rows)
+
+    ~H"""
+    <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <table class="w-full border-collapse font-sans text-base leading-6">
+        <thead>
+          <tr class="border-b-2 border-(--site-accent)">
+            <th :for={cell <- @header} class="px-3 py-2 text-start align-bottom font-semibold">
+              {inline_html(cell)}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr :for={row <- @rows} class="border-b border-zinc-200 even:bg-zinc-50">
+            <td :for={cell <- row} class="px-3 py-2 align-top text-zinc-700">
+              {inline_html(cell)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     """
   end
 
@@ -107,7 +132,54 @@ defmodule RNewsWeb.Site.PageHTML do
     """
   end
 
-  defp body_part(assigns), do: ~H"{@part}"
+  defp body_part(assigns), do: ~H"{inline_html(@part)}"
+
+  @link_class "underline decoration-(--site-accent) decoration-2 underline-offset-4 hover:text-(--site-accent)"
+
+  # Text with Markdown's **bold**, *italics*, `code` and [links](https://...)
+  # in it, as HTML.
+  defp inline_html(text) do
+    {:safe,
+     Enum.map(inline_pieces(text), fn
+       {:bold, bold} ->
+         [~s(<strong class="font-semibold text-zinc-900">), escape(bold), "</strong>"]
+
+       {:link, text, url} ->
+         [~s(<a href="), escape(url), ~s(" class="#{@link_class}">), escape(text), "</a>"]
+
+       {:code, code} ->
+         [
+           ~s(<code class="rounded bg-zinc-100 px-1 font-mono text-[0.9em]">),
+           escape(code),
+           "</code>"
+         ]
+
+       {:em, em} ->
+         ["<em>", escape(em), "</em>"]
+
+       text ->
+         escape(text)
+     end)}
+  end
+
+  defp escape(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+
+  @inline ~r/\*\*(?<bold>[^*]+)\*\*|\[(?<text>[^\]]+)\]\((?<url>https?:\/\/[^)\s]+)\)|`(?<code>[^`]+)`|(?<![\w*])\*(?<em>[^*\s][^*]*?)\*(?![\w*])/
+
+  @doc false
+  def inline_pieces(text) do
+    @inline
+    |> Regex.split(text, include_captures: true, trim: true)
+    |> Enum.map(fn piece ->
+      case Regex.named_captures(@inline, piece) do
+        %{"bold" => bold} when bold != "" -> {:bold, bold}
+        %{"text" => text, "url" => url} when url != "" -> {:link, text, url}
+        %{"code" => code} when code != "" -> {:code, code}
+        %{"em" => em} when em != "" -> {:em, em}
+        _ -> piece
+      end
+    end)
+  end
 
   @doc "schema.org NewsArticle markup for search engines."
   def article_json_ld(assigns) do

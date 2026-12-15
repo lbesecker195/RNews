@@ -554,6 +554,62 @@ defmodule RNewsWeb.PublicSiteTest do
       refute html =~ "Batteries store energy."
     end
 
+    test "a guide written by hand has its page at once, with tables, bold and links", %{
+      site: site
+    } do
+      body = """
+      Pick a tool **you trust**, such as [Acme Analytics](https://acme.example/), not [this](javascript:x). Put `<script>` in *every* page, a*b.
+
+      ### What they store
+
+      | Tool | Cookies |
+      |---|:---|
+      | Acme | **None** |
+
+      - **Fast.** It loads quickly.
+      """
+
+      {:ok, tag} =
+        Tags.pin(site, %{
+          name: "Web Analytics",
+          keywords: ["web analytics tools"],
+          title: "Web Analytics Tools Compared",
+          summary: "Which one to use.",
+          body: body
+        })
+
+      html = site_conn(site) |> get("/web-analytics-tools") |> html_response(200)
+      document = LazyHTML.from_document(html)
+      text = fn selector -> document |> LazyHTML.query(selector) |> LazyHTML.text() end
+
+      assert text.("h1 > a[href='']") == "Web Analytics Tools Compared"
+      assert html =~ "you trust</strong>, such as"
+      assert text.("#guide p a") == "Acme Analytics"
+
+      assert document |> LazyHTML.query("#guide p a") |> LazyHTML.attribute("href") == [
+               "https://acme.example/"
+             ]
+
+      assert text.("#guide p") =~ "not [this](javascript:x)."
+      assert html =~ ">&lt;script&gt;</code> in <em>every</em> page, a*b."
+      assert text.("#guide h2") == "What they store"
+
+      assert document |> LazyHTML.query("#guide th") |> Enum.map(&String.trim(LazyHTML.text(&1))) ==
+               ["Tool", "Cookies"]
+
+      assert text.("#guide td strong") == "None"
+      assert text.("#guide li strong") == "Fast."
+      assert site_conn(site) |> get("/sitemaps/en.xml") |> response(200) =~ "/web-analytics-tools"
+
+      # In Spanish once it is translated.
+      Tags.put_keywords(tag.id, "es", %{name: "Analítica web", phrases: []})
+      assert site_conn(site) |> get("/es/web-analytics-tools") |> redirected_to(302) == "/es"
+      Tags.put_guide(tag.id, "es", %{title: "Herramientas", summary: "Cuál.", body: "Elige."})
+
+      assert site_conn(site) |> get("/es/web-analytics-tools") |> html_response(200) =~
+               "Herramientas"
+    end
+
     test "an article's text links to guides once it is a day old", %{
       site: site,
       category: category,

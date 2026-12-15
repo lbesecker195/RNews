@@ -57,6 +57,44 @@ defmodule RNews.News.TagsTest do
     assert Tags.list_untagged(site.id, 10) == []
   end
 
+  test "a guide written by hand needs no articles, and is translated", %{site: site} do
+    guide = %{title: "T", summary: "S", body: "B"}
+    keywords = ["web analytics tools", "GA4 alternative for developers"]
+    {:ok, tag} = Tags.pin(site, Map.merge(guide, %{name: "Web Analytics", keywords: keywords}))
+
+    assert %Tag{pinned: true, slug: "web-analytics-tools"} = tag
+    assert Tags.names(tag) == %{"en" => "Web Analytics"}
+
+    assert Repo.get_by!(RNews.News.TagKeywords, tag_id: tag.id, locale: "en").phrases ==
+             ["Web Analytics Tools", "GA4 Alternative for Developers"]
+
+    # Its names in the site's other languages, then its guide in each.
+    assert for({t, locale} <- Tags.list_without_keywords(10), t.id == tag.id, do: locale) ==
+             ["es", "ja"]
+
+    assert Tags.list_without_guide(10) == []
+    Tags.put_keywords(tag.id, "es", %{name: "Analítica web", phrases: []})
+    assert [{%Tag{id: id}, "es", _written}] = Tags.list_without_guide(10)
+    assert id == tag.id
+    assert Tags.names(tag) == %{"en" => "Web Analytics"}
+
+    Tags.put_guide(tag.id, "es", guide)
+    assert Tags.list_without_guide(10) == []
+    assert Tags.names(tag) == %{"en" => "Web Analytics", "es" => "Analítica web"}
+
+    # A new text replaces it, and is translated again.
+    {:ok, again} =
+      Tags.pin(
+        site,
+        %{guide | title: "T2"} |> Map.merge(%{name: "web analytics", keywords: keywords})
+      )
+
+    assert again.id == tag.id and again.slug == "web-analytics-tools"
+    assert Tags.get_guide(tag.id, "en").title == "T2"
+    assert Tags.get_guide(tag.id, "es") == nil
+    assert [{%Tag{id: ^id}, "es", _written}] = Tags.list_without_guide(10)
+  end
+
   test "a tag gets its page with its third article, in each language", %{
     site: site,
     category: category

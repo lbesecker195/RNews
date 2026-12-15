@@ -13,6 +13,9 @@ defmodule RNews.News.Tags do
     * `RNews.Workers.WriteTagGuides` chooses the page's keyword, which names its
       address, and writes the guide that the page starts with. Articles link to
       it where their text mentions the tag.
+
+  A guide written by hand is given with `pin/2`. Its tag has a page in English
+  at once, and in another language once the guide is translated into it.
   """
 
   import Ecto.Query, warn: false
@@ -50,14 +53,17 @@ defmodule RNews.News.Tags do
     |> Repo.all()
   end
 
-  @doc "The names of a site's tags with how many articles each has, most used first."
+  @doc """
+  The names of a site's tags with how many articles each has: pinned ones
+  first, then the most used.
+  """
   def list_names(site_id, limit) do
     from(t in Tag,
       left_join: at in ArticleTag,
       on: at.tag_id == t.id,
       where: t.site_id == ^site_id,
       group_by: t.id,
-      order_by: [desc: count(at.article_id), asc: t.name],
+      order_by: [desc: t.pinned, desc: count(at.article_id), asc: t.name],
       limit: ^limit,
       select: {t.name, count(at.article_id)}
     )
@@ -179,7 +185,7 @@ defmodule RNews.News.Tags do
   def list_without_guide(limit) do
     source = Locales.source()
 
-    from([k, tag: t] in with_page(),
+    from([k, tag: t] in with_keywords(false),
       left_join: g in TagGuide,
       on: g.tag_id == t.id and g.locale == k.locale,
       left_join: english in TagGuide,
@@ -249,6 +255,51 @@ defmodule RNews.News.Tags do
     )
   end
 
+  @doc """
+  Gives a site a guide written by hand, on the page of the tag `name`, which
+  is made if the site lacks it. The page has an address from the first of
+  `keywords` that is free, and the keywords are the tag's English search
+  phrases. The guide is shown at once in English and translated into the
+  site's other languages; pinning a new text again has it translated again.
+
+  `guide` has `title`, `summary` and `body`, like those Claude writes.
+  """
+  def pin(%Site{id: site_id}, %{name: name, keywords: keywords} = guide) do
+    source = Locales.source()
+
+    Repo.transact(fn ->
+      tags = Repo.all(from t in Tag, where: t.site_id == ^site_id, select: {t.name, t.id})
+      id = Enum.find_value(tags, fn {n, id} -> key(n) == key(name) && id end)
+      tag = Repo.get!(Tag, id || insert_tag(site_id, name))
+
+      with {:ok, tag} <- put_page_keyword(tag, keywords) do
+        tag = tag |> Ecto.Changeset.change(pinned: true) |> Repo.update!()
+
+        phrases =
+          keywords |> Enum.map(&(&1 |> title_case() |> Phrase.clean())) |> Enum.filter(& &1)
+
+        put_keywords(tag.id, source, %{name: tag.name, phrases: phrases})
+        put_guide(tag.id, source, guide)
+        Repo.delete_all(from g in TagGuide, where: g.tag_id == ^tag.id and g.locale != ^source)
+        {:ok, tag}
+      end
+    end)
+  end
+
+  @small_words ~w(a an and as at but by for from in into of on or the to vs with)
+
+  # "best Google Analytics alternatives" is "Best Google Analytics Alternatives".
+  defp title_case(phrase) do
+    phrase
+    |> String.split(" ", trim: true)
+    |> Enum.with_index()
+    |> Enum.map_join(" ", fn {word, i} ->
+      if i > 0 and word in @small_words, do: word, else: upcase_first(word)
+    end)
+  end
+
+  defp upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+
   @doc "Counts an answer for a guide that could not be used."
   def failed_guide(tag_id, locale) do
     Repo.insert!(%TagGuide{tag_id: tag_id, locale: locale, tries: 1},
@@ -288,7 +339,7 @@ defmodule RNews.News.Tags do
       from(t in Tag,
         as: :tag,
         join: s in assoc(t, :site),
-        where: exists(enough_articles()),
+        where: t.pinned or exists(enough_articles()),
         order_by: [desc: t.id],
         preload: [
           site: s,
@@ -394,7 +445,11 @@ defmodule RNews.News.Tags do
 
   # The names and phrases of tags in the languages where they have a page. A
   # tag without a keyword has none yet, because its address would change.
-  defp with_page do
+  defp with_page, do: with_keywords(true)
+
+  # Like `with_page/0`. Without `guide?`, a pinned tag also counts in the
+  # languages its guide is still to be translated into.
+  defp with_keywords(guide?) do
     source = Locales.source()
 
     translated =
@@ -403,14 +458,29 @@ defmodule RNews.News.Tags do
         on: t.article_id == at.article_id and t.locale == parent_as(:keywords).locale
       )
 
+    guide =
+      from(g in TagGuide,
+        where: g.tag_id == parent_as(:tag).id and g.locale == parent_as(:keywords).locale,
+        where: not is_nil(g.body),
+        select: 1
+      )
+
+    pinned =
+      if guide?,
+        do: dynamic([tag: t], t.pinned and exists(guide)),
+        else: dynamic([tag: t], t.pinned)
+
     from(k in TagKeywords,
       as: :keywords,
       join: t in assoc(k, :tag),
       as: :tag,
       where: not is_nil(t.page_keyword),
       where:
-        (k.locale == ^source and exists(enough_articles())) or
-          (k.locale != ^source and exists(translated))
+        ^dynamic(
+          [k, tag: t],
+          (k.locale == ^source and (t.pinned or exists(enough_articles()))) or
+            (k.locale != ^source and (^pinned or exists(translated)))
+        )
     )
   end
 

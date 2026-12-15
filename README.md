@@ -195,8 +195,11 @@ English one.
 An article in a category named in `RNewsWeb.Site.HeroImage` has a picture under
 its headline: one of the category's five in `priv/static/images/heroes`, picked
 by the address of its English page, so every translation shows the same one.
+Two sites have ten of their own for each of their categories, in a directory
+named after the site: C-Suite Necessities and SeriouslySimpleAnalytics's news.
 A tag's guide has one too, from the category that most of the tag's articles are
-in. Search engines and shared links get it as well. Articles in other categories
+in; on those two sites, a guide with no stories yet gets any of the site's own.
+Search engines and shared links get it as well. Articles in other categories
 have none. The pictures are 3D scenes rendered for this project, not photos.
 
 The facts behind each article are stored and shown in the dashboard.

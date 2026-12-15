@@ -116,7 +116,7 @@ defmodule RNewsWeb.Site.PageController do
       true ->
         page = params |> Map.get("page", "1") |> parse_page()
         guide = if page == 1, do: Tags.get_guide(tag.id, locale)
-        hero = if guide, do: guide_hero(tag)
+        hero = if guide, do: guide_hero(site, tag)
         offset = (page - 1) * @per_page
         # One more than the page shows, to see if there is a next page.
         articles = list_recent(site, locale, tag: tag, limit: @per_page + 1, offset: offset)
@@ -152,8 +152,9 @@ defmodule RNewsWeb.Site.PageController do
     end
   end
 
-  defp guide_hero(tag),
-    do: HeroImage.for_path(Tags.main_category(tag), Paths.tag_path(Locales.source(), tag.slug))
+  defp guide_hero(site, tag) do
+    HeroImage.for_path(site, Tags.main_category(tag), Paths.tag_path(Locales.source(), tag.slug))
+  end
 
   def article(conn, %{"slug" => slug} = params) do
     site = conn.assigns.current_site
@@ -180,7 +181,9 @@ defmodule RNewsWeb.Site.PageController do
     site = conn.assigns.current_site
     {links, related} = links(site, article, conn.assigns.locale)
     locales = News.article_locales(article)
-    hero = HeroImage.for_path(article.category, Paths.article_path(Locales.source(), article))
+
+    hero =
+      HeroImage.for_path(site, article.category, Paths.article_path(Locales.source(), article))
 
     conn
     |> put_seo(

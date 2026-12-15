@@ -117,7 +117,12 @@ defmodule RNewsWeb.Site.Interlinks do
     |> Enum.map(fn {_index, block} -> block end)
   end
 
-  defp block(text) do
+  @doc """
+  One paragraph of a text as a block: `{:heading, text}`, `{:table, rows}`,
+  `{:list, :ul | :ol, items}` or `{:paragraph, text}`. A `\\` before a
+  character keeps it from starting a block, as in Markdown.
+  """
+  def block(text) do
     lines = String.split(text, "\n", trim: true)
 
     cond do
@@ -142,8 +147,8 @@ defmodule RNewsWeb.Site.Interlinks do
     line
     |> String.trim()
     |> String.trim_leading("|")
-    |> String.trim_trailing("|")
-    |> String.split("|")
+    |> String.replace(~r/(?<!\\)\|$/, "")
+    |> String.split(~r/(?<!\\)\|/)
     |> Enum.map(&String.trim/1)
   end
 

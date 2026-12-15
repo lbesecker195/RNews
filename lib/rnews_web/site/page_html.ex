@@ -164,22 +164,29 @@ defmodule RNewsWeb.Site.PageHTML do
 
   defp escape(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
 
-  @inline ~r/\*\*(?<bold>[^*]+)\*\*|\[(?<text>[^\]]+)\]\((?<url>https?:\/\/[^)\s]+)\)|`(?<code>[^`]+)`|(?<![\w*])\*(?<em>[^*\s][^*]*?)\*(?![\w*])/
+  # A \ before a character shows it as it is, as in Markdown.
+  @inline ~r/(?<!\\)\*\*(?<bold>[^*]+)\*\*|(?<!\\)\[(?<text>[^\]]+)\]\((?<url>https?:\/\/[^)\s]+)\)|(?<!\\)`(?<code>[^`]+)`|(?<![\w*\\])\*(?<em>[^*\s][^*]*?)(?<!\\)\*(?![\w*])/
 
-  @doc false
+  @doc """
+  A text's pieces: plain text, and `{:bold, text}`, `{:em, text}`,
+  `{:code, text}` and `{:link, text, url}` for Markdown's `**bold**`,
+  `*italics*`, `` `code` `` and `[links](https://...)`.
+  """
   def inline_pieces(text) do
     @inline
     |> Regex.split(text, include_captures: true, trim: true)
     |> Enum.map(fn piece ->
       case Regex.named_captures(@inline, piece) do
-        %{"bold" => bold} when bold != "" -> {:bold, bold}
-        %{"text" => text, "url" => url} when url != "" -> {:link, text, url}
+        %{"bold" => bold} when bold != "" -> {:bold, unescape(bold)}
+        %{"text" => text, "url" => url} when url != "" -> {:link, unescape(text), url}
         %{"code" => code} when code != "" -> {:code, code}
-        %{"em" => em} when em != "" -> {:em, em}
-        _ -> piece
+        %{"em" => em} when em != "" -> {:em, unescape(em)}
+        _ -> unescape(piece)
       end
     end)
   end
+
+  defp unescape(text), do: String.replace(text, ~r/\\([!-\/:-@\[-`{-~])/, "\\1")
 
   @doc "schema.org NewsArticle markup for search engines."
   def article_json_ld(assigns) do

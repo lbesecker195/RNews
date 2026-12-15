@@ -103,3 +103,75 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* The guide editor's text (RNewsWeb.GuideLive.Form), styled like the guide on
+   its page. Tailwind's reset takes the look off headings, lists and tables. */
+.guide-prose {
+  min-height: 24rem;
+  outline: none;
+  font-family: var(--font-serif, ui-serif, Georgia, Cambria, "Times New Roman", serif);
+  font-size: 1.125rem;
+  line-height: 1.8;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.guide-prose > * + * { margin-top: 1.1em; }
+.guide-prose h2 {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding-top: 0.5em;
+}
+.guide-prose ul { list-style: disc; padding-inline-start: 1.5em; }
+.guide-prose ol { list-style: decimal; padding-inline-start: 1.5em; }
+.guide-prose li + li { margin-top: 0.35em; }
+.guide-prose li::marker { color: var(--color-primary); }
+.guide-prose strong { font-weight: 650; }
+.guide-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+.guide-prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: text;
+}
+.guide-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  table-layout: fixed;
+}
+.guide-prose th,
+.guide-prose td {
+  position: relative;
+  vertical-align: top;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--color-base-300);
+}
+.guide-prose th { font-weight: 600; text-align: start; background: var(--color-base-200); }
+.guide-prose th > p, .guide-prose td > p { margin: 0; }
+.guide-prose .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-primary) 14%, transparent);
+}
+.guide-prose .tableWrapper { overflow-x: auto; }
+.guide-prose p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: color-mix(in oklab, var(--color-base-content) 40%, transparent);
+}
+.guide-prose ::selection { background: color-mix(in oklab, var(--color-primary) 25%, transparent); }

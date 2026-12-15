@@ -279,11 +279,78 @@ defmodule RNews.News.Tags do
           keywords |> Enum.map(&(&1 |> title_case() |> Phrase.clean())) |> Enum.filter(& &1)
 
         put_keywords(tag.id, source, %{name: tag.name, phrases: phrases})
+        old = get_guide(tag.id, source)
         put_guide(tag.id, source, guide)
-        Repo.delete_all(from g in TagGuide, where: g.tag_id == ^tag.id and g.locale != ^source)
+
+        if is_nil(old) or
+             Map.take(old, [:title, :summary, :body]) !=
+               Map.take(guide, [:title, :summary, :body]),
+           do:
+             Repo.delete_all(
+               from g in TagGuide, where: g.tag_id == ^tag.id and g.locale != ^source
+             )
+
         {:ok, tag}
       end
     end)
+  end
+
+  @doc """
+  The site's guides written by hand, the newest first. Each is `%{tag:, guide:,
+  translated:}`, with the English guide and the languages it has been
+  translated into.
+  """
+  def list_pinned(%Site{id: site_id}) do
+    source = Locales.source()
+
+    pinned =
+      from(t in Tag,
+        join: g in TagGuide,
+        on: g.tag_id == t.id and g.locale == ^source,
+        where: t.site_id == ^site_id and t.pinned,
+        order_by: [desc: g.updated_at, desc: t.id],
+        select: {t, g}
+      )
+      |> Repo.all()
+
+    translated =
+      from(g in TagGuide,
+        where: g.tag_id in ^Enum.map(pinned, &elem(&1, 0).id),
+        where: g.locale != ^source and not is_nil(g.body),
+        select: {g.tag_id, g.locale}
+      )
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+    for {tag, guide} <- pinned,
+        do: %{tag: tag, guide: guide, translated: Map.get(translated, tag.id, [])}
+  end
+
+  @doc "A guide written by hand: its tag, English guide and English search phrases."
+  def get_pinned!(%Site{id: site_id}, tag_id) do
+    source = Locales.source()
+    tag = Repo.one!(from t in Tag, where: t.id == ^tag_id and t.site_id == ^site_id and t.pinned)
+    keywords = Repo.get_by(TagKeywords, tag_id: tag.id, locale: source)
+    %{tag: tag, guide: get_guide(tag.id, source), phrases: (keywords && keywords.phrases) || []}
+  end
+
+  @doc """
+  Takes a guide written by hand off its page, in every language. The page
+  comes back once its tag has three articles and Claude has written a guide.
+  """
+  def unpin(%Tag{} = tag) do
+    Repo.transact(fn ->
+      Repo.delete_all(from g in TagGuide, where: g.tag_id == ^tag.id)
+      {:ok, tag |> Ecto.Changeset.change(pinned: false) |> Repo.update!()}
+    end)
+  end
+
+  @doc "The address, `/<slug>`, that a keyword gives a page on a site, or nil when it is taken."
+  def address(site_id, keyword, tag_id \\ 0) do
+    case slug(keyword || "") do
+      "" -> nil
+      slug -> if taken?(slug, site_id, tag_id), do: nil, else: "/" <> slug
+    end
   end
 
   @small_words ~w(a an and as at but by for from in into of on or the to vs with)

@@ -33,6 +33,13 @@ defmodule RNews.News.GuideFileTest do
     assert guide.body == "First paragraph.\n\n## A heading\n\n| A | B |\n|---|---|\n| 1 | 2 |"
   end
 
+  test "reads plain Markdown, with its heading as the title" do
+    assert GuideFile.read("# The Title\n\nText.") ==
+             %{name: nil, title: "The Title", summary: nil, keywords: [], body: "Text."}
+
+    assert {:error, _} = GuideFile.parse("# The Title\n\nText.")
+  end
+
   test "says what is missing" do
     assert {:error, message} = GuideFile.parse("---\ntitle: T\n---\nText")
     assert message =~ "tag, title, meta_description and target_keywords"

@@ -25,6 +25,9 @@ defmodule RNewsWeb.SiteLive.Show do
           <a href={Sites.subdomain_url(@site)} target="_blank" class="btn btn-soft">
             <.icon name="hero-arrow-top-right-on-square" /> View site
           </a>
+          <.button id="site-guides" navigate={~p"/sites/#{@site}/guides"}>
+            <.icon name="hero-document-text" /> Guides
+          </.button>
           <.button navigate={~p"/sites/#{@site}/settings"}>
             <.icon name="hero-cog-6-tooth" /> Settings
           </.button>

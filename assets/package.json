@@ -1,0 +1,13 @@
+{
+  "name": "rnews-assets",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Packages bundled into app.js: Tiptap for the dashboard's guide editor.",
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/extensions": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2"
+  }
+}

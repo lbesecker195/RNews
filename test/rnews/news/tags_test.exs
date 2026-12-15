@@ -95,6 +95,39 @@ defmodule RNews.News.TagsTest do
     assert [{%Tag{id: ^id}, "es", _written}] = Tags.list_without_guide(10)
   end
 
+  test "lists and removes the guides written by hand", %{site: site} do
+    guide = %{
+      title: "T",
+      summary: "S",
+      body: "B",
+      name: "Web Analytics",
+      keywords: ["web analytics"]
+    }
+
+    {:ok, tag} = Tags.pin(site, guide)
+    Tags.put_guide(tag.id, "es", %{title: "T", summary: "S", body: "B"})
+
+    assert [%{tag: %Tag{id: id}, guide: %{title: "T"}, translated: ["es"]}] =
+             Tags.list_pinned(site)
+
+    assert id == tag.id
+    assert %{guide: %{body: "B"}, phrases: ["Web Analytics"]} = Tags.get_pinned!(site, tag.id)
+
+    # The same text again keeps its translations.
+    {:ok, _} = Tags.pin(site, guide)
+    assert Tags.get_guide(tag.id, "es")
+
+    assert Tags.address(site.id, "Web Analytics") == nil
+    assert Tags.address(site.id, "Web Analytics", tag.id) == "/web-analytics"
+    assert Tags.address(site.id, "Other Topic") == "/other-topic"
+    assert Tags.address(site.id, "api") == nil
+
+    {:ok, _} = Tags.unpin(tag)
+    assert Tags.list_pinned(site) == []
+    assert Tags.get_guide(tag.id, "en") == nil and Tags.get_guide(tag.id, "es") == nil
+    assert Tags.list_without_guide(10) == []
+  end
+
   test "a tag gets its page with its third article, in each language", %{
     site: site,
     category: category

@@ -558,7 +558,7 @@ defmodule RNewsWeb.PublicSiteTest do
       site: site
     } do
       body = """
-      Pick a tool **you trust**, such as [Acme Analytics](https://acme.example/), not [this](javascript:x). Put `<script>` in *every* page, a*b.
+      Pick a tool **you trust**, such as [Acme Analytics](https://acme.example/), not [this](javascript:x). Put `<script>` in *every* page, a*b, 3 \\* 4.
 
       ### What they store
 
@@ -591,7 +591,7 @@ defmodule RNewsWeb.PublicSiteTest do
              ]
 
       assert text.("#guide p") =~ "not [this](javascript:x)."
-      assert html =~ ">&lt;script&gt;</code> in <em>every</em> page, a*b."
+      assert html =~ ">&lt;script&gt;</code> in <em>every</em> page, a*b, 3 * 4."
       assert text.("#guide h2") == "What they store"
 
       assert document |> LazyHTML.query("#guide th") |> Enum.map(&String.trim(LazyHTML.text(&1))) ==

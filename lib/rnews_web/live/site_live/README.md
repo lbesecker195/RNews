@@ -6,7 +6,7 @@ The pages for creating a news site, changing it, and watching it publish.
   domain.
 - `show.ex`: One news site: its addresses and DNS status, its categories (with
   run status and a "Generate now" button), recent articles with translation
-  progress, and the JSON API endpoints.
+  progress, the JSON API endpoints, and a link to its guides.
 
 ## See it live
 

@@ -73,6 +73,9 @@ defmodule RNewsWeb.Router do
       live "/sites/:id/settings", SiteLive.Form, :edit
       live "/sites/:site_id/categories/new", CategoryLive.Form, :new
       live "/sites/:site_id/categories/:id/edit", CategoryLive.Form, :edit
+      live "/sites/:site_id/guides", GuideLive.Index, :index
+      live "/sites/:site_id/guides/new", GuideLive.Form, :new
+      live "/sites/:site_id/guides/:id/edit", GuideLive.Form, :edit
     end
 
     post "/users/update-password", UserSessionController, :update_password

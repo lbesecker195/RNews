@@ -17,27 +17,57 @@ defmodule RNews.News.GuideFile do
       The text, in Markdown...
 
   `tag` names the tag whose page shows the guide, the first keyword gives the
-  page its address, and the heading that repeats the title is left out.
+  page its address, and the heading that repeats the title is left out. The
+  dashboard's guide editor (`RNewsWeb.GuideLive.Form`) imports such files too,
+  and plain Markdown without front matter.
   """
 
   @doc "The guide in the file's text, or an error that says what is missing."
   def parse(text) do
-    with [_, front, body] <- String.split(text, ~r/^---\s*$/m, parts: 3),
-         fields = front_matter(front),
-         %{"tag" => name, "title" => title, "meta_description" => summary} <- fields,
-         [_ | _] = keywords <- Map.get(fields, "target_keywords") do
-      {:ok,
-       %{
-         name: name,
-         keywords: keywords,
-         title: title,
-         summary: summary,
-         body: body |> String.trim() |> String.replace(~r/\A#\s[^\n]*\n+/, "")
-       }}
-    else
-      _ -> {:error, "needs front matter with tag, title, meta_description and target_keywords"}
+    case read(text) do
+      %{name: name, title: title, summary: summary, keywords: [_ | _]} = guide
+      when name != nil and title != nil and summary != nil ->
+        {:ok, guide}
+
+      _ ->
+        {:error, "needs front matter with tag, title, meta_description and target_keywords"}
     end
   end
+
+  @doc """
+  What the file's text has of a guide, with nil (or no keywords) for the rest.
+  Without front matter, a heading on the first line is the title.
+  """
+  def read(text) do
+    {fields, body} =
+      case String.split(text, ~r/^---\s*$/m, parts: 3) do
+        [before, front, body] ->
+          if String.trim(before) == "", do: {front_matter(front), body}, else: {%{}, text}
+
+        _ ->
+          {%{}, text}
+      end
+
+    body = String.trim(body)
+    heading = Regex.run(~r/\A#\s+([^\n]+)/, body, capture: :all_but_first)
+
+    %{
+      name: blank_nil(fields["tag"]),
+      title: blank_nil(fields["title"]) || (heading && String.trim(hd(heading))),
+      summary: blank_nil(fields["meta_description"] || fields["summary"]),
+      keywords: List.wrap(fields["target_keywords"] || fields["keywords"]),
+      body:
+        if(heading,
+          do: body |> String.replace(~r/\A#\s[^\n]*\n*/, "") |> String.trim(),
+          else: body
+        )
+    }
+  end
+
+  defp blank_nil(value) when is_binary(value),
+    do: if(String.trim(value) == "", do: nil, else: value)
+
+  defp blank_nil(_), do: nil
 
   # "key: value" lines, and "  - item" lines for a list under "key:".
   defp front_matter(text) do

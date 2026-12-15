@@ -8,7 +8,7 @@ articles are written.
   subscription (Stripe's customer portal).
 - `dashboard_live.ex`: The signed-in home: the user's news sites.
 
-`category_live`, `site_live` and `user_live` hold the other pages.
+`category_live`, `guide_live`, `site_live` and `user_live` hold the other pages.
 
 ## See it live
 

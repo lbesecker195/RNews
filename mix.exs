@@ -98,7 +98,12 @@ defmodule RNews.MixProject do
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
-      "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
+      # npm installs the guide editor's packages (Tiptap), which app.js bundles.
+      "assets.setup": [
+        "tailwind.install --if-missing",
+        "esbuild.install --if-missing",
+        "cmd --cd assets npm ci --no-audit --no-fund"
+      ],
       "assets.build": ["compile", "tailwind rnews", "esbuild rnews"],
       "assets.deploy": [
         "tailwind rnews --minify",

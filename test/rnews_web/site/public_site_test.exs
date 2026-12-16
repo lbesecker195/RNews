@@ -931,7 +931,7 @@ defmodule RNewsWeb.PublicSiteTest do
                "Powered by:"
     end
 
-    test "is not on our own news site, which does not lead to the dashboard", %{site: site} do
+    test "is on our own news site too", %{site: site} do
       # At its own domain, because tests serve the dashboard at www.localhost.
       site
       |> Ecto.Changeset.change(
@@ -943,11 +943,10 @@ defmodule RNewsWeb.PublicSiteTest do
 
       for path <- ["/", "/category/electric-vehicles"] do
         conn = Map.put(build_conn(), :host, "news.example.com")
-        html = conn |> get(path) |> html_response(200)
+        link = conn |> get(path) |> html_response(200) |> powered_by_link()
 
-        assert html =~ site.name
-        assert html |> powered_by_link() |> Enum.count() == 0, path
-        refute html =~ ~s(href="#{RNewsWeb.Endpoint.url()}/"), path
+        assert LazyHTML.attribute(link, "href") == [RNewsWeb.Endpoint.url() <> "/"], path
+        assert LazyHTML.text(link) |> String.trim() == PoweredBy.anchor_text(site, path), path
       end
     end
 

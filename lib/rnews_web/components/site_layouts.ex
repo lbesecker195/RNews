@@ -47,9 +47,7 @@ defmodule RNewsWeb.SiteLayouts do
             {dgettext("site", "Every article is written from published reporting.")}
           </p>
         </div>
-        <%!-- Our own news site and the one that sells RNews are kept separate. --%>
         <p
-          :if={@site.slug != "www"}
           id="powered-by"
           class="mx-auto max-w-6xl border-t border-zinc-200 px-4 py-4 text-center text-xs text-zinc-500"
         >

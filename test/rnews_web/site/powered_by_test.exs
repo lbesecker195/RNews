@@ -29,9 +29,9 @@ defmodule RNewsWeb.Site.PoweredByTest do
     assert homes |> Enum.uniq() |> length() >= 150
   end
 
-  test "the list has 1000 keywords of three to five words, with no duplicates" do
+  test "the list has 575 keywords of three to five words, with no duplicates" do
     keywords = PoweredBy.keywords()
-    assert length(keywords) == 1000
+    assert length(keywords) == 575
     assert keywords == Enum.uniq_by(keywords, &String.downcase/1)
 
     for keyword <- keywords do

@@ -3,9 +3,9 @@ defmodule RNewsWeb.Site.PoweredBy do
   The anchor text of the "Powered by" link in every news site's footer, ours
   (slug `www`) included.
 
-  The 1000 keywords, each of three to five words, are in
-  `priv/powered_by_keywords.csv` with a guess at each one's monthly searches.
-  The guesses are not used here.
+  The keywords, each of three to five words and each a search that
+  app.rnews1.com answers, are in `priv/powered_by_keywords.csv` with a guess
+  at each one's monthly searches. The guesses are not used here.
 
   Each page gets one keyword, chosen by hashing the site's id and the page's
   canonical path, so a page always shows the same text while the text varies

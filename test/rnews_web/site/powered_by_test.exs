@@ -23,15 +23,20 @@ defmodule RNewsWeb.Site.PoweredByTest do
 
   test "keywords vary across a site's pages and across sites" do
     anchors = Enum.map(@paths, &PoweredBy.anchor_text(@site, &1))
-    assert anchors |> Enum.uniq() |> length() >= 40
+    assert anchors |> Enum.uniq() |> length() >= 200
 
     homes = for id <- 1..200, do: PoweredBy.anchor_text(%{id: id}, "/")
-    assert homes |> Enum.uniq() |> length() >= 40
+    assert homes |> Enum.uniq() |> length() >= 150
   end
 
-  test "the list has no duplicates" do
+  test "the list has 1000 keywords of three to five words, with no duplicates" do
     keywords = PoweredBy.keywords()
-    assert length(keywords) == 50
+    assert length(keywords) == 1000
     assert keywords == Enum.uniq_by(keywords, &String.downcase/1)
+
+    for keyword <- keywords do
+      assert length(String.split(keyword)) in 3..5, keyword
+      assert keyword == String.trim(keyword), keyword
+    end
   end
 end

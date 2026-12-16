@@ -17,7 +17,7 @@ they load fast and work on any domain.
 - `paths.ex`: Locale-aware paths for the public news sites (checked against
   `RNewsWeb.SiteRouter`).
 - `powered_by.ex`: The anchor text of the "Powered by" link in every news site's
-  footer, ours included: one of the 575 keywords in
+  footer, ours included: one of the 566 keywords in
   `priv/powered_by_keywords.csv`, the same on every load of a page.
 - `sitemap_controller.ex`: What a news site has for search engines: robots.txt,
   its sitemaps, and the key that lets `RNews.IndexNow` send its new pages.

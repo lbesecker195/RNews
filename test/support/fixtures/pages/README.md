@@ -3,6 +3,7 @@
 Sample web pages for the crawler's tests.
 
 - `article.html`: A full news article.
+- `subscribers.html`: The same article, marked as for subscribers only.
 - `teaser.html`: A page with too little text to use.
 
 ## See it live

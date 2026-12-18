@@ -8,7 +8,8 @@
 //   node extract.mjs [--min-words 150] [--timeout 30000] [--budget 90000] URL...
 //
 // The URLs are tried in order and the first one that yields an article of at
-// least --min-words words wins. The last line of stdout is always one JSON
+// least --min-words words wins. Pages that their publisher marks as for
+// subscribers only are passed over, however much text they show. The last line of stdout is always one JSON
 // object:
 //
 //   {"ok": true, "index": 0, "url": "...", "title": "...", "site_name": "...",
@@ -93,6 +94,7 @@ async function read(browser, url) {
 
     const article = await evaluate(page);
     if (!article) throw new Error(`no readable article at ${new URL(page.url()).hostname}`);
+    if (article.paywalled) throw new Error(`the page at ${new URL(page.url()).hostname} is behind a paywall`);
 
     return { url: article.canonical || page.url(), ...article, canonical: undefined };
   } finally {
@@ -166,6 +168,8 @@ async function evaluate(page) {
 // Runs inside the page, after Readability.js has been evaluated there.
 function extractInPage() {
   /* global Readability */
+  if (behindPaywall()) return { paywalled: true };
+
   const article = new Readability(document.cloneNode(true)).parse();
   if (!article || !article.content) return null;
 
@@ -188,6 +192,37 @@ function extractInPage() {
     published_time: article.publishedTime || null,
     paragraphs,
   };
+
+  // Publishers tell search engines which pages are for subscribers, or Google
+  // would take the hidden text for cloaking: "isAccessibleForFree": false in
+  // the page's schema.org data, or a content tier.
+  function behindPaywall() {
+    const tier = document.querySelector('meta[property="article:content_tier"], meta[name="article:content_tier"]');
+    if (/^(locked|metered)$/i.test(tier?.content?.trim() || "")) return true;
+
+    const item = document.querySelector('[itemprop="isAccessibleForFree"]');
+    if (item && isFalse(item.getAttribute("content") ?? item.textContent)) return true;
+
+    return [...document.querySelectorAll('script[type="application/ld+json"]')].some((script) => {
+      try {
+        return notFree(JSON.parse(script.textContent));
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  // Looks at the page's own data only, not at what it says of related stories.
+  function notFree(node) {
+    if (Array.isArray(node)) return node.some(notFree);
+    if (!node || typeof node !== "object") return false;
+    if ("isAccessibleForFree" in node && isFalse(node.isAccessibleForFree)) return true;
+    return ["@graph", "hasPart", "mainEntity", "mainEntityOfPage"].some((key) => notFree(node[key]));
+  }
+
+  function isFalse(value) {
+    return /^(https?:\/\/schema\.org\/)?false$/i.test(String(value).trim());
+  }
 }
 
 function countWords(paragraphs) {

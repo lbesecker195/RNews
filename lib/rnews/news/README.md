@@ -27,6 +27,8 @@ article.
 - `keyword_writer.ex`: The Claude call that gives each tag the search keyword
   that its page is for, such as "How Bitcoin Mining Works" for "Bitcoin".
 - `links.ex`: Finds which of a site's articles should link to each other.
+- `paywall.ex`: The subscription sites whose stories are never opened, from
+  `priv/paywalled_sites.txt`.
 - `phrase.ex`: Search phrases written by Claude, such as "Best Bitcoin
   Predictions of {year}", which links use as their text.
 - `story_rejection.ex`: A Google News item a category turned down: its page

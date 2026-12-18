@@ -88,7 +88,8 @@ The categories in `www`, live:
    share counts, so engagement is estimated, mostly from **how many different
    outlets are covering the story**, then Google's ranking and recency.
    Stories the category covered or turned down in the last 7 days are
-   dropped. A story is
+   dropped, and so is every outlet behind a paywall
+   ([`priv/paywalled_sites.txt`](priv/paywalled_sites.txt)). A story is
    **on-topic** when one of its headlines contains a keyword (every word of it,
    plurals included). RNews takes the top 10 on-topic stories in Google's
    order and tries them **least engaging first**.
@@ -96,8 +97,8 @@ The categories in `www`, live:
    [`priv/crawler/extract.mjs`](priv/crawler/extract.mjs), which loads the
    story's Google News link in headless Chrome with JavaScript on. Google's
    page forwards the browser to the publisher, and Mozilla's Readability
-   extracts the article text. Pages under 150 words (paywalls, teasers) are
-   skipped, and the next outlet running the story is tried.
+   extracts the article text. Pages under 150 words (teasers) and pages
+   that the publisher marks as for subscribers are skipped, and the next outlet running the story is tried.
 4. **Facts.** `RNews.News.Writer.extract_facts/3` gives Claude the article
    text. Claude first checks that it is a complete news report and that it is
    on-topic: it fits the category's description (for example "Vision, M&A,
@@ -233,7 +234,8 @@ New credit comes on the 18th of each month and has to last until the next 18th.
 3. **Backfill:** articles about past days, and older articles and guides in a
    language added later. Only with more credit left than 1.2 times the expected
    cost of 1 and 2 until the 18th, and only what is above that. The newest
-   articles go first.
+   articles go first. Catching up on a few missed days does not ask for credit:
+   someone starts it by hand, with `BackfillArticles.catch_up/3`.
 
 While an article of the day waits to be written, 2 and 3 wait too. They look
 again every half hour or hour.

@@ -9,6 +9,7 @@ Tests of finding, writing, linking and tagging news.
 - `google_news_test.exs`: Reading the Google News feed.
 - `guide_file_test.exs`: Reading a guide written by hand from a Markdown file.
 - `links_test.exs`: Which articles link to each other.
+- `paywall_test.exs`: The list of sites that want a subscription.
 - `tags_test.exs`: Tags, their pages and their addresses.
 
 ## See it live

@@ -129,6 +129,35 @@ defmodule RNews.News.GeneratorTest do
     assert reason =~ "keywords"
   end
 
+  test "never opens outlets behind a paywall", %{category: category} do
+    now = DateTime.utc_now(:second)
+
+    item = fn id, title, publisher_url ->
+      %{id: id, title: title, publisher: id, publisher_url: publisher_url, published_at: now}
+    end
+
+    wsj = item.("gn-wsj", "Ohio startup opens 40 EV charging stations", "https://www.wsj.com")
+    stub_google_news([wsj])
+    assert {:skip, reason} = Generator.run(category)
+    assert reason =~ "behind a paywall"
+
+    # A story that a free outlet has too is read there.
+    cnbc = item.("gn-cnbc", "Ohio startup opens 40 EV charging stations", "https://cnbc.com")
+    stub_google_news([wsj, cnbc])
+    stub_claude_pipeline()
+    test_pid = self()
+
+    stub_article_reader(fn url ->
+      send(test_pid, {:opened, url})
+      %{title: "Original headline", text: "Article text."}
+    end)
+
+    assert {:ok, %Article{google_news_id: "gn-cnbc"}} = Generator.run(category)
+    assert_received {:opened, url}
+    assert url == google_news_link("gn-cnbc")
+    refute_received {:opened, _}
+  end
+
   test "tries the story's other outlets, then the next story, when a page cannot be read",
        %{category: category} do
     stub_claude_pipeline()

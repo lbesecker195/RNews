@@ -5,8 +5,9 @@ defmodule RNews.News.Generator do
     1. download the Google News RSS search for the category's keywords over
        its lookback window
     2. cluster the results into stories, skip the ones the category covered
-       or turned down in the last week, and order the top 10 on-topic stories
-       least engaging first (`RNews.News.Engagement`)
+       or turned down in the last week and the outlets behind a paywall
+       (`RNews.News.Paywall`), and order the top 10 on-topic stories least
+       engaging first (`RNews.News.Engagement`)
     3. load the story's article in headless Chrome and extract its readable
        text (`RNews.News.ArticleReader`), trying each outlet that ran it
     4. have Claude extract the facts, after checking the page is a complete
@@ -22,7 +23,7 @@ defmodule RNews.News.Generator do
   require Logger
 
   alias RNews.News
-  alias RNews.News.{ArticleReader, Engagement, GoogleNews, Writer}
+  alias RNews.News.{ArticleReader, Engagement, GoogleNews, Paywall, Writer}
   alias RNews.News.Engagement.Story
   alias RNews.News.GoogleNews.Item
   alias RNews.Repo
@@ -96,10 +97,21 @@ defmodule RNews.News.Generator do
         end)
       end)
 
-    case {fresh, Engagement.least_engaging(fresh, category.keywords)} do
-      {[], _} -> {:skip, "every story in the window has been covered or turned down"}
-      {_, []} -> {:skip, "no new headline in the window mentions the category's keywords"}
-      {_, stories} -> {:ok, stories}
+    free = Enum.flat_map(fresh, &without_paywalls/1)
+
+    case {fresh, free, Engagement.least_engaging(free, category.keywords)} do
+      {[], _, _} -> {:skip, "every story in the window has been covered or turned down"}
+      {_, [], _} -> {:skip, "every new story in the window is behind a paywall"}
+      {_, _, []} -> {:skip, "no new headline in the window mentions the category's keywords"}
+      {_, _, stories} -> {:ok, stories}
+    end
+  end
+
+  # The story with only the outlets that can be read without a subscription, if any.
+  defp without_paywalls(story) do
+    case Enum.reject(story.items, &(&1 |> Item.domain() |> Paywall.site?())) do
+      [] -> []
+      items -> [%{story | items: items}]
     end
   end
 

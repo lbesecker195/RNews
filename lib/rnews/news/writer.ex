@@ -32,8 +32,9 @@ defmodule RNews.News.Writer do
 
     First, check the page:
     - is_news_article: true only for a complete news report. False for a paywall \
-    or sign-up notice, a teaser of a few sentences, a cookie or error page, a list \
-    of headlines, or a video page with only a caption.
+    or sign-up notice, a teaser of a few sentences, the opening of a story that \
+    breaks off or ends with a prompt to subscribe or sign in to read the rest, a \
+    cookie or error page, a list of headlines, or a video page with only a caption.
     - on_topic: true when the article's main subject fits what the news section \
     covers, as described in the request. A story that only mentions a keyword or \
     a job title in passing, or that belongs in another section (crime, sports, \

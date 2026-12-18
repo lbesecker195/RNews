@@ -29,6 +29,13 @@ defmodule RNews.News.ArticleReader.PuppeteerTest do
     refute page.text =~ "All rights reserved"
   end
 
+  test "passes over a page marked as for subscribers, although its text is there" do
+    assert {:ok, %{index: 1}} = Puppeteer.read([url("subscribers.html"), url("article.html")])
+
+    assert {:reject, message} = Puppeteer.read([url("subscribers.html")])
+    assert message =~ "behind a paywall"
+  end
+
   test "reports why every page failed" do
     assert {:reject, message} = Puppeteer.read([url("teaser.html"), url("missing.html")])
     assert message =~ "could not read any outlet"

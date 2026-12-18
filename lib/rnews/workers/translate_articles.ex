@@ -8,8 +8,10 @@ defmodule RNews.Workers.TranslateArticles do
   job with the `batch_id`. That job waits for the batch, saves its
   translations, and sends the ones that failed again in a new batch.
 
-  Translations of older articles are backfill: the newest of them go when there
-  is credit to spare (`RNews.Budget`), and the rest wait.
+  A new article's translations go at once, also when it is about a past day:
+  whether there is credit for them was decided when it was written. Translations
+  that articles written earlier lack are backfill: the newest of them go when
+  there is credit to spare (`RNews.Budget`), and the rest wait.
 
   Each translation is named `"<article id>-<locale>"`, for example `"43-fr"`.
 
@@ -51,7 +53,7 @@ defmodule RNews.Workers.TranslateArticles do
     missing = missing(names)
 
     {news, past} =
-      Enum.split_with(missing, fn {_name, article} -> Budget.recent?(article.published_at) end)
+      Enum.split_with(missing, fn {_name, article} -> Budget.recent?(article.inserted_at) end)
 
     past = Enum.sort_by(past, fn {_name, article} -> article.published_at end, {:desc, DateTime})
     affordable = Budget.take(past, :backfill, Budget.cost(:translation))

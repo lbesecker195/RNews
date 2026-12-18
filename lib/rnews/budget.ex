@@ -9,7 +9,8 @@ defmodule RNews.Budget do
     * Backfill (`:backfill`) is everything about the past: articles about
       earlier days, and what older articles and topics lack in a language. It
       gets only the credit beyond 1.2 times what all the rest costs until the
-      18th.
+      18th. Catching up on a few missed days, which someone starts by hand
+      (`RNews.Workers.BackfillArticles.catch_up/3`), does not ask.
 
   While an article of the day waits to be written, neither of the last two goes.
 

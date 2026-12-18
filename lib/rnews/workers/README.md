@@ -7,7 +7,7 @@ another has finished.
   those translated first, then switches the language on.
 - `backfill_articles.ex`: Fills a category with articles about past news: one
   article per day, going back from yesterday, until `target` of them are dated
-  before `before`.
+  before `before`. `catch_up/3` does only the days from one date to another.
 - `count_common_words.ex`: Counts every site's common words
   (`RNews.News.CommonWords`) again once a week.
 - `generate_article.ex`: Writes one new article for a category.

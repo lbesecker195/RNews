@@ -16,6 +16,9 @@
 //    "word_count": 812, "errors": [{"url": "...", "error": "..."}]}
 //
 //   {"ok": false, "errors": [{"url": "...", "error": "..."}]}
+//
+// An error whose "url" is null is the script's own failure, not the page's:
+// the same stories are worth another try later.
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -27,6 +30,9 @@ const READABILITY = readFileSync(require.resolve("@mozilla/readability/Readabili
 const { minWords, timeout, budget, urls } = parseArgs(process.argv.slice(2));
 const errors = [];
 
+// Nothing can be read until this is fixed, so the other URLs are not tried.
+class ReaderError extends Error {}
+
 // Hard stop, so a hung page can never leave the job (or Chrome) running.
 setTimeout(() => finish({ ok: false, errors: [...errors, { url: null, error: "crawler budget exceeded" }] }, 1), budget).unref();
 
@@ -37,10 +43,13 @@ try {
     // Chrome refuses to start its sandbox as root (typical in containers).
     // Chrome's sandbox needs root or unprivileged user namespaces, which
     // Ubuntu 24.04 blocks by default; CHROME_NO_SANDBOX=1 turns it off there.
-    args:
-      process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX === "1"
+    args: [
+      // Google's consent page is declined by its button's English words.
+      "--lang=en-US",
+      ...(process.getuid?.() === 0 || process.env.CHROME_NO_SANDBOX === "1"
         ? ["--no-sandbox", "--disable-setuid-sandbox"]
-        : [],
+        : []),
+    ],
   });
 
   for (const [index, url] of urls.entries()) {
@@ -55,6 +64,7 @@ try {
 
       await finish({ ok: true, index, ...article, word_count: wordCount, errors }, 0);
     } catch (error) {
+      if (error instanceof ReaderError) throw error;
       errors.push({ url, error: String(error?.message || error).split("\n")[0] });
     }
   }
@@ -96,51 +106,38 @@ async function read(browser, url) {
 // article link, so only the first link of a run sees the page.
 async function leaveGoogle(page) {
   const deadline = Date.now() + timeout;
-  let declined = false;
 
   while (isGoogle(page.url())) {
     if (Date.now() > deadline) {
-      throw new Error(
-        isConsent(page.url())
-          ? "Google kept showing its cookie consent page"
-          : "Google News did not redirect to the publisher",
-      );
+      if (isConsent(page.url())) throw new ReaderError("Google kept showing its cookie consent page");
+      throw new Error("Google News did not redirect to the publisher");
     }
 
-    if (isConsent(page.url()) && !declined) {
-      declined = await declineConsent(page);
-      continue;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (isConsent(page.url())) await declineConsent(page);
+    await sleep(250);
   }
 }
 
-// Submits the consent page's "Reject all" form. It is found by its fields
-// (set_eom=true, without the set_sc/set_aps that "Accept all" sends) rather
-// than by the button's words, which follow the page's language. Returns false
-// if the form is not there yet (the page is still loading), so the caller
-// tries again until its deadline.
+// Presses "Reject all" on the consent page, then gives Google up to ten seconds
+// to move on. The page reloads itself while it opens, which can lose the click,
+// and the button may not be there yet; the caller then tries again until its
+// deadline.
 async function declineConsent(page) {
-  const navigation = page.waitForNavigation({ waitUntil: "domcontentloaded", timeout }).catch(() => {});
-
-  const submitted = await page
+  const pressed = await page
     .evaluate(() => {
-      const form = [...document.forms].find(
-        (form) => form.querySelector('input[name="set_eom"][value="true"]') && !form.querySelector('input[name="set_sc"]'),
+      const button = [...document.querySelectorAll('button, [role="button"], input[type="submit"]')].find(
+        (el) => el.offsetWidth > 0 && (el.innerText || el.value || "").trim().toLowerCase() === "reject all",
       );
-      if (!form) return false;
-
-      const button = form.querySelector('button, input[type="submit"]');
-      button ? button.click() : form.submit();
-      return true;
+      button?.click();
+      return Boolean(button);
     })
     .catch(() => false);
 
-  if (submitted) await navigation;
-  else await new Promise((resolve) => setTimeout(resolve, 250));
+  for (let i = 0; pressed && i < 40 && isConsent(page.url()); i++) await sleep(250);
+}
 
-  return submitted;
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function isGoogle(url) {
@@ -161,7 +158,7 @@ async function evaluate(page) {
       return await page.evaluate(extractInPage);
     } catch (error) {
       if (attempt >= 4 || !/context was destroyed|navigat/i.test(String(error?.message))) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await sleep(1000);
     }
   }
 }

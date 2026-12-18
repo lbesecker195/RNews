@@ -9,6 +9,10 @@ defmodule RNews.Workers.BackfillArticles do
   It writes only while there is credit to spare (`RNews.Budget`), and otherwise
   looks again every hour.
 
+  `catch_up/3` does the same for a few days on which the daily article was not
+  written, such as after an outage. Someone asks for it by hand, so it does not
+  wait for credit to spare.
+
   Jobs keep the default 20 attempts, which spread over days, so a backfill
   waits out an outage. When the API account is out of credit, it tries again
   every half hour, for as long as it takes.
@@ -39,10 +43,17 @@ defmodule RNews.Workers.BackfillArticles do
     |> Oban.insert()
   end
 
+  @doc """
+  Starts writing the articles `category` lacks from `first` to `last`, both past
+  dates, the newest first.
+  """
+  def catch_up(%Category{id: id}, %Date{} = first, %Date{} = last) do
+    %{category_id: id, first: "#{first}", day: "#{last}"} |> new() |> Oban.insert()
+  end
+
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"category_id" => id} = args, attempt: attempt}) do
     day = Date.from_iso8601!(args["day"])
-    before = Date.from_iso8601!(args["before"])
     category = Repo.get(Category, id)
 
     cond do
@@ -52,22 +63,37 @@ defmodule RNews.Workers.BackfillArticles do
       not RNews.Billing.publishing?(RNews.Billing.owner(category)) ->
         {:cancel, "the account has no active subscription"}
 
-      count(category, &where(&1, [a], a.published_at < ^midnight(before))) >= args["target"] ->
+      done?(args, category, day) ->
         :ok
 
-      Date.diff(before, day) > @max_days ->
+      too_old?(args, day) ->
         {:cancel, "no more stories in the last #{@max_days} days"}
 
       count(category, &on_day(&1, day)) > 0 ->
         next_day(args, day)
 
-      not Budget.affords?(:backfill, @cost) ->
+      not catch_up?(args) and not Budget.affords?(:backfill, @cost) ->
         {:snooze, 3600}
 
       true ->
         write(category, args, day, attempt)
     end
   end
+
+  defp catch_up?(args), do: is_map_key(args, "first")
+
+  defp done?(%{"first" => first}, _category, day),
+    do: Date.before?(day, Date.from_iso8601!(first))
+
+  defp done?(%{"before" => before, "target" => target}, category, _day) do
+    midnight = before |> Date.from_iso8601!() |> midnight()
+    count(category, &where(&1, [a], a.published_at < ^midnight)) >= target
+  end
+
+  defp too_old?(%{"before" => before}, day),
+    do: Date.diff(Date.from_iso8601!(before), day) > @max_days
+
+  defp too_old?(_args, _day), do: false
 
   defp write(category, args, day, attempt) do
     case Generator.run_for_day(category, day) do

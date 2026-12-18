@@ -52,8 +52,35 @@ defmodule RNews.News.GoogleNews do
 
   @doc "Fetches the feed for a category and returns the items published on `day` (UTC)."
   def fetch_day(%Category{} = category, %Date{} = day) do
-    with {:ok, items} <- search(search_url(category.keywords, day)) do
+    with {:ok, items} <- category.keywords |> day_searches() |> search_all(day) do
       {:ok, Enum.filter(items, &(&1.published_at && DateTime.to_date(&1.published_at) == day))}
+    end
+  end
+
+  # Google ignores the dates of a search with many words, and then returns
+  # stories of any day. 24 words were still few enough in December 2026, with
+  # the ORs between the keywords and the dates counted.
+  @day_search_words 22
+
+  defp day_searches(keywords) do
+    words = keywords |> Enum.map(&(length(String.split(&1)) + 1)) |> Enum.sum()
+
+    if words > @day_search_words,
+      do: Enum.chunk_every(keywords, ceil(length(keywords) / 2)),
+      else: [keywords]
+  end
+
+  # One feed's stories, or those of several in the order of their ranks.
+  defp search_all(searches, day) do
+    Enum.reduce_while(searches, {:ok, []}, fn keywords, {:ok, found} ->
+      case search(search_url(keywords, day)) do
+        {:ok, items} -> {:cont, {:ok, found ++ items}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+    |> case do
+      {:ok, items} -> {:ok, items |> Enum.sort_by(& &1.rank) |> Enum.uniq_by(& &1.id)}
+      error -> error
     end
   end
 

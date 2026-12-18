@@ -114,6 +114,16 @@ defmodule RNews.News do
     |> Repo.all()
   end
 
+  @doc "Those of these Google News ids that the category has an article about, however old."
+  def covered_ids(%Category{id: category_id}, google_news_ids) do
+    from(a in Article,
+      where: a.category_id == ^category_id and a.google_news_id in ^google_news_ids,
+      select: a.google_news_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
+  end
+
   @doc """
   Remembers that `category` turned down a story, by every Google News item in
   it, so `rejected_ids/2` can skip it on later runs.

@@ -86,6 +86,7 @@ defmodule RNews.News.Generator do
       category
       |> News.rejected_ids()
       |> MapSet.union(MapSet.new(covered, & &1.google_news_id))
+      |> MapSet.union(News.covered_ids(category, Enum.map(items, & &1.id)))
 
     fresh =
       items

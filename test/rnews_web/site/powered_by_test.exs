@@ -55,12 +55,15 @@ defmodule RNewsWeb.Site.PoweredByTest do
         assert PoweredBy.anchor_text(site, "/es/category/#{slug}") == anchor
         assert PoweredBy.anchor_text(%{site | id: 2}, "/category/#{slug}?page=2") == anchor
         assert length(String.split(anchor)) in 3..5, anchor
+        assert anchor =~ ~r/^AI (.+ )?news generator$/, anchor
         anchor
       end
 
     assert length(anchors) == 21
     assert anchors == Enum.uniq(anchors)
-    assert PoweredBy.anchor_text(%{id: 3, slug: "www"}, "/category/crypto") == "AI crypto news"
+
+    assert PoweredBy.anchor_text(%{id: 3, slug: "www"}, "/category/crypto") ==
+             "AI crypto news generator"
   end
 
   test "other sections take theirs from the list" do

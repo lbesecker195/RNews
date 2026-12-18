@@ -30,33 +30,33 @@ defmodule RNewsWeb.Site.PoweredBy do
   # By category slug, on any site.
   @shared_sections %{
     "ai" => "AI news generator",
-    "business" => "AI stock news",
-    "compliance" => "AI regulatory news",
-    "cosmic" => "AI space news",
-    "crypto" => "AI crypto news",
-    "entertainment" => "AI entertainment news",
-    "health" => "AI health news",
-    "international" => "AI world news",
-    "science" => "AI science news",
-    "sports" => "AI sports news",
-    "technology" => "AI tech news",
-    "usa" => "AI US news"
+    "business" => "AI stock news generator",
+    "compliance" => "AI regulatory news generator",
+    "cosmic" => "AI space news generator",
+    "crypto" => "AI crypto news generator",
+    "entertainment" => "AI entertainment news generator",
+    "health" => "AI health news generator",
+    "international" => "AI world news generator",
+    "science" => "AI science news generator",
+    "sports" => "AI sports news generator",
+    "technology" => "AI tech news generator",
+    "usa" => "AI US news generator"
   }
 
   # By site slug: elsewhere, a section called "alternatives" is about something else.
   @own_sections %{
     "csuitenecessities" => %{
-      "ceos" => "AI CEO news",
-      "cros" => "AI sales news",
-      "ctos" => "enterprise AI news",
-      "cfos-coos" => "AI financial news"
+      "ceos" => "AI CEO news generator",
+      "cros" => "AI sales news generator",
+      "ctos" => "AI enterprise news generator",
+      "cfos-coos" => "AI financial news generator"
     },
     "seriouslysimpleanalytics" => %{
-      "google-analytics" => "AI analytics news",
-      "alternatives" => "web analytics news",
-      "ai-crawlers" => "AI bot news",
-      "ai-agents" => "AI agent news",
-      "data-stack" => "AI data news"
+      "google-analytics" => "AI analytics news generator",
+      "alternatives" => "AI web analytics news generator",
+      "ai-crawlers" => "AI bot news generator",
+      "ai-agents" => "AI agent news generator",
+      "data-stack" => "AI data news generator"
     }
   }
 

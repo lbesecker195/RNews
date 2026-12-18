@@ -112,6 +112,26 @@ defmodule RNews.Workers.BackfillArticlesTest do
     assert News.list_site_articles(site) == []
   end
 
+  test "catches up on missed days only, without waiting for credit to spare",
+       %{site: site, category: category} do
+    Budget.set_balance(nil)
+    stub_days([~D[2026-03-01], ~D[2026-02-28]])
+
+    assert {:ok, _job} = BackfillArticles.catch_up(category, ~D[2026-03-01], ~D[2026-03-02])
+    assert queued() == ["2026-03-02"]
+
+    run = fn day ->
+      perform_job(BackfillArticles, %{category_id: category.id, first: "2026-03-01", day: day})
+    end
+
+    assert {:ok, _job} = run.("2026-03-01")
+    assert [%{published_at: ~U[2026-03-01 15:30:00Z]}] = News.list_site_articles(site)
+    assert "2026-02-28" in queued()
+
+    assert :ok = run.("2026-02-28")
+    assert [_article] = News.list_site_articles(site)
+  end
+
   test "waits while Claude or Google News is unavailable", %{category: category} do
     stub_days([~D[2026-03-01]])
 

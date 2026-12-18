@@ -89,7 +89,11 @@ defmodule RNews.Workers.TranslateArticlesTest do
       [older, old] =
         for days <- [20, 10] do
           date = DateTime.add(DateTime.utc_now(:second), -days, :day)
-          article_fixture(category, %{published_at: date})
+
+          category
+          |> article_fixture(%{published_at: date})
+          |> Ecto.Changeset.change(inserted_at: date)
+          |> Repo.update!()
         end
 
       Repo.delete_all(Oban.Job)
@@ -107,6 +111,15 @@ defmodule RNews.Workers.TranslateArticlesTest do
       assert :ok = perform_job(TranslateArticles, %{translations: [older, old]})
       assert_received {:batch, [^old]}
       assert_enqueued(worker: TranslateArticles, args: %{translations: [older]})
+    end
+
+    test "sends a new article about a past day at once", %{article: article} do
+      Req.Test.stub(LLM, &Req.Test.json(&1, %{"id" => "msgbatch_1"}))
+      date = DateTime.add(DateTime.utc_now(:second), -5, :day)
+      article = article |> Ecto.Changeset.change(published_at: date) |> Repo.update!()
+
+      assert :ok = perform_job(TranslateArticles, %{translations: ["#{article.id}-fr"]})
+      assert_enqueued(worker: TranslateArticles, args: %{round: 1})
     end
 
     test "is tried again when the API turns the batch down", %{article: article} do

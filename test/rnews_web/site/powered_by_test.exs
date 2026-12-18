@@ -25,8 +25,47 @@ defmodule RNewsWeb.Site.PoweredByTest do
     anchors = Enum.map(@paths, &PoweredBy.anchor_text(@site, &1))
     assert anchors |> Enum.uniq() |> length() >= 200
 
-    homes = for id <- 1..200, do: PoweredBy.anchor_text(%{id: id}, "/")
-    assert homes |> Enum.uniq() |> length() >= 150
+    same_path = for id <- 1..200, do: PoweredBy.anchor_text(%{id: id}, "/bitcoin")
+    assert same_path |> Enum.uniq() |> length() >= 150
+  end
+
+  test "every site's home page has the same text in all languages" do
+    for path <- ["/", "/es", "/fr/", "/?page=2"], site <- [@site, %{id: 3, slug: "www"}] do
+      assert PoweredBy.anchor_text(site, path) == "AI News Article Generator", path
+    end
+
+    # A tag's page is not a home page.
+    assert PoweredBy.anchor_text(@site, "/bitcoin") in PoweredBy.keywords()
+  end
+
+  test "each section of our own sites has its own topical keyword in all languages" do
+    sections = %{
+      "www" => ~w(ai business compliance cosmic crypto entertainment health international science
+           sports technology usa),
+      "csuitenecessities" => ~w(ceos cros ctos cfos-coos),
+      "seriouslysimpleanalytics" =>
+        ~w(google-analytics alternatives ai-crawlers ai-agents data-stack)
+    }
+
+    anchors =
+      for {site_slug, slugs} <- sections, slug <- slugs do
+        site = %{id: 1, slug: site_slug}
+        anchor = PoweredBy.anchor_text(site, "/category/#{slug}")
+
+        assert PoweredBy.anchor_text(site, "/es/category/#{slug}") == anchor
+        assert PoweredBy.anchor_text(%{site | id: 2}, "/category/#{slug}?page=2") == anchor
+        assert length(String.split(anchor)) in 3..5, anchor
+        anchor
+      end
+
+    assert length(anchors) == 21
+    assert anchors == Enum.uniq(anchors)
+    assert PoweredBy.anchor_text(%{id: 3, slug: "www"}, "/category/crypto") == "AI crypto news"
+  end
+
+  test "other sections take theirs from the list" do
+    assert PoweredBy.anchor_text(@site, "/category/ev") in PoweredBy.keywords()
+    assert PoweredBy.anchor_text(@site, "/category/alternatives") in PoweredBy.keywords()
   end
 
   test "the list has 566 keywords of three to five words, with no duplicates" do

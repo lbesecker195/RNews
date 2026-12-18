@@ -4,8 +4,8 @@ Files the app needs that are not code: the crawler, translations, database and
 public files.
 
 - `powered_by_keywords.csv`: the 566 anchor texts of the "Powered by" link
-  at the foot of every news site page, each with a guess at its monthly
-  searches. `RNewsWeb.Site.PoweredBy` reads the first column when it compiles.
+  at the foot of news site pages other than home pages and our own sections,
+  each with a guess at its monthly searches. `RNewsWeb.Site.PoweredBy` reads the first column when it compiles.
 
 ## See it live
 

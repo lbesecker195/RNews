@@ -129,6 +129,14 @@ defmodule RNews.News.GeneratorTest do
     assert reason =~ "keywords"
   end
 
+  test "does not cover a story again that Google lists anew weeks later", %{category: category} do
+    stub_claude_pipeline()
+    old = DateTime.add(DateTime.utc_now(:second), -30, :day)
+    article_fixture(category, %{google_news_id: "gn-3", published_at: old})
+
+    assert {:ok, %Article{google_news_id: "gn-1"}} = Generator.run(category)
+  end
+
   test "never opens outlets behind a paywall", %{category: category} do
     now = DateTime.utc_now(:second)
 

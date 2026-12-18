@@ -69,6 +69,38 @@ defmodule RNews.News.GoogleNewsTest do
     assert Enum.map(items, & &1.id) == ["morning", "evening"]
   end
 
+  test "fetch_day/2 splits a long list of keywords, as Google ignores the dates of a long search" do
+    day = ~D[2026-02-10]
+    keywords = for i <- 1..10, do: "long keyword #{i}"
+    test_pid = self()
+
+    item = fn id ->
+      %{
+        id: id,
+        title: "Story #{id}",
+        publisher: "Electrek",
+        publisher_url: "https://electrek.co",
+        published_at: ~U[2026-02-10 10:00:00Z]
+      }
+    end
+
+    Req.Test.stub(GoogleNews, fn conn ->
+      query = URI.decode_query(conn.query_string)["q"]
+      send(test_pid, {:query, query})
+      own = if query =~ "keyword 1\"", do: "first", else: "second"
+      Plug.Conn.send_resp(conn, 200, google_news_rss([item.(own), item.("both")]))
+    end)
+
+    assert {:ok, items} = GoogleNews.fetch_day(%Category{keywords: keywords}, day)
+    assert Enum.map(items, & &1.id) == ["first", "second", "both"]
+
+    assert_received {:query, first}
+    assert_received {:query, second}
+    refute_received {:query, _}
+    assert first =~ ~s|"long keyword 5") after:2026-02-10 before:2026-02-11|
+    assert second =~ ~s|("long keyword 6" OR|
+  end
+
   test "fetch/2 reports HTTP errors" do
     Req.Test.stub(GoogleNews, &Plug.Conn.send_resp(&1, 503, "busy"))
 

@@ -16,8 +16,10 @@ defmodule RNews.Sites.Category do
 
   @lookback_options [1, 3, 6, 12, 24, 48, 72, 168]
   @interval_options [1, 2, 3, 6, 12, 24, 48, 168]
-  # Longer than the first needs the Enterprise plan (RNews.Billing).
-  @article_words_options [500, 750, 1_000]
+  # The most words an article may have. All have at least the first, and more
+  # only if the story has the facts for it (RNews.News.Writer). More than the
+  # first needs the Enterprise plan (RNews.Billing).
+  @article_words_options [500, 750, 1_000, 1_200]
   @max_keywords 10
 
   schema "categories" do

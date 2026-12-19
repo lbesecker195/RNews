@@ -37,7 +37,7 @@ defmodule RNewsWeb.ArticleAPITest do
     assert first["url"] == "http://acme.localhost:4031/en/politics/story-3/2026-12-01"
     assert a3.slug == "story-3"
     assert ["First paragraph " <> _, "Second paragraph."] = first["paragraphs"]
-    assert first["source"]["name"] == "Example News"
+    refute Map.has_key?(first, "source")
     assert first["locale"] == "en"
   end
 

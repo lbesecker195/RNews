@@ -153,7 +153,9 @@ defmodule RNews.SitesFixtures do
     %{
       "is_news_article" => true,
       "on_topic" => true,
+      "already_covered" => false,
       "note" => nil,
+      "whats_new" => nil,
       "facts" => facts,
       "quotes" => [%{"speaker" => "Jane Doe, CEO", "quote" => "Charging should be easy."}]
     }

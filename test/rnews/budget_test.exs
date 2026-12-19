@@ -54,6 +54,20 @@ defmodule RNews.BudgetTest do
                       1.0e-9
     end
 
+    test "goes by how long a section's last articles are" do
+      section = daily_section()
+      before = Budget.rest_of_month(~U[2026-12-08 00:00:00Z]).articles
+
+      for words <- [600, 800],
+          do: article_fixture(section, %{body: String.duplicate("w ", words)})
+
+      Repo.delete_all(Oban.Job)
+
+      assert_in_delta Budget.rest_of_month(~U[2026-12-08 00:00:00Z]).articles,
+                      before * 1.4,
+                      1.0e-9
+    end
+
     test "leaves out sections that do not publish" do
       daily_section(%{enabled: false})
       category_fixture(site_fixture(user_scope_fixture()))

@@ -121,6 +121,8 @@ defmodule RNews.News.GeneratorTest do
 
     assert {:ok, first} = Generator.run(category)
     assert first.google_news_id == "gn-3"
+    # The stub gives every article the headline of another story.
+    Repo.update!(Ecto.Changeset.change(first, title: "Ohio gets 40 charging stations"))
 
     assert {:ok, second} = Generator.run(category)
     assert second.google_news_id == "gn-1"
@@ -272,7 +274,7 @@ defmodule RNews.News.GeneratorTest do
     refute_received :claude_called
   end
 
-  test "asks for one revision when the draft misses the 480-540 word target",
+  test "asks for one revision when the draft misses the 500-540 word target",
        %{category: category} do
     test_pid = self()
     long_paragraph = String.duplicate("word ", 100)
@@ -303,31 +305,31 @@ defmodule RNews.News.GeneratorTest do
     assert article.word_count == 500
 
     assert_received {:revision, prompt}
-    assert prompt =~ "The draft's body is 2 words, but it must be 480 to 540 words"
+    assert prompt =~ "The draft's body is 2 words, but it must be 500 to 540 words"
     assert prompt =~ "Too short."
   end
 
   describe "longer articles" do
     setup %{category: category} do
-      %{category: category |> Ecto.Changeset.change(article_words: 1_000) |> Repo.update!()}
+      %{category: category |> Ecto.Changeset.change(article_words: 1_200) |> Repo.update!()}
     end
 
-    # The system prompts of the two calls, given how many facts the story has.
-    defp prompts(category, facts) do
+    # The system prompts of the two calls, given how many words the facts have.
+    defp prompts(category, words) do
       test_pid = self()
+      facts = 1..div(words, 10) |> Enum.map(&"Fact #{&1} has ten words in it, as you see.")
 
       stub_claude(fn request ->
         if request["system"] =~ "research desk" do
           send(test_pid, {:facts, request["system"]})
-          claude_text(facts_result(Enum.map(1..facts, &"Fact number #{&1} about the story.")))
+          claude_text(facts |> facts_result() |> Map.put("quotes", []))
         else
           send(test_pid, {:write, request["system"]})
-          paragraph = String.duplicate("word ", 100)
 
           claude_text(%{
             "title" => "Long",
             "summary" => "S.",
-            "paragraphs" => List.duplicate(paragraph, 10)
+            "paragraphs" => List.duplicate(String.duplicate("word ", 100), 10)
           })
         end
       end)
@@ -338,17 +340,143 @@ defmodule RNews.News.GeneratorTest do
       {article, facts_prompt, write_prompt}
     end
 
-    test "ask for more facts and more words", %{category: category} do
-      {article, facts_prompt, write_prompt} = prompts(category, 20)
+    test "are as long as the facts allow", %{category: category} do
+      {article, facts_prompt, write_prompt} = prompts(category, 800)
 
-      assert facts_prompt =~ "Extract 16 to 50 facts."
+      assert facts_prompt =~ "up to 60."
       assert write_prompt =~ "Write 960 to 1080 words of body text in 12 to 18 paragraphs"
       assert article.word_count == 1_000
     end
 
-    test "are shorter when the story has too few facts", %{category: category} do
-      {_article, _facts_prompt, write_prompt} = prompts(category, 13)
-      assert write_prompt =~ "Write 720 to 810 words"
+    test "have at least 500 words", %{category: category} do
+      {_article, _facts_prompt, write_prompt} = prompts(category, 100)
+      assert write_prompt =~ "Write 500 to 540 words"
+    end
+
+    test "have at most 1,200 words", %{category: category} do
+      {_article, _facts_prompt, write_prompt} = prompts(category, 2_000)
+      assert write_prompt =~ "Write 1152 to 1200 words"
+    end
+
+    test "have at most what the section allows", %{category: category} do
+      category = category |> Ecto.Changeset.change(article_words: 500) |> Repo.update!()
+      {_article, facts_prompt, write_prompt} = prompts(category, 800)
+      assert facts_prompt =~ "up to 25."
+      assert write_prompt =~ "Write 500 to 540 words"
+    end
+  end
+
+  test "asks for a revision when the draft names the outlet", %{category: category} do
+    test_pid = self()
+    text = String.duplicate("word ", 510)
+
+    stub_claude(fn request ->
+      [%{"content" => prompt}] = request["messages"]
+
+      cond do
+        request["system"] =~ "research desk" ->
+          claude_text(facts_result())
+
+        prompt =~ "Your draft:" ->
+          send(test_pid, {:revision, prompt})
+          claude_text(%{"title" => "Revised", "summary" => "S.", "paragraphs" => [text]})
+
+        true ->
+          send(test_pid, {:write, prompt})
+          text = "The chief told Electrek so, as first reported by Electrek. " <> text
+          claude_text(%{"title" => "Draft", "summary" => "S.", "paragraphs" => [text]})
+      end
+    end)
+
+    assert {:ok, article} = Generator.run(category)
+    assert article.title == "Revised"
+    refute article.body =~ "Electrek"
+
+    assert_received {:write, prompt}
+    refute prompt =~ article.source_name
+    assert_received {:revision, prompt}
+    assert prompt =~ "(first reported by Electrek"
+    refute prompt =~ "The draft's body is"
+  end
+
+  describe "a story the site has had" do
+    setup %{category: category} do
+      category = Repo.preload(category, :site)
+      other = category_fixture(category.site, %{name: "Business", keywords_text: "business"})
+
+      text =
+        "Ionna charging stations open across Ohio. Ionna built forty charging stations in Ohio with Stellantis money."
+
+      stub_article_reader(fn _url ->
+        %{title: "Ionna opens Ohio charging stations", text: text}
+      end)
+
+      for n <- 1..8 do
+        article_fixture(other, %{
+          title: "Something else #{n}",
+          body: "Talk of item#{n} and item#{n}."
+        })
+      end
+
+      had =
+        article_fixture(other, %{
+          title: "Ionna grows in Ohio",
+          body: text,
+          summary: "Ionna, Ohio."
+        })
+
+      %{category: category, had: had}
+    end
+
+    test "is turned down when there is nothing new", %{category: category, had: had} do
+      test_pid = self()
+
+      stub_claude(fn request ->
+        [%{"content" => prompt}] = request["messages"]
+        send(test_pid, {:facts, prompt})
+
+        claude_text(%{
+          facts_result([])
+          | "already_covered" => true,
+            "note" => "It is the same opening."
+        })
+      end)
+
+      assert {:skip, reason} = Generator.run(category)
+      assert reason =~ "has nothing new on a story the site had: It is the same opening."
+
+      assert_received {:facts, prompt}
+      assert prompt =~ ~s(<already_run date="#{DateTime.to_date(had.published_at)}">)
+      assert prompt =~ had.title
+      refute prompt =~ "Something else"
+    end
+
+    test "leads with what is new", %{category: category} do
+      test_pid = self()
+
+      stub_claude(fn request ->
+        if request["system"] =~ "research desk" do
+          claude_text(%{facts_result() | "whats_new" => "Ten more stations will open in May."})
+        else
+          send(test_pid, {:write, request["system"]})
+          text = String.duplicate("word ", 510)
+          claude_text(%{"title" => "New", "summary" => "S.", "paragraphs" => [text]})
+        end
+      end)
+
+      assert {:ok, _article} = Generator.run(category)
+      assert_received {:write, system}
+      assert system =~ "Lead with what is new: Ten more stations will open in May."
+    end
+
+    test "is not opened again when another section had the same headline", %{category: category} do
+      Repo.update_all(RNews.News.Article,
+        set: [source_title: "Ohio startup opens 40 EV charging stations"]
+      )
+
+      stub_claude_pipeline()
+      assert {:ok, article} = Generator.run(category)
+      assert article.google_news_id == "gn-1"
     end
   end
 

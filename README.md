@@ -121,7 +121,7 @@ The categories in `www`, live:
    the stories below them instead of the same ones.
 5. **Write.** A separate call writes a new article from the fact list alone.
    It has 500 to 540 words, or more in a section on an Enterprise account that
-   allows up to 750, 1,000 or 1,200: about five words for every four of the
+   allows up to 750, 1,000 or 1,200: about 11 words for every 10 of the
    facts and quotes, so a story with little to say gets a short article, not a
    padded one. When the site has had the story, the article leads with what is
    new. The writer never sees the source text, so the result is new prose.

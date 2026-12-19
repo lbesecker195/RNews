@@ -13,9 +13,10 @@ defmodule RNews.News.Repeats do
 
   @days 30
   @at_most 3
-  # Two articles about one event score 0.3 or more. Claude decides, so this
-  # may also let through some that are about something else.
-  @min_score 0.2
+  # Two articles about one event score 0.3 or more on a large site, and less on
+  # a small one. Claude decides, so this may also let through some that are
+  # about something else.
+  @min_score 0.12
 
   @doc """
   Up to three of the site's articles from within a month of `time` that are

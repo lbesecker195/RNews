@@ -47,8 +47,9 @@ defmodule RNews.News.Writer do
     - already_covered: the request may list articles this site has already run. \
     True when one of them reports the same event or development and this page \
     adds nothing that matters: no new number, decision, reaction, date or \
-    consequence. A different event about the same people or company is not a \
-    repeat. False when none are listed.
+    consequence. Background, older context and a fuller description of what the \
+    site already reported do not matter. A different event about the same people \
+    or company is not a repeat. False when none are listed.
     - whats_new: when one of the listed articles is about the same story but this \
     page does add something that matters, say what, in one sentence, and put the \
     new facts first. Otherwise null.
@@ -63,7 +64,8 @@ defmodule RNews.News.Writer do
     them, and attribute claims to whoever made them ("the company said", \
     "according to police").
     - Never name #{publisher}, or another news outlet, as where a fact or a quote \
-    comes from: no "CNBC reported", "told Reuters" or "according to The Verge". \
+    comes from: no "CNBC reported", "told Reuters", "in an interview with \
+    Fortune" or "according to The Verge". \
     Keep the caution without the name when only news reports or unnamed people \
     stand behind a claim: "reportedly", "according to people familiar with the \
     matter", "said in an interview". Name the publisher only when it is part of \
@@ -244,7 +246,7 @@ defmodule RNews.News.Writer do
   Writes a new English article from `facts` (as returned by `extract_facts/4`).
 
   It is 500 words long, or up to the category's `article_words` when the facts
-  are enough for more: about five words for every four of the facts and quotes.
+  are enough for more: about 11 words for every 10 of the facts and quotes.
   If the draft misses its range (500-540 words for 500), or says which outlet
   the story came from, Claude gets one chance to revise it, told what is wrong,
   and the better version is kept.
@@ -268,12 +270,15 @@ defmodule RNews.News.Writer do
     #{div(target, 83)} to #{div(target, 55)} paragraphs, most important \
     news first and context after. Reach that length by explaining the facts you \
     have (what happened, who is affected, what changes and when), not by adding \
-    background, history or general statements that are not in the facts.
+    background, history or general statements that are not in the facts. Say \
+    each thing once: no paragraph may go over what an earlier one said, and the \
+    last one is the least important news, not a conclusion.
     - Neutral, clear news style. Attribute claims. No first person, no opinion, \
     no calls to action, and never mention a facts list, a source text or AI.
     - Never say where the story comes from. Do not name a news outlet as the \
     source of the story, a fact or a quote: no "as first reported by CNBC", \
-    "told Reuters" or "according to The Verge". Where a fact is cautious \
+    "told Reuters", "in an interview with Fortune" or "according to The Verge". \
+    Where a fact is cautious \
     ("reportedly", "according to people familiar with the matter"), be as \
     cautious.
     - You may use up to two of the provided quotes, word for word, attributed to \
@@ -321,7 +326,7 @@ defmodule RNews.News.Writer do
   # not the facts, which may be short or long.
   defp target_words(%{facts: facts, quotes: quotes}, %{article_words: most}) do
     words = word_count(Enum.join(facts ++ Enum.map(quotes, & &1.quote), " "))
-    (round(words * 1.25 / 50) * 50) |> min(most) |> max(shortest())
+    (round(words * 1.1 / 50) * 50) |> min(most) |> max(shortest())
   end
 
   defp word_range(target) do

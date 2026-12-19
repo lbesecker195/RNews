@@ -380,7 +380,7 @@ defmodule RNews.Sites do
     # a manual run is not followed by a scheduled one minutes later.
     schedule =
       if status in [:ok, :skipped],
-        do: [next_run_at: DateTime.add(now, category.interval_hours, :hour)],
+        do: [next_run_at: next_run_at(category, now)],
         else: []
 
     {:ok, category} =
@@ -400,7 +400,7 @@ defmodule RNews.Sites do
 
   @doc """
   Claims every enabled category whose next run is due, pushing its
-  `next_run_at` forward by its interval. Returns the claimed categories.
+  `next_run_at` forward (`next_run_at/2`). Returns the claimed categories.
   """
   def claim_due_categories(now \\ DateTime.utc_now(:second)) do
     Repo.transact(fn ->
@@ -426,12 +426,49 @@ defmodule RNews.Sites do
 
       Enum.each(due, fn category ->
         category
-        |> Ecto.Changeset.change(next_run_at: DateTime.add(now, category.interval_hours, :hour))
+        |> Ecto.Changeset.change(next_run_at: next_run_at(category, now))
         |> Repo.update!()
       end)
 
       {:ok, due}
     end)
+  end
+
+  @doc """
+  When a category that runs at `now` is to run next: after its interval, or, if
+  it publishes once a day or less often and its site has a `daily_start`, at
+  that time of the day it is due. That is at least an hour away, so a manual
+  run is not followed by a scheduled one minutes later.
+  """
+  def next_run_at(%Category{interval_hours: interval} = category, now) do
+    daily_start =
+      if interval >= 24, do: next_daily_start(category, DateTime.add(now, interval - 23, :hour))
+
+    daily_start || DateTime.add(now, interval, :hour)
+  end
+
+  # The first daily start of the category's site after `time`, or nil if the
+  # site has none. Postgres knows the time zones, and when their clocks change.
+  defp next_daily_start(%Category{site_id: site_id}, time) do
+    Repo.one(
+      from s in Site,
+        where: s.id == ^site_id and not is_nil(s.daily_start),
+        select:
+          type(
+            fragment(
+              """
+              timezone('UTC', timezone(?, date_trunc('day',
+                timezone(?, timezone('UTC', ?::timestamp)) - ?::interval) + interval '1 day' + ?::interval))
+              """,
+              s.time_zone,
+              s.time_zone,
+              ^DateTime.to_naive(time),
+              s.daily_start,
+              s.daily_start
+            ),
+            :utc_datetime
+          )
+    )
   end
 
   ## Public site

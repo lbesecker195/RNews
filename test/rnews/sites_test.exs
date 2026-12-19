@@ -271,6 +271,64 @@ defmodule RNews.SitesTest do
     assert reload(paused).next_run_at
   end
 
+  describe "next_run_at/2" do
+    setup %{scope: scope} do
+      site =
+        scope
+        |> site_fixture()
+        |> Ecto.Changeset.change(daily_start: ~T[03:30:00], time_zone: "America/Los_Angeles")
+        |> Repo.update!()
+
+      %{site: site, daily: category_fixture(site, %{name: "Daily", interval_hours: 24})}
+    end
+
+    test "is the site's daily start, however long the last run took", %{daily: daily} do
+      # Half past three in the morning there is 11:30 UTC in winter.
+      for now <- [~U[2026-12-20 11:30:00Z], ~U[2026-12-20 11:52:41Z], ~U[2026-12-20 20:34:53Z]] do
+        assert Sites.next_run_at(daily, now) == ~U[2026-12-21 11:30:00Z]
+      end
+    end
+
+    test "follows the clocks of the site's time zone", %{daily: daily} do
+      assert Sites.next_run_at(daily, ~U[2027-03-13 11:30:00Z]) == ~U[2027-03-14 10:30:00Z]
+      assert Sites.next_run_at(daily, ~U[2027-11-06 10:30:00Z]) == ~U[2027-11-07 11:30:00Z]
+    end
+
+    test "is the same morning after a manual run, unless that is within the hour", %{daily: daily} do
+      assert Sites.next_run_at(daily, ~U[2026-12-20 07:00:00Z]) == ~U[2026-12-20 11:30:00Z]
+      assert Sites.next_run_at(daily, ~U[2026-12-20 11:00:00Z]) == ~U[2026-12-21 11:30:00Z]
+    end
+
+    test "keeps the days between for sections that publish less often", %{site: site} do
+      other = category_fixture(site, %{name: "Other", interval_hours: 48})
+      assert Sites.next_run_at(other, ~U[2026-12-20 11:40:00Z]) == ~U[2026-12-22 11:30:00Z]
+      weekly = category_fixture(site, %{name: "Weekly", interval_hours: 168})
+      assert Sites.next_run_at(weekly, ~U[2026-12-20 11:40:00Z]) == ~U[2026-12-27 11:30:00Z]
+    end
+
+    test "is the interval for sections that publish more often, and without a daily start",
+         %{scope: scope, site: site} do
+      now = ~U[2026-12-20 11:40:00Z]
+      often = category_fixture(site, %{name: "Often", interval_hours: 6})
+      assert Sites.next_run_at(often, now) == ~U[2026-12-20 17:40:00Z]
+
+      other_site = category_fixture(site_fixture(scope), %{interval_hours: 24})
+      assert Sites.next_run_at(other_site, now) == ~U[2026-12-21 11:40:00Z]
+    end
+
+    test "sets the next run when a section is claimed and when its article is done",
+         %{scope: scope, daily: daily} do
+      subscribe_user(scope)
+      now = DateTime.add(DateTime.utc_now(:second), 60)
+      assert {:ok, [claimed]} = Sites.claim_due_categories(now)
+      assert claimed.id == daily.id
+      assert reload(daily).next_run_at == Sites.next_run_at(daily, now)
+
+      assert {:ok, done} = Sites.record_run(daily, :ok)
+      assert done.next_run_at == Sites.next_run_at(daily, done.last_run_at)
+    end
+  end
+
   test "claim_due_categories/1 only claims sections of accounts that may publish" do
     now = DateTime.add(DateTime.utc_now(:second), 60)
     section = fn scope -> scope |> site_fixture() |> category_fixture() end

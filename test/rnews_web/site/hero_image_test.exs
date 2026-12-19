@@ -128,6 +128,9 @@ defmodule RNewsWeb.Site.HeroImageTest do
           do: assert_hero(site, Paths.tag_path(locale, tag.slug), hero)
 
       # The next page of stories has no guide, so no image either.
+      for n <- 4..21,
+          do: category |> article_fixture(%{title: "Coin #{n}"}) |> Tags.put_tags(["Bitcoin"])
+
       html = site_conn(site) |> get("/how-bitcoin-works?page=2") |> html_response(200)
       refute html =~ ~s(id="hero")
     end

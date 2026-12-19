@@ -35,7 +35,9 @@ your own domain.
   Japanese, Korean, Chinese, Swahili, Hausa, Zulu, Yoruba, Amharic, Igbo, Twi and
   Afrikaans. Article text, category names and the site's own
   interface are all translated, and pages carry `hreflang` alternates and a
-  multilingual sitemap. The standard plan has English and two more; Enterprise
+  multilingual sitemap, a Google News sitemap and RSS feeds. A site's
+  `home_titles` hold its front page's title for search engines in each language;
+  without one it lists the site's sections. The standard plan has English and two more; Enterprise
   has them all (see Billing).
 - **Found by search engines.** New and changed articles go to Bing, Yandex,
   Naver, Seznam and Yep through [IndexNow](https://www.indexnow.org) every 15

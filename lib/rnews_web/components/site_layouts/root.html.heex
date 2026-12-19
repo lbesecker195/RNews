@@ -13,8 +13,15 @@
     <link :if={!assigns[:noindex]} rel="canonical" href={@canonical_url} />
     <%= if !assigns[:noindex] do %>
       <link :for={{lang, href} <- @alternates} rel="alternate" hreflang={lang} href={href} />
-      <link rel="alternate" hreflang="x-default" href={@x_default_url} />
+      <link :if={@alternates != []} rel="alternate" hreflang="x-default" href={@x_default_url} />
     <% end %>
+    <link
+      :if={assigns[:rss_path]}
+      rel="alternate"
+      type="application/rss+xml"
+      title={@page_title}
+      href={@rss_path}
+    />
     <meta property="og:site_name" content={@current_site.name} />
     <meta property="og:title" content={@page_title} />
     <meta property="og:type" content={@og_type} />

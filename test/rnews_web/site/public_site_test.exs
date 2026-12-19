@@ -526,7 +526,11 @@ defmodule RNewsWeb.PublicSiteTest do
       assert site_conn(site) |> get("/batteries.png") |> response(404)
     end
 
-    test "a tag's page starts with its guide, which has no links", %{site: site, tag: tag} do
+    test "a tag's page starts with its guide, which has no links", %{
+      site: site,
+      category: category,
+      tag: tag
+    } do
       body = "Batteries store energy.\n\n## Inside a cell\n\nThey have <two> ends."
 
       Tags.put_guide(tag.id, "en", %{
@@ -550,6 +554,9 @@ defmodule RNewsWeb.PublicSiteTest do
       refute html =~ "Every article is written from published reporting."
 
       # Not again on the next page of stories.
+      for n <- 3..21,
+          do: category |> article_fixture(%{title: "Cell #{n}"}) |> Tags.put_tags(["Batteries"])
+
       html = site_conn(site) |> get("/how-batteries-work?page=2") |> html_response(200)
       refute html =~ "Batteries store energy."
     end
@@ -663,7 +670,8 @@ defmodule RNewsWeb.PublicSiteTest do
 
   test "robots.txt names the site's sitemap", %{site: site} do
     assert site_conn(site) |> get("/robots.txt") |> response(200) ==
-             "User-agent: *\nAllow: /\n\nSitemap: http://acme.localhost:4031/sitemap.xml\n"
+             "User-agent: *\nAllow: /\n\nSitemap: http://acme.localhost:4031/sitemap.xml\n" <>
+               "Sitemap: http://acme.localhost:4031/sitemaps/news.xml\n"
 
     # The dashboard's has none.
     assert build_conn() |> get("/robots.txt") |> response(200) == "User-agent: *\nAllow: /\n"
@@ -908,8 +916,10 @@ defmodule RNewsWeb.PublicSiteTest do
     end
 
     test "keeps its keyword across reloads, pages of a list and domain verification", %{
-      site: site
+      site: site,
+      category: category
     } do
+      for _ <- 1..20, do: article_fixture(category)
       anchor = fn path -> site_conn(site) |> get(path) |> html_response(200) |> anchor() end
       first = anchor.("/category/electric-vehicles")
 

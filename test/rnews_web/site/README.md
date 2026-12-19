@@ -7,6 +7,7 @@ Tests of the news sites.
 - `interlinks_test.exs`: Links inside an article's text.
 - `powered_by_test.exs`: The footer link.
 - `public_site_test.exs`: Every page of a news site, in several languages.
+- `search_test.exs`: Titles, canonical pages, sitemaps and feeds.
 
 ## See it live
 

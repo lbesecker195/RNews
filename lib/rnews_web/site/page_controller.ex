@@ -13,6 +13,7 @@ defmodule RNewsWeb.Site.PageController do
 
   @per_page 20
   @min_links 3
+  @description_length 160
 
   plug :put_locale
   plug :load_menu
@@ -34,10 +35,11 @@ defmodule RNewsWeb.Site.PageController do
 
     conn
     |> put_seo(
-      title: site.name,
-      description: site.tagline || site.name,
+      title: "#{home_title(conn)} · #{site.name}",
+      description: describe(if(locale == Locales.source(), do: site.tagline), articles),
       path_fun: &Paths.home_path/1
     )
+    |> assign(:rss_path, Paths.rss_path(locale))
     |> render(:home, articles: articles, sections: sections)
   end
 
@@ -64,20 +66,21 @@ defmodule RNewsWeb.Site.PageController do
           )
 
         name = Category.localized_name(category, locale)
+        # Its first search phrase, such as "Latest AI news today", or its name.
+        heading = Sites.headline_keyword(category, locale, 0)
+        title = if heading == name, do: latest_news([name]), else: heading
 
         conn
         |> put_seo(
-          title: "#{name} · #{site.name}",
-          description:
-            dgettext("site", "The latest %{category} news from %{site}.",
-              category: name,
-              site: site.name
-            ),
-          path_fun: &Paths.category_path(&1, category.slug)
+          title: "#{title} · #{site.name}",
+          description: describe(latest_from(name, site), articles),
+          path_fun: &Paths.category_path(&1, category.slug),
+          page: page
         )
         |> assign(:current_category, category)
-        |> render(:listing,
-          heading: name,
+        |> assign(:rss_path, Paths.rss_path(locale, category.slug))
+        |> render_list(
+          heading: heading,
           guide: nil,
           hero: nil,
           list_path: Paths.category_path(locale, category.slug),
@@ -127,18 +130,15 @@ defmodule RNewsWeb.Site.PageController do
           description:
             if(guide,
               do: guide.summary,
-              else:
-                dgettext("site", "The latest %{category} news from %{site}.",
-                  category: names[locale],
-                  site: site.name
-                )
+              else: describe(latest_from(names[locale], site), articles)
             ),
           type: if(guide, do: "article"),
+          page: page,
           path_fun: &if(names[&1], do: Paths.tag_path(&1, tag.slug), else: Paths.home_path(&1)),
           locales: Map.keys(names),
           image: hero && hero.share
         )
-        |> render(:listing,
+        |> render_list(
           heading: names[locale],
           guide: guide,
           hero: hero,
@@ -150,6 +150,13 @@ defmodule RNewsWeb.Site.PageController do
           has_next?: length(articles) > @per_page
         )
     end
+  end
+
+  # A page past the end of a list leads to its start.
+  defp render_list(conn, assigns) do
+    if assigns[:page] > 1 and assigns[:articles] == [],
+      do: redirect(conn, to: assigns[:list_path]),
+      else: render(conn, :listing, assigns)
   end
 
   defp guide_hero(site, tag) do
@@ -324,24 +331,88 @@ defmodule RNewsWeb.Site.PageController do
 
   # Title, description, canonical URL and the hreflang alternates of the
   # same page in every language the site publishes, or those in `:locales`.
+  # The later pages of a list (`:page`) have other articles in each language, so
+  # they are nobody's alternates, and each is its own canonical page.
   defp put_seo(conn, opts) do
     site = conn.assigns.current_site
     base = Sites.public_url(site)
     path_fun = Keyword.fetch!(opts, :path_fun)
     locales = Sites.locales(site)
-    alternates = Enum.filter(locales, &(&1 in Keyword.get(opts, :locales, locales)))
+    page = opts[:page] || 1
+
+    alternates =
+      if page == 1,
+        do: Enum.filter(locales, &(&1 in Keyword.get(opts, :locales, locales))),
+        else: []
+
+    {title, query} =
+      if page == 1,
+        do: {opts[:title], ""},
+        else:
+          {"#{opts[:title]} · #{dgettext("site", "Page %{number}", number: page)}",
+           "?page=#{page}"}
 
     conn
-    |> assign(:page_title, opts[:title])
+    |> assign(:page_title, title)
     |> assign(:page_description, opts[:description])
     |> assign(:og_type, opts[:type] || "website")
     |> assign(:og_image, opts[:image] && base <> opts[:image])
     |> assign(:page_path, path_fun.(conn.assigns.locale))
-    |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale))
+    |> assign(:canonical_url, base <> path_fun.(conn.assigns.locale) <> query)
     |> assign(:locale_paths, Map.new(locales, &{&1, path_fun.(&1)}))
     |> assign(:alternates, Enum.map(alternates, &{Locales.html_lang(&1), base <> path_fun.(&1)}))
     |> assign(:x_default_url, base <> path_fun.(Locales.source()))
   end
+
+  defp home_title(conn) do
+    %{current_site: site, locale: locale, categories: categories} = conn.assigns
+
+    case site.home_titles do
+      %{^locale => title} ->
+        String.replace(title, "{languages}", "#{length(Sites.locales(site))}")
+
+      _ ->
+        categories |> Enum.map(&Category.localized_name(&1, locale)) |> latest_news()
+    end
+  end
+
+  # As many of the topics as a search result has room for.
+  defp latest_news([]), do: dgettext("site", "Latest")
+
+  defp latest_news(topics) do
+    count =
+      topics
+      |> Enum.scan("", &"#{&2}, #{&1}")
+      |> Enum.count(&(String.length(&1) <= 45))
+
+    dgettext("site", "Latest news: %{topics}",
+      topics: topics |> Enum.take(max(count, 1)) |> Enum.join(", ")
+    )
+  end
+
+  defp latest_from(name, site) do
+    dgettext("site", "The latest %{category} news from %{site}.", category: name, site: site.name)
+  end
+
+  # A description that changes with the news: `lead`, and as many of the newest
+  # headlines as fit, but at least one.
+  defp describe(lead, articles) do
+    [first | rest] =
+      case Enum.reject([lead | Enum.map(articles, & &1.title)], &(&1 in [nil, ""])) do
+        [] -> [""]
+        parts -> parts
+      end
+
+    Enum.reduce_while(rest, first, fn title, text ->
+      longer = text <> separator(text) <> title
+
+      if String.length(longer) <= @description_length or text == lead,
+        do: {:cont, longer},
+        else: {:halt, text}
+    end)
+  end
+
+  defp separator(text), do: if(text =~ ~r/[.!?。।۔።]$/u, do: " ", else: " · ")
 
   defp parse_page(value) do
     case Integer.parse(to_string(value)) do

@@ -36,14 +36,14 @@ msgstr "홈"
 msgid "Language"
 msgstr "언어"
 
-#: lib/rnews_web/site/page_controller.ex:380
+#: lib/rnews_web/site/page_controller.ex:440
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "최신 기사"
 
 #: lib/rnews_web/site/page_html/article.html.heex:85
-#: lib/rnews_web/site/page_html/listing.html.heex:46
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} 더 보기"
@@ -54,12 +54,12 @@ msgid "More news"
 msgstr "더 많은 뉴스"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:50
+#: lib/rnews_web/site/page_html/listing.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "새 기사는 작성되는 즉시 여기에 표시됩니다."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:80
+#: lib/rnews_web/site/page_html/listing.html.heex:86
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "더 최근 기사"
@@ -69,12 +69,12 @@ msgstr "더 최근 기사"
 msgid "No articles yet"
 msgstr "아직 기사가 없습니다"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:88
+#: lib/rnews_web/site/page_html/listing.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "이전 기사"
 
-#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_controller.ex:350
 #: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -85,7 +85,7 @@ msgstr "페이지를 찾을 수 없습니다"
 msgid "Sections"
 msgstr "섹션"
 
-#: lib/rnews_web/site/page_controller.ex:394
+#: lib/rnews_web/site/page_controller.ex:454
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}의 최신 %{category} 뉴스."
@@ -120,12 +120,22 @@ msgstr "이 기사를 영어로 읽기:"
 msgid "Topics"
 msgstr "주제"
 
-#: lib/rnews_web/site/page_controller.ex:388
+#: lib/rnews_web/site/page_controller.ex:448
 #, elixir-autogen, elixir-format
 msgid "Latest news: %{topics}"
 msgstr "최신 뉴스: %{topics}"
 
-#: lib/rnews_web/site/page_controller.ex:352
+#: lib/rnews_web/site/page_controller.ex:412
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr "%{number}페이지"
+
+#: lib/rnews_web/site/page_controller.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{category} news: %{month}"
+msgstr "%{category} 뉴스: %{month}"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:108
+#, elixir-autogen, elixir-format
+msgid "Archive"
+msgstr "아카이브"

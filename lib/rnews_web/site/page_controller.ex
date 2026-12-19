@@ -81,6 +81,7 @@ defmodule RNewsWeb.Site.PageController do
         |> assign(:rss_path, Paths.rss_path(locale, category.slug))
         |> render_list(
           heading: heading,
+          months: News.list_months(category, locale),
           guide: nil,
           hero: nil,
           list_path: Paths.category_path(locale, category.slug),
@@ -89,6 +90,65 @@ defmodule RNewsWeb.Site.PageController do
           has_next?: page * @per_page < total
         )
     end
+  end
+
+  @doc "All of a category's articles of one month."
+  def archive(conn, %{"category" => slug, "month" => month} = params) do
+    site = conn.assigns.current_site
+    locale = conn.assigns.locale
+    category = Sites.get_public_category(site, slug)
+    renamed = if is_nil(category), do: Sites.get_renamed_category(site, slug)
+
+    case Date.from_iso8601(month <> "-01") do
+      {:ok, first} when renamed != nil ->
+        moved(conn, Paths.archive_path(locale, renamed.slug, first))
+
+      {:ok, first} when category != nil ->
+        case News.list_month(category, locale, first) do
+          [] -> not_found(conn, params)
+          articles -> show_archive(conn, category, first, articles)
+        end
+
+      _ ->
+        not_found(conn, params)
+    end
+  end
+
+  defp show_archive(conn, category, month, articles) do
+    %{current_site: site, locale: locale} = conn.assigns
+    locales = News.month_locales(category, month)
+
+    heading =
+      dgettext("site", "%{category} news: %{month}",
+        category: Category.localized_name(category, locale),
+        month: Locales.month_year(locale, month)
+      )
+
+    conn
+    |> put_seo(
+      title: "#{heading} · #{site.name}",
+      description: describe(heading, articles),
+      path_fun:
+        &if(&1 in locales,
+          do: Paths.archive_path(&1, category.slug, month),
+          else: Paths.category_path(&1, category.slug)
+        ),
+      locales: locales
+    )
+    |> assign(:current_category, category)
+    |> assign(:rss_path, Paths.rss_path(locale, category.slug))
+    |> render(:listing,
+      heading: heading,
+      keyword: Sites.headline_keyword(category, locale, 0),
+      guide: nil,
+      hero: nil,
+      month: month,
+      months: News.list_months(category, locale),
+      list_path: Paths.archive_path(locale, category.slug, month),
+      articles: articles,
+      page: 1,
+      has_next?: false
+    )
   end
 
   @doc "`/es` is a language's front page, and `/bitcoin` a tag's page in English."

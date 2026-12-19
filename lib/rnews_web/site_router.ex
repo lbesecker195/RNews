@@ -8,6 +8,7 @@ defmodule RNewsWeb.SiteRouter do
   and every translation under its locale (`/es`, `/es/category/...`,
   `/es/bitcoin`). Articles have the locale first in
   every language, as they did on the older RNews1 (`/en/crypto/:slug/2026-12-11`).
+  A category has an archive of each month (`/category/crypto/2026-12`).
   A renamed category's old pages, and its articles' old addresses, redirect.
   Any other address leads to a category or the front page
   (`RNewsWeb.Site.MissingPage`).
@@ -50,6 +51,8 @@ defmodule RNewsWeb.SiteRouter do
     get "/", PageController, :home
     get "/category/:category", PageController, :category
     get "/:locale/category/:category", PageController, :category
+    get "/category/:category/:month", PageController, :archive
+    get "/:locale/category/:category/:month", PageController, :archive
     get "/:locale/:category/:slug/:date", PageController, :article
 
     # Where articles and tags were until December 2026. These redirect.

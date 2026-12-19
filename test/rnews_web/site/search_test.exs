@@ -107,6 +107,81 @@ defmodule RNewsWeb.Site.SearchTest do
     end
   end
 
+  describe "a category's archive" do
+    setup %{category: category} do
+      november =
+        article_fixture(category, %{title: "Old", published_at: ~U[2026-11-30 23:59:59Z]})
+
+      december =
+        article_fixture(category, %{title: "New", published_at: ~U[2026-12-01 00:00:00Z]})
+
+      translation_fixture(december, "es", %{title: "Nuevo"})
+      %{november: november, december: december}
+    end
+
+    test "has a page for each month", %{site: site, november: november, december: december} do
+      path = "/category/electric-vehicles/2026-12"
+      html = site_conn(site) |> get(path) |> html_response(200)
+      document = LazyHTML.from_document(html)
+      heading = LazyHTML.query(document, "h1 > a[href='']")
+
+      assert heading |> LazyHTML.text() |> String.trim() ==
+               "Electric Vehicles news: December 2026"
+
+      assert html =~ article_path(december)
+      refute html =~ article_path(november)
+
+      links = LazyHTML.query(document, "#archive a")
+      assert LazyHTML.attribute(links, "href") == [path, "/category/electric-vehicles/2026-11"]
+      assert LazyHTML.attribute(links, "aria-current") == ["page"]
+
+      page = page_head(site, path)
+      assert page.title == "Electric Vehicles news: December 2026 · Acme Gazette"
+      assert page.description == "Electric Vehicles news: December 2026 · New"
+      assert page.canonical == [@base <> path]
+      # There is nothing in Japanese yet.
+      assert page.languages == ["en", "es", "x-default"]
+    end
+
+    test "is linked from the category and is in the sitemaps", %{site: site} do
+      html = site_conn(site) |> get("/es/category/electric-vehicles") |> html_response(200)
+      links = html |> LazyHTML.from_document() |> LazyHTML.query("#archive a")
+      assert LazyHTML.attribute(links, "href") == ["/es/category/electric-vehicles/2026-12"]
+      assert links |> LazyHTML.text() |> String.trim() == "diciembre de 2026"
+
+      xml = site_conn(site) |> get("/sitemaps/en.xml") |> response(200)
+
+      for month <- ~w(2026-11 2026-12),
+          do: assert(xml =~ "electric-vehicles/#{month}</loc><lastmod>")
+
+      xml = site_conn(site) |> get("/sitemaps/es.xml") |> response(200)
+      assert xml =~ "/es/category/electric-vehicles/2026-12</loc>"
+      refute xml =~ "2026-11"
+    end
+
+    test "leads to the category for a month without articles", %{site: site, category: category} do
+      for month <- ~w(2026-10 2026-13 nope) do
+        assert site_conn(site)
+               |> get("/category/electric-vehicles/#{month}")
+               |> redirected_to(301) == "/category/electric-vehicles"
+      end
+
+      {:ok, _} = RNews.Sites.update_category(category, %{slug: "cars"})
+
+      assert site_conn(site)
+             |> get("/es/category/electric-vehicles/2026-12")
+             |> redirected_to(301) == "/es/category/cars/2026-12"
+    end
+
+    test "names the month in every language" do
+      for locale <- RNews.Locales.all() do
+        names = for m <- 1..12, do: RNews.Locales.month_year(locale, Date.new!(2026, m, 1))
+        assert length(Enum.uniq(names)) == 12
+        assert Enum.all?(names, &(&1 =~ "2026"))
+      end
+    end
+  end
+
   describe "sitemaps" do
     test "say when the front page, a category and a guide changed", %{
       site: site,

@@ -105,6 +105,10 @@ defmodule RNewsWeb.Site.SitemapController do
       [{Paths.home_path(locale), newest |> Map.values() |> latest()}] ++
         Enum.map(categories, &{Paths.category_path(locale, &1.slug), newest[&1.slug]}) ++
         Enum.map(
+          News.list_months(site, locale),
+          &{Paths.archive_path(locale, &1.category, &1.month), &1.updated_at}
+        ) ++
+        Enum.map(
           Tags.list_for_sitemap(site, locale),
           &{Paths.tag_path(locale, &1.slug), &1.updated_at}
         ) ++

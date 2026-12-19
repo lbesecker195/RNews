@@ -42,6 +42,8 @@ your own domain.
 - **Found by search engines.** New and changed articles go to Bing, Yandex,
   Naver, Seznam and Yep through [IndexNow](https://www.indexnow.org) every 15
   minutes (`RNews.IndexNow`). Google does not take part; it reads the sitemap.
+- **Monthly archives.** Every category has a page with all of a month's articles
+  (`/category/science/2026-12`), in each language, linked from the category.
 - **No dead ends.** An address without a page redirects (301) to the category it
   names (`/es/science/old-story` to `/es/category/science`), or to the front
   page. Only files, hidden paths and the API answer 404.

@@ -36,14 +36,14 @@ msgstr "প্রচ্ছদ"
 msgid "Language"
 msgstr "ভাষা"
 
-#: lib/rnews_web/site/page_controller.ex:380
+#: lib/rnews_web/site/page_controller.ex:440
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "সর্বশেষ"
 
 #: lib/rnews_web/site/page_html/article.html.heex:85
-#: lib/rnews_web/site/page_html/listing.html.heex:46
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} বিভাগের আরও খবর"
@@ -54,12 +54,12 @@ msgid "More news"
 msgstr "আরও খবর"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:50
+#: lib/rnews_web/site/page_html/listing.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "নতুন খবর লেখা হওয়ামাত্রই এখানে দেখা যাবে।"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:80
+#: lib/rnews_web/site/page_html/listing.html.heex:86
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "নতুনতর"
@@ -69,12 +69,12 @@ msgstr "নতুনতর"
 msgid "No articles yet"
 msgstr "এখনও কোনো খবর নেই"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:88
+#: lib/rnews_web/site/page_html/listing.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "পুরোনো"
 
-#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_controller.ex:350
 #: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -85,7 +85,7 @@ msgstr "পাতাটি পাওয়া যায়নি"
 msgid "Sections"
 msgstr "বিভাগ"
 
-#: lib/rnews_web/site/page_controller.ex:394
+#: lib/rnews_web/site/page_controller.ex:454
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site} থেকে %{category} বিভাগের সর্বশেষ খবর।"
@@ -120,12 +120,22 @@ msgstr "এই প্রতিবেদনটি ইংরেজিতে পড
 msgid "Topics"
 msgstr "বিষয়"
 
-#: lib/rnews_web/site/page_controller.ex:388
+#: lib/rnews_web/site/page_controller.ex:448
 #, elixir-autogen, elixir-format
 msgid "Latest news: %{topics}"
 msgstr "সর্বশেষ খবর: %{topics}"
 
-#: lib/rnews_web/site/page_controller.ex:352
+#: lib/rnews_web/site/page_controller.ex:412
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr "পৃষ্ঠা %{number}"
+
+#: lib/rnews_web/site/page_controller.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{category} news: %{month}"
+msgstr "%{category} বিভাগের খবর: %{month}"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:108
+#, elixir-autogen, elixir-format
+msgid "Archive"
+msgstr "আর্কাইভ"

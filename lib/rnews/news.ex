@@ -243,6 +243,75 @@ defmodule RNews.News do
     |> Repo.aggregate(:count)
   end
 
+  @doc """
+  The months in which a category, or each category of a site, has articles that
+  can be read in `locale`, newest first, as `%{category: slug, month: first day,
+  updated_at: time}`.
+  """
+  def list_months(%Category{id: id}, locale),
+    do: from(a in Article, as: :article, where: a.category_id == ^id) |> months(locale)
+
+  def list_months(%Site{id: id}, locale),
+    do: from(a in Article, as: :article, where: a.site_id == ^id) |> months(locale)
+
+  defp months(query, locale) do
+    query =
+      from(a in query,
+        join: c in assoc(a, :category),
+        group_by: [c.slug, fragment("date_trunc('month', ?)::date", a.published_at)],
+        order_by: [
+          desc: fragment("date_trunc('month', ?)::date", a.published_at),
+          asc: c.slug
+        ],
+        select: %{
+          category: c.slug,
+          month: type(fragment("date_trunc('month', ?)::date", a.published_at), :date),
+          updated_at: max(a.updated_at)
+        }
+      )
+      |> only_translated(locale)
+
+    query =
+      if locale == Locales.source(),
+        do: query,
+        else: select_merge(query, [translation: t], %{updated_at: max(t.updated_at)})
+
+    Repo.all(query)
+  end
+
+  @doc "A category's articles of the month that starts on `first`, newest first, in `locale`."
+  def list_month(%Category{} = category, locale, %Date{} = first) do
+    category
+    |> in_month(first)
+    |> order_by([a], desc: a.published_at, desc: a.id)
+    |> preload(:category)
+    |> only_translated(locale)
+    |> preload_translation(locale)
+    |> Repo.all()
+    |> Enum.map(&localize(&1, locale))
+  end
+
+  @doc "The languages in which a category has articles of the month that starts on `first`."
+  def month_locales(%Category{} = category, %Date{} = first) do
+    translated =
+      from(a in in_month(category, first),
+        join: t in ArticleTranslation,
+        on: t.article_id == a.id,
+        distinct: true,
+        select: t.locale
+      )
+
+    [Locales.source() | Repo.all(translated)]
+  end
+
+  defp in_month(%Category{id: id}, first) do
+    start = DateTime.new!(first, ~T[00:00:00])
+    next = first |> Date.end_of_month() |> Date.add(1) |> DateTime.new!(~T[00:00:00])
+
+    from a in Article,
+      where: a.category_id == ^id and a.published_at >= ^start and a.published_at < ^next
+  end
+
   @doc "The languages an article can be read in, English first."
   def article_locales(%Article{id: id}) do
     translations =

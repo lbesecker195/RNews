@@ -21,6 +21,11 @@ defmodule RNews.Sites.Site do
     # The front page's title for search engines, by language. `{languages}` in
     # one is how many languages the site has.
     field :home_titles, :map, default: %{}
+    # When sections that publish once a day, or less often, start writing, in
+    # `time_zone`, such as "America/Los_Angeles". Without it they start a whole
+    # interval after their last run ended, a little later each day.
+    field :daily_start, :time
+    field :time_zone, :string, default: "Etc/UTC"
     field :custom_domain, :string
     field :domain_verified_at, :utc_datetime
     field :accent_color, :string, default: "#b91c1c"

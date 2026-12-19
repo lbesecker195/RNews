@@ -82,7 +82,10 @@ The categories in `www`, live:
 ## How an article is made
 
 `RNews.Workers.Scheduler` runs every 5 minutes and queues an
-`RNews.Workers.GenerateArticle` job for each category that is due. The job runs
+`RNews.Workers.GenerateArticle` job for each category that is due. A site's
+`daily_start`, in its `time_zone`, is when its categories that publish once a
+day or less often start, so the articles are there at the same time each day;
+without one, they start a whole interval after the last run ended. The job runs
 `RNews.News.Generator`:
 
 1. **Search.** `RNews.News.GoogleNews` downloads the public Google News RSS

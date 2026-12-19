@@ -65,11 +65,12 @@ defmodule RNews.News.Writer do
     "according to police").
     - Never name #{publisher}, or another news outlet, as where a fact or a quote \
     comes from: no "CNBC reported", "told Reuters", "in an interview with \
-    Fortune" or "according to The Verge". \
+    Fortune" or "according to The Verge". Do not speak of "the article" either. \
     Keep the caution without the name when only news reports or unnamed people \
     stand behind a claim: "reportedly", "according to people familiar with the \
-    matter", "said in an interview". Name the publisher only when it is part of \
-    the news itself, as when a company or an agency announces its own work.
+    matter", "said in an interview", "one reporter said". Name the publisher \
+    only when it is part of the news itself, as when a company or an agency \
+    announces its own work.
     - Leave out the original author's opinions, and anything about the page rather \
     than the news: bylines, author bios, publication dates, newsletter and \
     subscription prompts, photo credits, related links.
@@ -270,14 +271,16 @@ defmodule RNews.News.Writer do
     #{div(target, 83)} to #{div(target, 55)} paragraphs, most important \
     news first and context after. Reach that length by explaining the facts you \
     have (what happened, who is affected, what changes and when), not by adding \
-    background, history or general statements that are not in the facts. Say \
-    each thing once: no paragraph may go over what an earlier one said, and the \
-    last one is the least important news, not a conclusion.
+    background, history, general statements or what ordinary words mean, if it \
+    is not in the facts. Say each thing once: no paragraph may go over what an \
+    earlier one said, and the last one is the least important news, not a \
+    conclusion.
     - Neutral, clear news style. Attribute claims. No first person, no opinion, \
     no calls to action, and never mention a facts list, a source text or AI.
     - Never say where the story comes from. Do not name a news outlet as the \
     source of the story, a fact or a quote: no "as first reported by CNBC", \
     "told Reuters", "in an interview with Fortune" or "according to The Verge". \
+    Never speak of "the article" or "the report" that the facts are from. \
     Where a fact is cautious \
     ("reportedly", "according to people familiar with the matter"), be as \
     cautious.

@@ -12,6 +12,8 @@ defmodule RNews.News.CreditsTest do
           "As reported by Reuters, prices fell.",
           "The account, originally published in Time, is long.",
           "Prices fell, according to reporting by Politico.",
+          "Prices fell, according to the article.",
+          "The article says prices fell.",
           "He told CNBC that prices fell.",
           "Prices fell, she said in an interview with CNBC."
         ],

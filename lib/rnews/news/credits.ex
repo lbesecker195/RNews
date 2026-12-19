@@ -9,7 +9,8 @@ defmodule RNews.News.Credits do
   @phrases [
     ~r/\b(?:first|originally|initially|previously) (?:reported|published) (?:by|in|on)\b[^.,;]*/iu,
     ~r/\bas reported (?:by|in|on)\b[^.,;]*/iu,
-    ~r/\baccording to (?:original |the original )?reporting (?:by|from|in)\b[^.,;]*/iu
+    ~r/\baccording to (?:original |the original )?reporting (?:by|from|in)\b[^.,;]*/iu,
+    ~r/\b(?:according to|as of) the article\b|\bthe article (?:says|said|notes|lists|describes|also)\b/iu
   ]
 
   @doc "Whether the title, summary or body of `article` credits an outlet."

@@ -36,14 +36,14 @@ msgstr "דף הבית"
 msgid "Language"
 msgstr "שפה"
 
-#: lib/rnews_web/site/page_controller.ex:380
+#: lib/rnews_web/site/page_controller.ex:440
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "חדשות אחרונות"
 
 #: lib/rnews_web/site/page_html/article.html.heex:85
-#: lib/rnews_web/site/page_html/listing.html.heex:46
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "עוד במדור %{category}"
@@ -54,12 +54,12 @@ msgid "More news"
 msgstr "עוד חדשות"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:50
+#: lib/rnews_web/site/page_html/listing.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "כתבות חדשות יופיעו כאן מיד לאחר כתיבתן."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:80
+#: lib/rnews_web/site/page_html/listing.html.heex:86
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "חדשות יותר"
@@ -69,12 +69,12 @@ msgstr "חדשות יותר"
 msgid "No articles yet"
 msgstr "אין עדיין כתבות"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:88
+#: lib/rnews_web/site/page_html/listing.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "ישנות יותר"
 
-#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_controller.ex:350
 #: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -85,7 +85,7 @@ msgstr "הדף לא נמצא"
 msgid "Sections"
 msgstr "מדורים"
 
-#: lib/rnews_web/site/page_controller.ex:394
+#: lib/rnews_web/site/page_controller.ex:454
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "החדשות האחרונות במדור %{category} באתר %{site}."
@@ -120,12 +120,22 @@ msgstr "קראו את הכתבה הזו באנגלית:"
 msgid "Topics"
 msgstr "נושאים"
 
-#: lib/rnews_web/site/page_controller.ex:388
+#: lib/rnews_web/site/page_controller.ex:448
 #, elixir-autogen, elixir-format
 msgid "Latest news: %{topics}"
 msgstr "חדשות אחרונות: %{topics}"
 
-#: lib/rnews_web/site/page_controller.ex:352
+#: lib/rnews_web/site/page_controller.ex:412
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr "עמוד %{number}"
+
+#: lib/rnews_web/site/page_controller.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{category} news: %{month}"
+msgstr "חדשות %{category}: %{month}"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:108
+#, elixir-autogen, elixir-format
+msgid "Archive"
+msgstr "ארכיון"

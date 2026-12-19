@@ -138,6 +138,47 @@ defmodule RNews.Locales do
     }
   }
 
+  # For "December 2026". Vietnamese, Chinese, Japanese and Korean number the
+  # months, and the other languages have theirs in `@date_names`.
+  @months %{
+    "en" =>
+      ~w(January February March April May June July August September October November December),
+    "es" =>
+      ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre),
+    "fr" =>
+      ~w(janvier février mars avril mai juin juillet août septembre octobre novembre décembre),
+    "de" =>
+      ~w(Januar Februar März April Mai Juni Juli August September Oktober November Dezember),
+    "it" =>
+      ~w(gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre),
+    "pt" =>
+      ~w(janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro),
+    "la" =>
+      ~w(Ianuarius Februarius Martius Aprilis Maius Iunius Iulius Augustus September October November December),
+    "el" =>
+      ~w(Ιανουάριος Φεβρουάριος Μάρτιος Απρίλιος Μάιος Ιούνιος Ιούλιος Αύγουστος Σεπτέμβριος Οκτώβριος Νοέμβριος Δεκέμβριος),
+    "cs" => ~w(leden únor březen duben květen červen červenec srpen září říjen listopad prosinec),
+    "hu" =>
+      ~w(január február március április május június július augusztus szeptember október november december),
+    "tr" => ~w(Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık),
+    "ru" => ~w(январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь),
+    "uk" =>
+      ~w(січень лютий березень квітень травень червень липень серпень вересень жовтень листопад грудень),
+    "he" => ~w(ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר),
+    "ar" => ~w(يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر),
+    "fa" => ~w(ژانویه فوریه مارس آوریل مه ژوئن ژوئیه اوت سپتامبر اکتبر نوامبر دسامبر),
+    "ur" => ~w(جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر),
+    "hi" => ~w(जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर),
+    "bn" => ~w(জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর),
+    "id" =>
+      ~w(Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember),
+    "sw" =>
+      ~w(Januari Februari Machi Aprili Mei Juni Julai Agosti Septemba Oktoba Novemba Desemba),
+    "am" => ~w(ጃንዩወሪ ፌብሩወሪ ማርች ኤፕሪል ሜይ ጁን ጁላይ ኦገስት ሴፕቴምበር ኦክቶበር ኖቬምበር ዲሴምበር),
+    "af" =>
+      ~w(Januarie Februarie Maart April Mei Junie Julie Augustus September Oktober November Desember)
+  }
+
   @doc "The locale articles are written in."
   def source, do: @source
 
@@ -164,6 +205,21 @@ defmodule RNews.Locales do
   browsers may not know them in. For the others, nil.
   """
   def date_names(locale), do: Map.get(@date_names, locale)
+
+  @doc "The month of a date with its year, such as \"December 2026\", in the language."
+  def month_year(locale, %Date{year: year, month: month}) do
+    case locale do
+      l when l in ["ja", "zh"] -> "#{year}年#{month}月"
+      "ko" -> "#{year}년 #{month}월"
+      "vi" -> "tháng #{month} năm #{year}"
+      "hu" -> "#{year}. #{month_name(locale, month)}"
+      l when l in ["es", "pt"] -> "#{month_name(locale, month)} de #{year}"
+      _ -> "#{month_name(locale, month)} #{year}"
+    end
+  end
+
+  defp month_name(locale, month),
+    do: Enum.at(@months[locale] || @date_names[locale].months, month - 1)
 
   @doc "Whether pages in the language may load Google AdSense."
   def adsense?(locale), do: locale not in @without_adsense

@@ -36,14 +36,14 @@ msgstr "Mwanzo"
 msgid "Language"
 msgstr "Lugha"
 
-#: lib/rnews_web/site/page_controller.ex:380
+#: lib/rnews_web/site/page_controller.ex:440
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Habari mpya"
 
 #: lib/rnews_web/site/page_html/article.html.heex:85
-#: lib/rnews_web/site/page_html/listing.html.heex:46
+#: lib/rnews_web/site/page_html/listing.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Zaidi katika %{category}"
@@ -54,12 +54,12 @@ msgid "More news"
 msgstr "Habari zaidi"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:50
+#: lib/rnews_web/site/page_html/listing.html.heex:56
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Habari mpya huonekana hapa mara tu zinapoandikwa."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:80
+#: lib/rnews_web/site/page_html/listing.html.heex:86
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Mpya zaidi"
@@ -69,12 +69,12 @@ msgstr "Mpya zaidi"
 msgid "No articles yet"
 msgstr "Bado hakuna makala"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:88
+#: lib/rnews_web/site/page_html/listing.html.heex:94
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Za zamani zaidi"
 
-#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_controller.ex:350
 #: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
@@ -85,7 +85,7 @@ msgstr "Ukurasa haujapatikana"
 msgid "Sections"
 msgstr "Sehemu"
 
-#: lib/rnews_web/site/page_controller.ex:394
+#: lib/rnews_web/site/page_controller.ex:454
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Habari mpya za %{category} kutoka %{site}."
@@ -120,12 +120,22 @@ msgstr "Soma makala hii kwa Kiingereza:"
 msgid "Topics"
 msgstr "Mada"
 
-#: lib/rnews_web/site/page_controller.ex:388
+#: lib/rnews_web/site/page_controller.ex:448
 #, elixir-autogen, elixir-format
 msgid "Latest news: %{topics}"
 msgstr "Habari mpya: %{topics}"
 
-#: lib/rnews_web/site/page_controller.ex:352
+#: lib/rnews_web/site/page_controller.ex:412
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr "Ukurasa wa %{number}"
+
+#: lib/rnews_web/site/page_controller.ex:122
+#, elixir-autogen, elixir-format
+msgid "%{category} news: %{month}"
+msgstr "Habari za %{category}: %{month}"
+
+#: lib/rnews_web/site/page_html/listing.html.heex:108
+#, elixir-autogen, elixir-format
+msgid "Archive"
+msgstr "Kumbukumbu"

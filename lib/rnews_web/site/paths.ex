@@ -10,6 +10,14 @@ defmodule RNewsWeb.Site.Paths do
   def category_path(@source, slug), do: ~p"/category/#{slug}"
   def category_path(locale, slug), do: ~p"/#{locale}/category/#{slug}"
 
+  @doc "A category's articles of one month, given any day in it: `/category/crypto/2026-12`."
+  def archive_path(@source, slug, %Date{} = date), do: ~p"/category/#{slug}/#{month(date)}"
+
+  def archive_path(locale, slug, %Date{} = date),
+    do: ~p"/#{locale}/category/#{slug}/#{month(date)}"
+
+  defp month(date), do: Calendar.strftime(date, "%Y-%m")
+
   def tag_path(@source, slug), do: ~p"/#{slug}"
   def tag_path(locale, slug), do: ~p"/#{locale}/#{slug}"
 

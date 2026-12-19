@@ -16,7 +16,7 @@ msgstr ""
 msgid "All stories"
 msgstr "모든 기사"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "첫 화면으로 돌아가기"
@@ -26,22 +26,24 @@ msgstr "첫 화면으로 돌아가기"
 msgid "Continue reading"
 msgstr "계속 읽기"
 
-#: lib/rnews_web/components/site_layouts.ex:118
+#: lib/rnews_web/components/site_layouts.ex:133
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "홈"
 
-#: lib/rnews_web/components/site_layouts.ex:62
+#: lib/rnews_web/components/site_layouts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "언어"
 
+#: lib/rnews_web/site/page_controller.ex:380
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "최신 기사"
 
-#: lib/rnews_web/site/page_html/article.html.heex:82
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} 더 보기"
@@ -52,12 +54,12 @@ msgid "More news"
 msgstr "더 많은 뉴스"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "새 기사는 작성되는 즉시 여기에 표시됩니다."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:80
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "더 최근 기사"
@@ -67,54 +69,63 @@ msgstr "더 최근 기사"
 msgid "No articles yet"
 msgstr "아직 기사가 없습니다"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "이전 기사"
 
-#: lib/rnews_web/site/page_controller.ex:245
-#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "페이지를 찾을 수 없습니다"
 
-#: lib/rnews_web/components/site_layouts.ex:111
+#: lib/rnews_web/components/site_layouts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "섹션"
 
-#: lib/rnews_web/site/page_controller.ex:72
-#: lib/rnews_web/site/page_controller.ex:114
+#: lib/rnews_web/site/page_controller.ex:394
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site}의 최신 %{category} 뉴스."
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "찾으시는 기사가 이동되었거나 더 이상 존재하지 않습니다."
 
-#: lib/rnews_web/components/site_layouts.ex:45
+#: lib/rnews_web/components/site_layouts.ex:54
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "제공:"
 
-#: lib/rnews_web/site/page_html.ex:59
+#: lib/rnews_web/site/page_html.ex:103
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "함께 읽기"
 
-#: lib/rnews_web/components/site_layouts.ex:38
+#: lib/rnews_web/components/site_layouts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "모든 기사는 공개된 보도를 바탕으로 작성됩니다."
 
-#: lib/rnews_web/site/page_html/article.html.heex:68
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "이 기사를 영어로 읽기:"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Topics"
 msgstr "주제"
+
+#: lib/rnews_web/site/page_controller.ex:388
+#, elixir-autogen, elixir-format
+msgid "Latest news: %{topics}"
+msgstr "최신 뉴스: %{topics}"
+
+#: lib/rnews_web/site/page_controller.ex:352
+#, elixir-autogen, elixir-format
+msgid "Page %{number}"
+msgstr "%{number}페이지"

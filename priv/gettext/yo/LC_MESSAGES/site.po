@@ -26,16 +26,17 @@ msgstr "Padà sí ojú ìwé àkọ́kọ́"
 msgid "Continue reading"
 msgstr "Tẹ̀síwájú láti kà"
 
-#: lib/rnews_web/components/site_layouts.ex:130
+#: lib/rnews_web/components/site_layouts.ex:133
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Ojú ìwé àkọ́kọ́"
 
-#: lib/rnews_web/components/site_layouts.ex:68
+#: lib/rnews_web/components/site_layouts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Èdè"
 
+#: lib/rnews_web/site/page_controller.ex:380
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
@@ -73,19 +74,18 @@ msgstr "Kò tíì sí ìròyìn"
 msgid "Older"
 msgstr "Àtijọ́ jù"
 
-#: lib/rnews_web/site/page_controller.ex:280
+#: lib/rnews_web/site/page_controller.ex:290
 #: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "A kò rí ojú ìwé náà"
 
-#: lib/rnews_web/components/site_layouts.ex:123
+#: lib/rnews_web/components/site_layouts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Àwọn ẹ̀ka"
 
-#: lib/rnews_web/site/page_controller.ex:72
-#: lib/rnews_web/site/page_controller.ex:131
+#: lib/rnews_web/site/page_controller.ex:394
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Ìròyìn %{category} tuntun láti ọ̀dọ̀ %{site}."
@@ -95,17 +95,17 @@ msgstr "Ìròyìn %{category} tuntun láti ọ̀dọ̀ %{site}."
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Ìròyìn tí ẹ ń wá ti kúrò níbí tàbí kò sí mọ́."
 
-#: lib/rnews_web/components/site_layouts.ex:51
+#: lib/rnews_web/components/site_layouts.ex:54
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Agbára láti ọ̀dọ̀:"
 
-#: lib/rnews_web/site/page_html.ex:78
+#: lib/rnews_web/site/page_html.ex:103
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Tún kà"
 
-#: lib/rnews_web/components/site_layouts.ex:42
+#: lib/rnews_web/components/site_layouts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "A kọ gbogbo àpilẹ̀kọ láti inú àwọn ìròyìn tí a ti tẹ̀ jáde."
@@ -119,3 +119,13 @@ msgstr "Ka àpilẹ̀kọ yìí ní èdè Gẹ̀ẹ́sì:"
 #, elixir-autogen, elixir-format
 msgid "Topics"
 msgstr "Àwọn àkòrí"
+
+#: lib/rnews_web/site/page_controller.ex:388
+#, elixir-autogen, elixir-format
+msgid "Latest news: %{topics}"
+msgstr "Ìròyìn tuntun: %{topics}"
+
+#: lib/rnews_web/site/page_controller.ex:352
+#, elixir-autogen, elixir-format
+msgid "Page %{number}"
+msgstr "Ojú ìwé %{number}"

@@ -19,6 +19,14 @@ defmodule RNewsWeb.Site.Paths do
     ~p"/#{locale}/#{category}/#{slug}/#{date}"
   end
 
+  def rss_path(@source), do: ~p"/rss.xml"
+  def rss_path(locale), do: ~p"/#{locale}/rss.xml"
+
+  @doc "The feed of a category."
+  def rss_path(@source, slug), do: ~p"/category/#{slug}/rss.xml"
+  def rss_path(locale, slug), do: ~p"/#{locale}/category/#{slug}/rss.xml"
+
+  @doc "The sitemap of a language. The one named `news` has the last two days' articles."
   def sitemap_path(locale), do: ~p"/sitemaps/#{locale <> ".xml"}"
 
   def articles_api_path(category_slug), do: ~p"/api/categories/#{category_slug}/articles"

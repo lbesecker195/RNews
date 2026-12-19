@@ -16,7 +16,7 @@ msgstr ""
 msgid "All stories"
 msgstr "تمام خبریں"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "صفحۂ اول پر واپس جائیں"
@@ -26,22 +26,24 @@ msgstr "صفحۂ اول پر واپس جائیں"
 msgid "Continue reading"
 msgstr "مزید پڑھیں"
 
-#: lib/rnews_web/components/site_layouts.ex:118
+#: lib/rnews_web/components/site_layouts.ex:133
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "سرورق"
 
-#: lib/rnews_web/components/site_layouts.ex:62
+#: lib/rnews_web/components/site_layouts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "زبان"
 
+#: lib/rnews_web/site/page_controller.ex:380
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "تازہ ترین"
 
-#: lib/rnews_web/site/page_html/article.html.heex:82
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "%{category} سے مزید"
@@ -52,12 +54,12 @@ msgid "More news"
 msgstr "مزید خبریں"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "نئی خبریں لکھے جاتے ہی یہاں نظر آئیں گی۔"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:80
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "نئی خبریں"
@@ -67,54 +69,63 @@ msgstr "نئی خبریں"
 msgid "No articles yet"
 msgstr "ابھی کوئی مضمون نہیں"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "پرانی خبریں"
 
-#: lib/rnews_web/site/page_controller.ex:245
-#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "صفحہ نہیں ملا"
 
-#: lib/rnews_web/components/site_layouts.ex:111
+#: lib/rnews_web/components/site_layouts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "شعبے"
 
-#: lib/rnews_web/site/page_controller.ex:72
-#: lib/rnews_web/site/page_controller.ex:114
+#: lib/rnews_web/site/page_controller.ex:394
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "%{site} سے %{category} کی تازہ ترین خبریں۔"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "آپ جو خبر تلاش کر رہے ہیں وہ منتقل ہو چکی ہے یا اب موجود نہیں۔"
 
-#: lib/rnews_web/components/site_layouts.ex:45
+#: lib/rnews_web/components/site_layouts.ex:54
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "بہ تعاون:"
 
-#: lib/rnews_web/site/page_html.ex:59
+#: lib/rnews_web/site/page_html.ex:103
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "یہ بھی پڑھیں"
 
-#: lib/rnews_web/components/site_layouts.ex:38
+#: lib/rnews_web/components/site_layouts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "ہر مضمون شائع شدہ خبروں کی بنیاد پر لکھا گیا ہے۔"
 
-#: lib/rnews_web/site/page_html/article.html.heex:68
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "یہ مضمون انگریزی میں پڑھیں:"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Topics"
 msgstr "موضوعات"
+
+#: lib/rnews_web/site/page_controller.ex:388
+#, elixir-autogen, elixir-format
+msgid "Latest news: %{topics}"
+msgstr "تازہ ترین خبریں: %{topics}"
+
+#: lib/rnews_web/site/page_controller.ex:352
+#, elixir-autogen, elixir-format
+msgid "Page %{number}"
+msgstr "صفحہ %{number}"

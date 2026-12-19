@@ -4,6 +4,8 @@ The public news sites. These pages have no session, no forms and no `app.js`, so
 they load fast and work on any domain.
 
 - `api_controller.ex`: The article API on a news site's own host.
+- `feed_controller.ex`: The RSS feeds of a news site and of each of its
+  categories, in every language.
 - `hero_image.ex`: The picture at the top of an article, or of the guide on a
   tag's page.
 - `hindi_host.ex`: Sends an older Hindi site's address, `hindi.rnews1.com`, to the
@@ -21,7 +23,9 @@ they load fast and work on any domain.
   of our own sites, and for other pages one of the 566 keywords in
   `priv/powered_by_keywords.csv`, the same on every load of a page.
 - `sitemap_controller.ex`: What a news site has for search engines: robots.txt,
-  its sitemaps, and the key that lets `RNews.IndexNow` send its new pages.
+  its sitemaps, with one of the last two days' news, and the key that lets
+  `RNews.IndexNow` send its new pages.
+- `xml.ex`: What the sitemaps and feeds share.
 
 ## See it live
 

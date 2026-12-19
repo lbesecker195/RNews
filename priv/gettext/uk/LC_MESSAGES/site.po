@@ -16,7 +16,7 @@ msgstr ""
 msgid "All stories"
 msgstr "Усі новини"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "Повернутися на головну"
@@ -26,22 +26,24 @@ msgstr "Повернутися на головну"
 msgid "Continue reading"
 msgstr "Читати далі"
 
-#: lib/rnews_web/components/site_layouts.ex:118
+#: lib/rnews_web/components/site_layouts.ex:133
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Головна"
 
-#: lib/rnews_web/components/site_layouts.ex:62
+#: lib/rnews_web/components/site_layouts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Мова"
 
+#: lib/rnews_web/site/page_controller.ex:380
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Останні новини"
 
-#: lib/rnews_web/site/page_html/article.html.heex:82
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Більше в рубриці «%{category}»"
@@ -52,12 +54,12 @@ msgid "More news"
 msgstr "Більше новин"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Нові матеріали з’являтимуться тут одразу після написання."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:80
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Новіші"
@@ -67,54 +69,63 @@ msgstr "Новіші"
 msgid "No articles yet"
 msgstr "Статей поки немає"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Старіші"
 
-#: lib/rnews_web/site/page_controller.ex:245
-#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Сторінку не знайдено"
 
-#: lib/rnews_web/components/site_layouts.ex:111
+#: lib/rnews_web/components/site_layouts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Рубрики"
 
-#: lib/rnews_web/site/page_controller.ex:72
-#: lib/rnews_web/site/page_controller.ex:114
+#: lib/rnews_web/site/page_controller.ex:394
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Останні новини рубрики «%{category}» на %{site}."
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Новину, яку ви шукаєте, переміщено, або її більше не існує."
 
-#: lib/rnews_web/components/site_layouts.ex:45
+#: lib/rnews_web/components/site_layouts.ex:54
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Працює на:"
 
-#: lib/rnews_web/site/page_html.ex:59
+#: lib/rnews_web/site/page_html.ex:103
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Читайте також"
 
-#: lib/rnews_web/components/site_layouts.ex:38
+#: lib/rnews_web/components/site_layouts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "Кожна стаття написана на основі опублікованих матеріалів."
 
-#: lib/rnews_web/site/page_html/article.html.heex:68
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Читайте цю статтю англійською:"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Topics"
 msgstr "Теми"
+
+#: lib/rnews_web/site/page_controller.ex:388
+#, elixir-autogen, elixir-format
+msgid "Latest news: %{topics}"
+msgstr "Останні новини: %{topics}"
+
+#: lib/rnews_web/site/page_controller.ex:352
+#, elixir-autogen, elixir-format
+msgid "Page %{number}"
+msgstr "Сторінка %{number}"

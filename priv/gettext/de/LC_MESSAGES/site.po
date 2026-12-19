@@ -16,7 +16,7 @@ msgstr ""
 msgid "All stories"
 msgstr "Alle Artikel"
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:18
+#: lib/rnews_web/site/page_html/not_found.html.heex:20
 #, elixir-autogen, elixir-format
 msgid "Back to the front page"
 msgstr "Zurück zur Startseite"
@@ -26,22 +26,24 @@ msgstr "Zurück zur Startseite"
 msgid "Continue reading"
 msgstr "Weiterlesen"
 
-#: lib/rnews_web/components/site_layouts.ex:118
+#: lib/rnews_web/components/site_layouts.ex:133
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr "Startseite"
 
-#: lib/rnews_web/components/site_layouts.ex:62
+#: lib/rnews_web/components/site_layouts.ex:71
 #, elixir-autogen, elixir-format
 msgid "Language"
 msgstr "Sprache"
 
+#: lib/rnews_web/site/page_controller.ex:380
 #: lib/rnews_web/site/page_html/home.html.heex:47
 #, elixir-autogen, elixir-format
 msgid "Latest"
 msgstr "Neueste"
 
-#: lib/rnews_web/site/page_html/article.html.heex:82
+#: lib/rnews_web/site/page_html/article.html.heex:85
+#: lib/rnews_web/site/page_html/listing.html.heex:46
 #, elixir-autogen, elixir-format
 msgid "More in %{category}"
 msgstr "Mehr aus %{category}"
@@ -52,12 +54,12 @@ msgid "More news"
 msgstr "Weitere Nachrichten"
 
 #: lib/rnews_web/site/page_html/home.html.heex:14
-#: lib/rnews_web/site/page_html/listing.html.heex:14
+#: lib/rnews_web/site/page_html/listing.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "New stories appear here as soon as they are written."
 msgstr "Neue Artikel erscheinen hier, sobald sie geschrieben sind."
 
-#: lib/rnews_web/site/page_html/listing.html.heex:44
+#: lib/rnews_web/site/page_html/listing.html.heex:80
 #, elixir-autogen, elixir-format
 msgid "Newer"
 msgstr "Neuere"
@@ -67,54 +69,63 @@ msgstr "Neuere"
 msgid "No articles yet"
 msgstr "Noch keine Artikel"
 
-#: lib/rnews_web/site/page_html/listing.html.heex:52
+#: lib/rnews_web/site/page_html/listing.html.heex:88
 #, elixir-autogen, elixir-format
 msgid "Older"
 msgstr "Ältere"
 
-#: lib/rnews_web/site/page_controller.ex:245
-#: lib/rnews_web/site/page_html/not_found.html.heex:10
+#: lib/rnews_web/site/page_controller.ex:290
+#: lib/rnews_web/site/page_html/not_found.html.heex:11
 #, elixir-autogen, elixir-format
 msgid "Page not found"
 msgstr "Seite nicht gefunden"
 
-#: lib/rnews_web/components/site_layouts.ex:111
+#: lib/rnews_web/components/site_layouts.ex:126
 #, elixir-autogen, elixir-format
 msgid "Sections"
 msgstr "Rubriken"
 
-#: lib/rnews_web/site/page_controller.ex:72
-#: lib/rnews_web/site/page_controller.ex:114
+#: lib/rnews_web/site/page_controller.ex:394
 #, elixir-autogen, elixir-format
 msgid "The latest %{category} news from %{site}."
 msgstr "Die neuesten Nachrichten zu %{category} von %{site}."
 
-#: lib/rnews_web/site/page_html/not_found.html.heex:12
+#: lib/rnews_web/site/page_html/not_found.html.heex:14
 #, elixir-autogen, elixir-format
 msgid "The story you are looking for has moved or no longer exists."
 msgstr "Der gesuchte Artikel wurde verschoben oder existiert nicht mehr."
 
-#: lib/rnews_web/components/site_layouts.ex:45
+#: lib/rnews_web/components/site_layouts.ex:54
 #, elixir-autogen, elixir-format
 msgid "Powered by:"
 msgstr "Bereitgestellt von:"
 
-#: lib/rnews_web/site/page_html.ex:59
+#: lib/rnews_web/site/page_html.ex:103
 #, elixir-autogen, elixir-format
 msgid "Read also"
 msgstr "Lesen Sie auch"
 
-#: lib/rnews_web/components/site_layouts.ex:38
+#: lib/rnews_web/components/site_layouts.ex:47
 #, elixir-autogen, elixir-format
 msgid "Every article is written from published reporting."
 msgstr "Jeder Artikel basiert auf veröffentlichter Berichterstattung."
 
-#: lib/rnews_web/site/page_html/article.html.heex:68
+#: lib/rnews_web/site/page_html/article.html.heex:71
 #, elixir-autogen, elixir-format
 msgid "Read this article in English:"
 msgstr "Diesen Artikel auf Englisch lesen:"
 
-#: lib/rnews_web/site/page_html/article.html.heex:47
+#: lib/rnews_web/site/page_html/article.html.heex:50
 #, elixir-autogen, elixir-format
 msgid "Topics"
 msgstr "Themen"
+
+#: lib/rnews_web/site/page_controller.ex:388
+#, elixir-autogen, elixir-format
+msgid "Latest news: %{topics}"
+msgstr "Aktuelle Nachrichten: %{topics}"
+
+#: lib/rnews_web/site/page_controller.ex:352
+#, elixir-autogen, elixir-format
+msgid "Page %{number}"
+msgstr "Seite %{number}"

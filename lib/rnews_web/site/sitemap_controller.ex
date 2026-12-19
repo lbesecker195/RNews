@@ -4,7 +4,9 @@ defmodule RNewsWeb.Site.SitemapController do
   key that lets `RNews.IndexNow` send its new pages.
 
   `sitemap.xml` is an index of one sitemap per language, because a sitemap may
-  hold at most 50,000 pages.
+  hold at most 50,000 pages, and of the news sitemap, which has the articles of
+  the last two days in every language, with what Google News asks for. A news
+  sitemap may hold 1,000, so on a busy site the first languages go first.
 
   The `hreflang` alternates are in each page's head instead of here: listing
   every language under every URL grows with the square of the languages, and
@@ -14,12 +16,23 @@ defmodule RNewsWeb.Site.SitemapController do
 
   alias RNews.{IndexNow, News, Sites}
   alias RNews.News.Tags
-  alias RNewsWeb.Site.Paths
+  alias RNewsWeb.Site.{Paths, XML}
 
-  @doc "Allows everything and names the sitemap, so search engines find it."
+  @sitemaps "http://www.sitemaps.org/schemas/sitemap"
+  @news_days 2
+  @news_articles 1_000
+
+  @doc "Allows everything and names the sitemaps, so search engines find them."
   def robots(conn, _params) do
-    sitemap = Sites.public_url(conn.assigns.current_site) <> "/sitemap.xml"
-    text(conn, "User-agent: *\nAllow: /\n\nSitemap: #{sitemap}\n")
+    base = Sites.public_url(conn.assigns.current_site)
+
+    text(conn, """
+    User-agent: *
+    Allow: /
+
+    Sitemap: #{base}/sitemap.xml
+    Sitemap: #{base}#{Paths.sitemap_path("news")}
+    """)
   end
 
   @doc "The file that holds the site's IndexNow key, which is also its name."
@@ -35,11 +48,31 @@ defmodule RNewsWeb.Site.SitemapController do
     site = conn.assigns.current_site
 
     sitemaps =
-      for locale <- Sites.locales(site) do
-        "<sitemap><loc>#{escape(Sites.public_url(site) <> Paths.sitemap_path(locale))}</loc></sitemap>"
+      for name <- ["news" | Sites.locales(site)] do
+        "<sitemap><loc>#{XML.escape(Sites.public_url(site) <> Paths.sitemap_path(name))}</loc></sitemap>"
       end
 
     send_xml(conn, "sitemapindex", sitemaps)
+  end
+
+  def show(conn, %{"file" => "news.xml"}) do
+    site = conn.assigns.current_site
+    since = DateTime.add(DateTime.utc_now(:second), -@news_days, :day)
+
+    entries =
+      Sites.locales(site)
+      |> Enum.flat_map(fn locale ->
+        for article <- News.list_published_since(site, locale, since), do: {locale, article}
+      end)
+      |> Enum.take(@news_articles)
+      |> Enum.map(&news_entry(site, &1))
+
+    send_xml(
+      conn,
+      "urlset",
+      entries,
+      ~s( xmlns:news="http://www.google.com/schemas/sitemap-news/0.9")
+    )
   end
 
   def show(conn, %{"file" => file}) do
@@ -51,38 +84,55 @@ defmodule RNewsWeb.Site.SitemapController do
       else: send_resp(conn, 404, "")
   end
 
+  defp news_entry(site, {locale, article}) do
+    "<url><loc>#{XML.escape(Sites.public_url(site) <> Paths.article_path(locale, article))}</loc>" <>
+      "<news:news><news:publication><news:name>#{XML.escape(site.name)}</news:name>" <>
+      "<news:language>#{news_language(locale)}</news:language></news:publication>" <>
+      "<news:publication_date>#{DateTime.to_iso8601(article.published_at)}</news:publication_date>" <>
+      "<news:title>#{XML.escape(article.title)}</news:title></news:news></url>"
+  end
+
+  # Google News has its own code for Chinese.
+  defp news_language("zh"), do: "zh-cn"
+  defp news_language(locale), do: locale
+
   defp urls(site, locale) do
     categories = Sites.list_public_categories(site)
+    articles = News.list_for_sitemap(site, locale)
+    newest = newest_by_category(articles)
 
     pages =
-      [{Paths.home_path(locale), nil}] ++
-        Enum.map(categories, &{Paths.category_path(locale, &1.slug), nil}) ++
-        Enum.map(Tags.list_for_sitemap(site, locale), &{Paths.tag_path(locale, &1.slug), nil}) ++
+      [{Paths.home_path(locale), newest |> Map.values() |> latest()}] ++
+        Enum.map(categories, &{Paths.category_path(locale, &1.slug), newest[&1.slug]}) ++
         Enum.map(
-          News.list_for_sitemap(site, locale),
-          &{Paths.article_path(locale, &1), &1.updated_at}
-        )
+          Tags.list_for_sitemap(site, locale),
+          &{Paths.tag_path(locale, &1.slug), &1.updated_at}
+        ) ++
+        Enum.map(articles, &{Paths.article_path(locale, &1), &1.updated_at})
 
     for {path, updated_at} <- pages do
       lastmod =
         if updated_at, do: "<lastmod>#{DateTime.to_iso8601(updated_at)}</lastmod>", else: ""
 
-      "<url><loc>#{escape(Sites.public_url(site) <> path)}</loc>#{lastmod}</url>"
+      "<url><loc>#{XML.escape(Sites.public_url(site) <> path)}</loc>#{lastmod}</url>"
     end
   end
 
-  defp send_xml(conn, root, entries) do
-    xml = """
-    <?xml version="1.0" encoding="UTF-8"?>
-    <#{root} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-    #{Enum.join(entries, "\n")}
-    </#{root}>
-    """
-
-    conn
-    |> put_resp_content_type("application/xml")
-    |> send_resp(200, xml)
+  # When each category's list of articles last changed.
+  defp newest_by_category(articles) do
+    articles
+    |> Enum.group_by(& &1.category.slug, & &1.updated_at)
+    |> Map.new(fn {slug, times} -> {slug, latest(times)} end)
   end
 
-  defp escape(text), do: text |> Phoenix.HTML.html_escape() |> Phoenix.HTML.safe_to_string()
+  defp latest([]), do: nil
+  defp latest(times), do: Enum.max(times, DateTime)
+
+  defp send_xml(conn, root, entries, namespaces \\ "") do
+    XML.send(conn, """
+    <#{root} xmlns="#{@sitemaps}/0.9"#{namespaces}>
+    #{Enum.join(entries, "\n")}
+    </#{root}>
+    """)
+  end
 end

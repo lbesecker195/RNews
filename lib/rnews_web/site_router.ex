@@ -37,6 +37,11 @@ defmodule RNewsWeb.SiteRouter do
     get "/sitemap.xml", SitemapController, :index
     get "/sitemaps/:file", SitemapController, :show
     get "/indexnow-:key", SitemapController, :indexnow_key
+
+    get "/rss.xml", FeedController, :show
+    get "/category/:category/rss.xml", FeedController, :show
+    get "/:locale/rss.xml", FeedController, :show
+    get "/:locale/category/:category/rss.xml", FeedController, :show
   end
 
   scope "/", RNewsWeb.Site do

@@ -18,6 +18,9 @@ defmodule RNews.Sites.Site do
     field :name, :string
     field :slug, :string
     field :tagline, :string
+    # The front page's title for search engines, by language. `{languages}` in
+    # one is how many languages the site has.
+    field :home_titles, :map, default: %{}
     field :custom_domain, :string
     field :domain_verified_at, :utc_datetime
     field :accent_color, :string, default: "#b91c1c"

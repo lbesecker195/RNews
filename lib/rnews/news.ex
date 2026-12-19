@@ -339,6 +339,31 @@ defmodule RNews.News do
   end
 
   @doc """
+  The articles published since a time that can be read in `locale`, newest first,
+  for its news sitemap: their address, time and headline.
+  """
+  def list_published_since(%Site{id: site_id}, locale, since) do
+    from(a in Article,
+      join: c in assoc(a, :category),
+      where: a.site_id == ^site_id and a.published_at >= ^since,
+      order_by: [desc: a.published_at, desc: a.id],
+      select: %{
+        slug: a.slug,
+        title: a.title,
+        category: %{slug: c.slug},
+        published_at: a.published_at
+      }
+    )
+    |> only_translated(locale)
+    |> then(fn query ->
+      if locale == Locales.source(),
+        do: query,
+        else: select_merge(query, [translation: t], %{title: t.title})
+    end)
+    |> Repo.all()
+  end
+
+  @doc """
   Swaps in the translated title, summary and body when one exists. Without a
   translation the English text is kept and `translated?` stays false.
   """

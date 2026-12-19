@@ -4,6 +4,7 @@ Tests of finding, writing, linking and tagging news.
 
 - `archive_import_test.exs`: Bringing in the older app's articles.
 - `common_words_test.exs`: Counting the words many articles share.
+- `credits_test.exs`: Finding where an article names the outlet it came from.
 - `engagement_test.exs`: Grouping headlines into stories and choosing one.
 - `generator_test.exs`: Writing an article from start to finish.
 - `google_news_test.exs`: Reading the Google News feed.

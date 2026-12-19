@@ -6,10 +6,13 @@ defmodule RNews.News.Writer do
     1. `extract_facts/3` - reads the original article's text (fetched by
        `RNews.News.ArticleReader`), checks it is a complete, on-topic news
        report, and records its facts as standalone sentences.
+       It also turns down a story the site has had (`RNews.News.Repeats`)
+       unless there are new details.
     2. `write_article/3` - a separate call writes a new article from the fact
-       list alone, about as long as the section asks for (500 words, or up to
-       1,000 on Enterprise). The writer never sees the source text, so the
-       result is new prose rather than a rewrite.
+       list alone, 500 words long, or longer when there are enough facts and
+       the section allows it. The writer never sees the source text, so the
+       result is new prose rather than a rewrite, and it does not say which
+       outlet the story came from (`RNews.News.Credits`).
     3. `translation_request/2` and `read_translation/2` - render the article in
        another language. `RNews.Workers.TranslateArticles` sends these requests
        in batches, which cost half as much.
@@ -17,14 +20,16 @@ defmodule RNews.News.Writer do
 
   alias RNews.LLM
   alias RNews.Locales
+  alias RNews.News.Credits
   alias RNews.News.GoogleNews.Item
+  alias RNews.Sites.Category
 
   @min_facts 5
 
   ## 1. Facts
 
   # A longer article needs more facts, or it would be padding.
-  defp facts_system(words) do
+  defp facts_system(words, publisher) do
     """
     You are the research desk of an online news site. You are given the text of \
     one published news article, taken from its web page. Extract its facts so that \
@@ -39,14 +44,30 @@ defmodule RNews.News.Writer do
     covers, as described in the request. A story that only mentions a keyword or \
     a job title in passing, or that belongs in another section (crime, sports, \
     politics), is off-topic.
-    - If either is false, say why in note and return no facts or quotes.
+    - already_covered: the request may list articles this site has already run. \
+    True when one of them reports the same event or development and this page \
+    adds nothing that matters: no new number, decision, reaction, date or \
+    consequence. A different event about the same people or company is not a \
+    repeat. False when none are listed.
+    - whats_new: when one of the listed articles is about the same story but this \
+    page does add something that matters, say what, in one sentence, and put the \
+    new facts first. Otherwise null.
+    - If the page fails one of these checks, say why in note and return no facts \
+    or quotes.
 
     What counts as a fact:
-    - Extract #{fact_range(words).first} to #{fact_range(words).last} facts. Each is one self-contained sentence in your own words \
-    covering who, what, when, where, how much and why.
+    - Extract every fact the article has, up to #{most_facts(words)}. Each is one self-contained \
+    sentence in your own words covering who, what, when, where, how much and \
+    why. Never split one fact into several or repeat one to have more.
     - Keep names, titles, numbers, dates and places exactly as the article gives \
     them, and attribute claims to whoever made them ("the company said", \
     "according to police").
+    - Never name #{publisher}, or another news outlet, as where a fact or a quote \
+    comes from: no "CNBC reported", "told Reuters" or "according to The Verge". \
+    Keep the caution without the name when only news reports or unnamed people \
+    stand behind a claim: "reportedly", "according to people familiar with the \
+    matter", "said in an interview". Name the publisher only when it is part of \
+    the news itself, as when a company or an agency announces its own work.
     - Leave out the original author's opinions, and anything about the page rather \
     than the news: bylines, author bios, publication dates, newsletter and \
     subscription prompts, photo credits, related links.
@@ -57,18 +78,31 @@ defmodule RNews.News.Writer do
     """
   end
 
-  defp fact_range(words), do: div(words * 16, 1_000)..div(words * 50, 1_000)
+  defp most_facts(words), do: div(words * 50, 1_000)
 
   @facts_schema %{
     type: "object",
     additionalProperties: false,
-    required: ["is_news_article", "on_topic", "note", "facts", "quotes"],
+    required: [
+      "is_news_article",
+      "on_topic",
+      "already_covered",
+      "note",
+      "whats_new",
+      "facts",
+      "quotes"
+    ],
     properties: %{
       is_news_article: %{type: "boolean"},
       on_topic: %{type: "boolean"},
+      already_covered: %{type: "boolean"},
       note: %{
         anyOf: [%{type: "string"}, %{type: "null"}],
-        description: "Why the page cannot be used, when either check is false."
+        description: "Why the page cannot be used, when it fails a check."
+      },
+      whats_new: %{
+        anyOf: [%{type: "string"}, %{type: "null"}],
+        description: "What this page adds to a story the site has already run."
       },
       facts: %{
         type: "array",
@@ -89,19 +123,22 @@ defmodule RNews.News.Writer do
 
   @doc """
   Extracts the facts of the article in `page`, which was read from the
-  Google News `item`'s link.
+  Google News `item`'s link. `earlier` are the site's own articles that may be
+  about the same story (`RNews.News.Repeats.earlier/3`).
 
-  Returns `{:ok, %{facts:, quotes:, source_url:, source_title:, publisher:}}`,
-  `{:reject, reason}` when the page is not a usable, on-topic news report (or
-  Claude declines it), or `{:error, reason}` when the API call fails.
+  Returns `{:ok, %{facts:, quotes:, whats_new:, source_url:, source_title:,
+  publisher:}}`, `{:reject, reason}` when the page is not a usable, on-topic
+  news report or has nothing new (or Claude declines it), or `{:error, reason}`
+  when the API call fails.
   """
-  def extract_facts(page, %Item{} = item, category) do
+  def extract_facts(page, %Item{} = item, category, earlier \\ []) do
     publisher = item.publisher || page.site_name || Item.domain(item)
 
     prompt = """
     News section: #{category.name}
     #{section_scope(category)}
 
+    #{already_run(earlier)}
     Article published by #{publisher}
     Headline: #{page.title || item.title}
 
@@ -110,11 +147,30 @@ defmodule RNews.News.Writer do
     </article>
     """
 
-    case LLM.json(facts_system(category.article_words), prompt, @facts_schema, effort: "high") do
+    system = facts_system(category.article_words, publisher)
+
+    case LLM.json(system, prompt, @facts_schema, effort: "high") do
       {:ok, result} -> normalize_facts(result, page, item, publisher)
       {:error, "Claude declined" <> _ = reason} -> {:reject, reason}
       {:error, reason} -> {:error, reason}
     end
+  end
+
+  defp already_run([]), do: "Articles this site has already run on this: none\n"
+
+  defp already_run(earlier) do
+    articles =
+      Enum.map_join(earlier, "\n", fn article ->
+        """
+        <already_run date="#{DateTime.to_date(article.published_at)}">
+        #{article.title}
+
+        #{article.body}
+        </already_run>
+        """
+      end)
+
+    "Articles this site has already run that may be about the same story:\n\n#{articles}"
   end
 
   defp section_scope(%{description: description, keywords: keywords})
@@ -130,6 +186,9 @@ defmodule RNews.News.Writer do
 
   defp normalize_facts(%{"on_topic" => false} = result, _page, _item, publisher),
     do: {:reject, "#{publisher} article is off-topic: #{note(result)}"}
+
+  defp normalize_facts(%{"already_covered" => true} = result, _page, _item, publisher),
+    do: {:reject, "#{publisher} article has nothing new on a story the site had: #{note(result)}"}
 
   defp normalize_facts(result, page, item, publisher) do
     facts =
@@ -149,6 +208,7 @@ defmodule RNews.News.Writer do
        %{
          facts: facts,
          quotes: quotes,
+         whats_new: whats_new(result["whats_new"]),
          source_url: page.url,
          source_title: page.title || item.title,
          publisher: publisher
@@ -157,6 +217,15 @@ defmodule RNews.News.Writer do
   end
 
   defp note(result), do: result["note"] || "no reason given"
+
+  defp whats_new(text) when is_binary(text) do
+    case String.trim(text) do
+      "" -> nil
+      text -> text
+    end
+  end
+
+  defp whats_new(_), do: nil
 
   ## 2. Article
 
@@ -172,12 +241,13 @@ defmodule RNews.News.Writer do
   }
 
   @doc """
-  Writes a new English article from `facts` (as returned by `extract_facts/3`).
+  Writes a new English article from `facts` (as returned by `extract_facts/4`).
 
-  It aims for the category's `article_words`, or the next shorter length that
-  the facts are enough for. If the draft misses the target range (480-540 words
-  for 500), Claude gets one chance to revise it, told the actual count, and the
-  version closer to the target is kept.
+  It is 500 words long, or up to the category's `article_words` when the facts
+  are enough for more: about five words for every four of the facts and quotes.
+  If the draft misses its range (500-540 words for 500), or says which outlet
+  the story came from, Claude gets one chance to revise it, told what is wrong,
+  and the better version is kept.
 
   Returns `{:ok, %{title:, summary:, body:}}` where `body` separates
   paragraphs with blank lines.
@@ -201,14 +271,18 @@ defmodule RNews.News.Writer do
     background, history or general statements that are not in the facts.
     - Neutral, clear news style. Attribute claims. No first person, no opinion, \
     no calls to action, and never mention a facts list, a source text or AI.
+    - Never say where the story comes from. Do not name a news outlet as the \
+    source of the story, a fact or a quote: no "as first reported by CNBC", \
+    "told Reuters" or "according to The Verge". Where a fact is cautious \
+    ("reportedly", "according to people familiar with the matter"), be as \
+    cautious.
     - You may use up to two of the provided quotes, word for word, attributed to \
     their speaker.
-    - Credit the original reporting once, naturally (for example "as first \
-    reported by #{facts.publisher}").
     - title: a fresh, specific headline under 90 characters. Do not reuse the \
     original headline.
     - summary: one sentence under 160 characters, used as the page description.
     - paragraphs: plain text, no Markdown, headings or bullet points.
+    #{new_details(facts)}\
     """
 
     quotes =
@@ -219,7 +293,6 @@ defmodule RNews.News.Writer do
 
     prompt = """
     Section: #{category.name}
-    Original reporting: #{facts.publisher}
 
     Facts:
     #{facts.facts |> Enum.with_index(1) |> Enum.map_join("\n", fn {fact, n} -> "#{n}. #{fact}" end)}
@@ -231,25 +304,48 @@ defmodule RNews.News.Writer do
     with {:ok, %{"title" => title, "summary" => summary, "paragraphs" => paragraphs}} <-
            LLM.json(system, prompt, @article_schema, effort: "high"),
          {:ok, draft} <- to_article(title, summary, paragraphs) do
-      fit_length(draft, target, system, prompt)
+      revise(draft, words, facts.publisher, system, prompt)
     end
   end
 
-  defp target_words(%{facts: facts}, %{article_words: wanted}) do
-    lengths = RNews.Sites.Category.article_words_options()
-
-    lengths
-    |> Enum.filter(&(&1 <= wanted and fact_range(&1).first <= length(facts)))
-    |> Enum.max(fn -> Enum.min(lengths) end)
+  defp new_details(%{whats_new: new}) when is_binary(new) do
+    """
+    - The site has already run this story. Lead with what is new: #{new} Keep \
+    what was known before to brief background.
+    """
   end
 
-  defp word_range(target), do: div(target * 96, 100)..div(target * 108, 100)
+  defp new_details(_facts), do: ""
 
-  defp fit_length(draft, target, system, prompt) do
+  # What there is to say sets the length, so it counts the words of the facts,
+  # not the facts, which may be short or long.
+  defp target_words(%{facts: facts, quotes: quotes}, %{article_words: most}) do
+    words = word_count(Enum.join(facts ++ Enum.map(quotes, & &1.quote), " "))
+    (round(words * 1.25 / 50) * 50) |> min(most) |> max(shortest())
+  end
+
+  defp word_range(target) do
+    longest = Enum.max(Category.article_words_options())
+    max(div(target * 96, 100), shortest())..min(div(target * 108, 100), longest)
+  end
+
+  defp shortest, do: Enum.min(Category.article_words_options())
+
+  defp revise(draft, range, publisher, system, prompt) do
     words = word_count(draft.body)
-    range = word_range(target)
 
-    if words in range do
+    wrong =
+      [
+        words < range.first &&
+          "The draft's body is #{words} words, but it must be #{range.first} to #{range.last} words. Explain the facts above more fully.",
+        words > range.last &&
+          "The draft's body is #{words} words, but it must be #{range.first} to #{range.last} words. Tighten it.",
+        Credits.any?(draft, publisher) &&
+          "The draft says which outlet the story comes from (#{Enum.join(Credits.find(draft, publisher), "; ")}). Say it without naming the outlet."
+      ]
+      |> Enum.filter(& &1)
+
+    if wrong == [] do
       {:ok, draft}
     else
       revision = """
@@ -257,20 +353,24 @@ defmodule RNews.News.Writer do
       Your draft:
       #{Jason.encode!(%{title: draft.title, summary: draft.summary, paragraphs: RNews.News.Article.paragraphs(draft)})}
 
-      The draft's body is #{words} words, but it must be #{range.first} to #{range.last} words. \
-      Revise it to fit: #{if words < range.first, do: "explain the facts above more fully", else: "tighten it"}. \
-      Use only the facts above, and keep every other rule.
+      #{Enum.join(wrong, "\n")}
+      Revise it. Use only the facts above, and keep every other rule.
       """
 
       with {:ok, %{"title" => title, "summary" => summary, "paragraphs" => paragraphs}} <-
              LLM.json(system, revision, @article_schema, effort: "high"),
            {:ok, revised} <- to_article(title, summary, paragraphs) do
-        {:ok, Enum.min_by([draft, revised], &abs(word_count(&1.body) - target))}
+        {:ok, Enum.min_by([revised, draft], &{Credits.any?(&1, publisher), words_off(&1, range)})}
       else
         # A failed revision never costs us the draft.
         _ -> {:ok, draft}
       end
     end
+  end
+
+  defp words_off(article, range) do
+    words = word_count(article.body)
+    Enum.max([range.first - words, words - range.last, 0])
   end
 
   defp word_count(text), do: text |> String.split(~r/\s+/, trim: true) |> length()

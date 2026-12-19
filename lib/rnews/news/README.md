@@ -15,6 +15,8 @@ article.
 - `common_words.ex`: What a site's articles show about how a language is
   written: the words that many articles use, and so say little about any of
   them, and the pairs of words that belong together, such as "Supreme Court".
+- `credits.ex`: Finds where an article says which news outlet its story came
+  from, which ours do not.
 - `engagement.ex`: Turns a Google News search into stories and picks which to
   write about: the least engaging of the top 10 on-topic stories.
 - `generator.ex`: Writes one new article for a category, from the search to the
@@ -31,8 +33,11 @@ article.
   `priv/paywalled_sites.txt`.
 - `phrase.ex`: Search phrases written by Claude, such as "Best Bitcoin
   Predictions of {year}", which links use as their text.
+- `repeats.ex`: Finds the articles a site already has about a story it is about
+  to cover.
 - `story_rejection.ex`: A Google News item a category turned down: its page
-  could not be read, or Claude found it off-topic or not a full news report.
+  could not be read, or Claude found it off-topic, not a full news report or
+  nothing new.
 - `tag.ex`: A lasting subject of a site's articles, such as "Bitcoin" or "NATO",
   with a page of its own.
 - `tag_guide.ex`: The guide on a tag's page in one language, of about 2,000

@@ -7,7 +7,7 @@ defmodule RNews.Billing do
       languages, articles of about 500 words, and 10 scheduled articles a day
       across all sections.
     * **enterprise**, agreed with each customer: every language, articles of
-      up to 1,000 words, and more of them a day. The site gives none of these
+      up to 1,200 words, and more of them a day. The site gives none of these
       numbers, because the details are agreed by phone or email. Stripe says
       who has the plan: their subscription is tagged `metadata.plan = "enterprise"`.
 

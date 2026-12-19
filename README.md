@@ -20,7 +20,9 @@ your own domain.
 - **Generated news.** On schedule, RNews downloads the Google News RSS search
   for the category, picks the least engaging of the top 10 on-topic stories,
   reads the original article in headless Chrome, extracts its facts and writes
-  a new article of about 500 words from those facts.
+  a new article of 500 to 1,200 words from those facts, longer the more of them
+  there are. It skips a story that the site has had, unless there are new
+  details.
 - **JSON API.** Returns the newest N articles of a category, in any of the
   site's languages.
 - **Your domain.** Every site gets `<slug>.<SITES_DOMAIN>`. Customers can CNAME
@@ -107,21 +109,27 @@ The categories in `www`, live:
    text. Claude first checks that it is a complete news report and that it is
    on-topic: it fits the category's description (for example "Vision, M&A,
    market shifts, and board-level strategy"), or its name and keywords when it
-   has none. Then it records 8–25 facts as standalone sentences,
-   plus up to 3 short attributed quotes (up to 50 facts for longer articles). If the page fails either check, the
+   has none. It also gets up to three of the site's own articles of the last
+   month that share the most words with the page (`RNews.News.Repeats`), and
+   turns the page down when it adds nothing to them. Then it records up to 25
+   facts as standalone sentences, plus up to 3 short attributed quotes (up to
+   60 facts for longer articles). If the page fails a check, the
    next story is tried, up to 5 stories. When all of them are turned down the
    run is recorded as skipped, so the job does not retry and pay for the same
    checks again; a Claude API or crawler failure still retries. Turned-down
    stories are kept in `story_rejections` for 7 days, so the next run tries
    the stories below them instead of the same ones.
-5. **Write.** A separate call writes a new 480–540 word article from the fact
-   list alone. A section on an Enterprise account can ask for about 750 or
-   1,000 words; a story needs 12 or 16 facts for that, and gets a shorter
-   article otherwise, not a padded one. If the draft misses its range, Claude
-   revises it once, told the actual count, and the closer version is kept. The writer
-   never sees the source text, so the result is new
-   prose. It credits the original outlet by name, without a link: pages do not
-   link to other people's sites.
+5. **Write.** A separate call writes a new article from the fact list alone.
+   It has 500 to 540 words, or more in a section on an Enterprise account that
+   allows up to 750, 1,000 or 1,200: about five words for every four of the
+   facts and quotes, so a story with little to say gets a short article, not a
+   padded one. When the site has had the story, the article leads with what is
+   new. The writer never sees the source text, so the result is new prose.
+   Nothing on a page or in the API says which outlet a story came from, or
+   links to it: the foot of each page says that articles are written from
+   published reporting, and only the dashboard shows the original. If a draft
+   misses its length or names the outlet (`RNews.News.Credits`), Claude
+   revises it once, told what is wrong, and the better version is kept.
 6. **Translate.** `RNews.Workers.TranslateArticles` sends all of an article's
    translations to Claude as one [Message Batch](https://platform.claude.com/docs/en/build-with-claude/batch-processing),
    at half the normal price. Most batches finish within an hour (24 at most);
@@ -380,7 +388,7 @@ Two plans, billed monthly through Stripe (`RNews.Billing`):
 |---|---|---|
 | Price | `RNEWS_PRICE_LABEL`, charged by `STRIPE_PRICE_ID` | agreed with each customer |
 | Languages on each site | English and 2 more | English and 31 more |
-| Article length | about 500 words | about 500, 750 or 1,000 words |
+| Article length | about 500 words | 500 words, or up to 750, 1,000 or 1,200 |
 | Scheduled articles a day | 10 | 100 |
 
 The site names Enterprise but gives no price, numbers or list of features, on
@@ -516,8 +524,7 @@ English with `"translated": false`.
     "locale": "es", "translated": true,
     "title": "…", "summary": "…", "body": "…", "paragraphs": ["…"],
     "word_count": 505, "published_at": "2026-12-09T19:27:01Z",
-    "category": {"slug": "electric-vehicles", "name": "Vehículos eléctricos"},
-    "source": {"name": "Electric Cars Report", "title": "…", "url": "https://…"}
+    "category": {"slug": "electric-vehicles", "name": "Vehículos eléctricos"}
   }]
 }
 ```

@@ -60,14 +60,14 @@ defmodule RNewsWeb.CategoryLive.Form do
             field={@form[:article_words]}
             type="select"
             label="Article length"
-            options={Enum.map(@article_words, &{"About #{&1} words", &1})}
+            options={Enum.map(@article_words, &{words_label(&1), &1})}
           />
         </div>
         <p class="-mt-1 mb-3 text-sm text-base-content/70">
           <%= if length(@article_words) == 1 do %>
             Need longer articles? Ask about <.link navigate={~p"/billing"} class="underline">Enterprise</.link>.
           <% else %>
-            When a story has too few facts for a long article, RNews writes a shorter one.
+            The more facts a story has, the longer its article.
           <% end %>
         </p>
 
@@ -90,6 +90,13 @@ defmodule RNewsWeb.CategoryLive.Form do
       </.form>
     </Layouts.app>
     """
+  end
+
+  defp words_label(most) do
+    case Enum.min(Category.article_words_options()) do
+      ^most -> "About #{most} words"
+      least -> "#{least} to #{most} words"
+    end
   end
 
   @impl true

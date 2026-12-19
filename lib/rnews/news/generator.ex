@@ -4,17 +4,18 @@ defmodule RNews.News.Generator do
 
     1. download the Google News RSS search for the category's keywords over
        its lookback window
-    2. cluster the results into stories, skip the ones the category covered
-       or turned down in the last week and the outlets behind a paywall
+    2. cluster the results into stories, skip the ones the site covered or the
+       category turned down in the last week and the outlets behind a paywall
        (`RNews.News.Paywall`), and order the top 10 on-topic stories least
        engaging first (`RNews.News.Engagement`)
     3. load the story's article in headless Chrome and extract its readable
        text (`RNews.News.ArticleReader`), trying each outlet that ran it
     4. have Claude extract the facts, after checking the page is a complete
-       news report that fits the category's description (falling back to the
-       next story if not, up to 5 stories; if all are turned down the run is
-       skipped rather than retried)
-    5. write a new article of the category's length from the facts alone
+       news report that fits the category's description and has something new
+       if the site already ran the story (falling back to the next story if
+       not, up to 5 stories; if all are turned down the run is skipped rather
+       than retried)
+    5. write a new article from the facts alone, as long as they allow
     6. save it, which queues the translations
 
   `run_for_day/2` does the same with the news of a past day.
@@ -23,7 +24,7 @@ defmodule RNews.News.Generator do
   require Logger
 
   alias RNews.News
-  alias RNews.News.{ArticleReader, Engagement, GoogleNews, Paywall, Writer}
+  alias RNews.News.{ArticleReader, Engagement, GoogleNews, Paywall, Repeats, Writer}
   alias RNews.News.Engagement.Story
   alias RNews.News.GoogleNews.Item
   alias RNews.Repo
@@ -57,7 +58,7 @@ defmodule RNews.News.Generator do
     category = Repo.preload(category, :site)
 
     with {:ok, stories} <- candidates(items, category, hours, now),
-         {:ok, story, item, facts} <- research(stories, category),
+         {:ok, story, item, facts} <- research(stories, category, published_at),
          {:ok, draft} <- Writer.write_article(facts, category, category.site) do
       News.create_article(category, %{
         title: draft.title,
@@ -94,7 +95,11 @@ defmodule RNews.News.Generator do
       |> Enum.reject(fn story ->
         Enum.any?(story.items, fn item ->
           MapSet.member?(skip_ids, item.id) or
-            Enum.any?(covered, &Engagement.same_story?(&1.source_title, item.title))
+            Enum.any?(
+              covered,
+              &(Engagement.same_story?(&1.source_title, item.title) or
+                  Engagement.same_story?(&1.title, item.title))
+            )
         end)
       end)
 
@@ -118,12 +123,12 @@ defmodule RNews.News.Generator do
 
   # Stories turned down for their content are skipped. An API or crawler
   # failure stops the run so the job retries later.
-  defp research(stories, category) do
+  defp research(stories, category, published_at) do
     tried = Enum.take(stories, @stories_to_try)
 
     tried
     |> Enum.reduce_while([], fn story, rejections ->
-      case read_story(story, category) do
+      case read_story(story, category, published_at) do
         {:ok, item, facts} ->
           {:halt, {:ok, story, item, facts}}
 
@@ -150,7 +155,7 @@ defmodule RNews.News.Generator do
   end
 
   # One outlet per website, in Google's order.
-  defp read_story(%Story{items: items}, category) do
+  defp read_story(%Story{items: items}, category, published_at) do
     outlets =
       items
       |> Enum.filter(& &1.link)
@@ -159,7 +164,8 @@ defmodule RNews.News.Generator do
 
     with {:ok, page} <- ArticleReader.read(Enum.map(outlets, & &1.link)),
          item = Enum.at(outlets, page.index),
-         {:ok, facts} <- Writer.extract_facts(page, item, category) do
+         earlier = Repeats.earlier(category.site_id, page, published_at.(item)),
+         {:ok, facts} <- Writer.extract_facts(page, item, category, earlier) do
       {:ok, item, facts}
     end
   end

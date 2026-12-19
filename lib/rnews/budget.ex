@@ -32,6 +32,7 @@ defmodule RNews.Budget do
   alias RNews.{Billing, Repo}
   alias RNews.Accounts.User
   alias RNews.Budget.{Balance, Spending}
+  alias RNews.News.Article
   alias RNews.Sites.{Category, Site}
 
   # Dollars, measured in December 2026 over 960 articles of 500 words and 370
@@ -144,7 +145,7 @@ defmodule RNews.Budget do
 
   defp per_day({section, languages}) do
     articles = 24 / section.interval_hours
-    words = section.article_words / 500
+    words = usual_words(section) / 500
 
     guide =
       cost(:page_keyword) + cost(:guide) + cost(:tag_keywords) +
@@ -154,6 +155,22 @@ defmodule RNews.Budget do
       articles: articles * words * (cost(:article) + languages * cost(:translation)),
       guides: articles * @guides_per_article * guide
     }
+  end
+
+  # How long the section's articles are depends on the stories, so this goes by
+  # the last ten.
+  defp usual_words(section) do
+    last =
+      from a in Article,
+        where: a.category_id == ^section.id,
+        order_by: [desc: a.id],
+        limit: 10,
+        select: a.word_count
+
+    case Repo.all(last) do
+      [] -> section.article_words
+      counts -> Enum.sum(counts) / length(counts)
+    end
   end
 
   ## The credit left

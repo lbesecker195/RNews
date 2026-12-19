@@ -100,13 +100,13 @@ defmodule RNews.News do
   end
 
   @doc """
-  The Google News ids and source headlines of the category's articles from
-  within `days` days of `time`, so the generator does not cover the same story
-  twice.
+  The Google News ids and headlines of the articles that the category's site has
+  from within `days` days of `time`, so the generator does not cover the same
+  story twice, in this section or another.
   """
-  def recent_sources(%Category{id: category_id}, time \\ DateTime.utc_now(:second), days \\ 7) do
+  def recent_sources(%Category{site_id: site_id}, time \\ DateTime.utc_now(:second), days \\ 7) do
     from(a in Article,
-      where: a.category_id == ^category_id,
+      where: a.site_id == ^site_id,
       where: a.published_at >= ^DateTime.add(time, -days, :day),
       where: a.published_at <= ^DateTime.add(time, days, :day),
       select: %{google_news_id: a.google_news_id, source_title: a.source_title, title: a.title}
@@ -114,10 +114,10 @@ defmodule RNews.News do
     |> Repo.all()
   end
 
-  @doc "Those of these Google News ids that the category has an article about, however old."
-  def covered_ids(%Category{id: category_id}, google_news_ids) do
+  @doc "Those of these Google News ids that the category's site has an article about, however old."
+  def covered_ids(%Category{site_id: site_id}, google_news_ids) do
     from(a in Article,
-      where: a.category_id == ^category_id and a.google_news_id in ^google_news_ids,
+      where: a.site_id == ^site_id and a.google_news_id in ^google_news_ids,
       select: a.google_news_id
     )
     |> Repo.all()

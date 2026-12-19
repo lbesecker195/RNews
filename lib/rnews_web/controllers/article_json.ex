@@ -58,8 +58,7 @@ defmodule RNewsWeb.ArticleJSON do
       paragraphs: Article.paragraphs(a),
       word_count: a.word_count,
       category: category(a.category, locale),
-      published_at: a.published_at,
-      source: %{name: a.source_name, title: a.source_title, url: a.source_url}
+      published_at: a.published_at
     }
   end
 end

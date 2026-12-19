@@ -341,7 +341,7 @@ defmodule RNews.News.GeneratorTest do
     end
 
     test "are as long as the facts allow", %{category: category} do
-      {article, facts_prompt, write_prompt} = prompts(category, 800)
+      {article, facts_prompt, write_prompt} = prompts(category, 910)
 
       assert facts_prompt =~ "up to 60."
       assert write_prompt =~ "Write 960 to 1080 words of body text in 12 to 18 paragraphs"
